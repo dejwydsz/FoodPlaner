@@ -195,7 +195,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
 <script>
 (function(){
 'use strict';
-var CATS=[['warz','Warzywa i owoce'],['nab','Nabiał i jajka'],['mieso','Mięso, ryby i wędliny'],['got','Gotowce (lodówka)'],['mroz','Mrożonki'],['sucho','Makarony, mąki, płatki'],['konw','Konserwy i słoiki'],['sosy','Sosy, oleje, przyprawy'],['sniad','Śniadanie, słodkie, bakalie'],['napoje','Napoje i mleka roślinne'],['dom','Chemia i dom'],['inne','Inne']];
+var CATS=[['warz','Warzywa i owoce'],['piecz','Pieczywo'],['nab','Nabiał i jajka'],['mieso','Mięso, ryby i wędliny'],['got','Gotowce (lodówka)'],['mroz','Mrożonki'],['sucho','Makarony, mąki, płatki'],['konw','Konserwy i słoiki'],['sosy','Sosy, oleje, przyprawy'],['sniad','Śniadanie, słodkie, bakalie'],['napoje','Napoje i mleka roślinne'],['dom','Chemia i dom'],['inne','Inne']];
 var CATN={};CATS.forEach(function(c){CATN[c[0]]=c[1]});
 var TABS=[['lista','Lista'],['tydzien','Tydzień'],['przepisy','Przepisy'],['produkty','Produkty']];
 var DAYS_MAX=7;var WD=['Pn','Wt','Śr','Cz','Pt','So','Nd'];var MK2={sniadanie:'nb',obiad:'no',kolacja:'nk'},MK={sniadanie:'cs',obiad:'co',kolacja:'ck',przekaska:'cx'},MN={sniadanie:'Śniadanie',obiad:'Obiad',kolacja:'Kolacja',przekaska:'Przekąska'},POOL=function(m){return m==='sniadanie'?'sniadanie':'obiad'};function cd(m){var w=S.plan&&S.plan[MK[m]];return Array.isArray(w)?w:(m==='kolacja'||m==='przekaska'?[]:[0,1,2,3])}var BK={sniadanie:'bs',obiad:'bo',kolacja:'bk',przekaska:'bx'};function bd(m){var w=S.plan&&S.plan[BK[m]];return Array.isArray(w)?w:cd(m)}function tgt(m){return bd(m).length}function bFields(B){var o={};['sniadanie','obiad','kolacja','przekaska'].forEach(function(m){o[BK[m]]=(B[m]||[]).slice().sort(function(a,b){return a-b})});return o}function curB(){return {sniadanie:bd('sniadanie').slice(),obiad:bd('obiad').slice(),kolacja:bd('kolacja').slice(),przekaska:bd('przekaska').slice()}}
@@ -555,7 +555,7 @@ function viewQuick(){
   var named=qnamed(),lid=qcurId(),isT=S.qcur==='_tmp',h='<header class="top"><div><h1>Zakupy</h1><p class="sub">Dopisuj produkty od razu. Listę możesz zapisać pod nazwą na później.</p></div></header>';
   h+='<div class="chips"><button class="chip" data-act="qlist" data-id="_tmp" aria-pressed="'+isT+'">Bieżąca</button>'+named.map(function(id){return '<button class="chip" data-act="qlist" data-id="'+id+'" aria-pressed="'+(id===S.qcur)+'">'+esc(S.ql[id].n||'Lista')+'</button>'}).join('')+'</div>';
   if(!lid){h+='<div class="add"><input id="qn" placeholder="Dodaj produkt…" value="'+esc(S.qq)+'" autocomplete="off" autocapitalize="none" aria-label="Nowy produkt"><button class="btn pri" type="button" data-act="qaddgo">Dodaj</button></div><div id="qsug" class="qsug">'+qsug()+'</div>';
-    return h+'<div class="empty">Zacznij pisać, a podpowiem produkty z bazy.'+(named.length?' Zapisane listy są wyżej.':'')+'</div>'}
+    return h+(nrm(S.qq).trim()?'':'<div class="empty">Zacznij pisać, a podpowiem produkty z bazy.'+(named.length?' Zapisane listy są wyżej.':'')+'</div>')}
   var items=qitems(lid),done=items.filter(function(i){return i.d}).length;
   h+='<div class="add"><input id="qn" placeholder="Dodaj produkt…" value="'+esc(S.qq)+'" autocomplete="off" autocapitalize="none" aria-label="Nowy produkt"><button class="btn pri" type="button" data-act="qaddgo">Dodaj</button></div>';
   h+='<div id="qsug" class="qsug">'+qsug()+'</div>';
