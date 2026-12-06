@@ -111,7 +111,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .cnt{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.cnt .dl{font-size:14px;margin-bottom:8px}.cnt .dl span{color:var(--muted);font-size:12px}.cov .cs{display:inline-flex;align-items:center;gap:4px}.cov .sb{width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:17px;line-height:1}.cov .cs .num{min-width:78px;text-align:center}
 .cov .cr{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}.cov .cr .step .num{min-width:40px;color:var(--ink)}
 .rl{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:14px;-webkit-overflow-scrolling:touch}
-.rl li+li{border-top:1px solid var(--line)}.ri{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border:0;background:none;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.rl li+li{border-top:1px solid var(--line)}.todb{flex:none;border:0;border-radius:999px;padding:3px 9px;margin-left:6px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:12px;cursor:pointer;align-self:center}.rlh{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}.ri{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px;border:0;background:none;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
 .ri[aria-pressed=true]{background:var(--accent-soft)}.ri .ph{width:44px;height:44px;flex:none}.ri .rt{display:flex;flex-direction:column;min-width:0;flex:1}.ri .rt b{font-weight:600;font-size:14px}.ri .rt small{color:var(--muted);font-size:12px}.ri .ck{color:var(--accent);font-weight:700}
 .cq{width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit}
 .startrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:var(--muted)}.startrow input{padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
@@ -207,8 +207,8 @@ function xFields(X){var o={};['sniadanie','obiad','kolacja','przekaska'].forEach
 function lmeal(m){return m==='sniadanie'?'sniadanie':'obiad'}
 function tmeals(rm){return rm==='sniadanie'?['sniadanie']:rm==='przekaska'?['przekaska']:rm==='ready'?['kolacja']:['obiad','kolacja']}
 function pickTrail(sl,X,rm,e){var o=tmeals(rm),k;for(k=0;k<o.length;k++)if(X[o[k]].indexOf(e)>=0&&!sl[o[k]+'_'+e])return o[k];for(k=0;k<o.length;k++)if(!sl[o[k]+'_'+e])return o[k];return null}
-function fillTrail(sl,X,rid,m,d,n){var rr=S.recipes[rid]||{},rm=rr.ready?'ready':rr.meal,put=0;for(var e=d+1;e<7&&put<n-1;e++){var o=pickTrail(sl,X,rm,e);if(!o){if(rr.gap)continue;break}sl[o+'_'+e]=rid;if(X[o].indexOf(e)<0)X[o].push(e);put++}return put}
-function clearTrail(sl,m,d){var id=sl[m+'_'+d];if(!id)return;var o=tmeals((S.recipes[id]||{}).meal);for(var e=d+1;e<7;e++){var f=null;for(var k=0;k<o.length;k++)if(sl[o[k]+'_'+e]===id){f=o[k];break}if(!f)break;delete sl[f+'_'+e]}}
+function fillTrail(sl,X,rid,m,d,n){var rr=S.recipes[rid]||{},rm=rr.ready?'ready':rr.meal,put=0;if(tmeals(rm).indexOf(m)<0)rm=m;for(var e=d+1;e<7&&put<n-1;e++){var o=pickTrail(sl,X,rm,e);if(!o){if(rr.gap)continue;break}sl[o+'_'+e]=rid;if(X[o].indexOf(e)<0)X[o].push(e);put++}return put}
+function clearTrail(sl,m,d){var id=sl[m+'_'+d];if(!id)return;var o=tmeals((S.recipes[id]||{}).meal);if(o.indexOf(m)<0)o=tmeals(m);for(var e=d+1;e<7;e++){var f=null;for(var k=0;k<o.length;k++)if(sl[o[k]+'_'+e]===id){f=o[k];break}if(!f)break;delete sl[f+'_'+e]}}
 function place(sl,rid,sm,X){X=X||curX();var r=S.recipes[rid],n=r.days||2,need=r.ready?1:Math.min(n,2),fr=function(m,d){return X[m].indexOf(d)>=0&&!sl[m+'_'+d]};
   var m0=r.meal==='sniadanie'?'sniadanie':r.meal==='kolacja'?'kolacja':r.meal==='przekaska'?'przekaska':'obiad',st=null,o=tmeals(r.ready?'ready':r.meal);
   for(var d=0;d<7&&!st;d++){if(!fr(m0,d))continue;var t=1;for(var e=d+1;e<7&&t<n&&o.some(function(x){return !sl[x+'_'+e]});e++)t++;if(t>=need)st=[m0,d]}
@@ -470,13 +470,14 @@ function viewRecipes(){
 function nrm(s){return String(s||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[̀-ͯ]/g,'')}
 function qlists(){return Object.keys(S.ql).filter(function(id){return !S.ql[id].del}).sort(function(a,b){return (S.ql[a].t||0)-(S.ql[b].t||0)})}
 function qitems(lid){var it=S.qi;return Object.keys(it).filter(function(k){return !it[k].del&&it[k].l===lid}).map(function(k){return Object.assign({id:k},it[k])})}
-function qcurId(){var ids=qlists();if(!S.qcur||ids.indexOf(S.qcur)<0)S.qcur=ids[0]||null;return S.qcur}
+function qtmp(){var ids=qlists().filter(function(id){return S.ql[id].tmp});return ids.length?ids[ids.length-1]:null}
+function qnamed(){return qlists().filter(function(id){return !S.ql[id].tmp})}
+function qcurId(){if(S.qcur&&S.qcur!=='_tmp'&&qnamed().indexOf(S.qcur)>=0)return S.qcur;S.qcur='_tmp';return qtmp()}
 function qaddgo(){var i=$('#qn');if(!i)return;S.qq=i.value;var tp=qmatch()[0];if(tp&&tp.sc===0){qadd('',tp.id);toast('Dodano: '+tp.n)}else qadd(S.qq,'');render(true);setTimeout(function(){var x=$('#qn');if(x)x.focus()},0)}
 function qnlsave(){
   var i=$('#qnl');if(!i)return;var nm=i.value.trim();if(!nm){toast('Wpisz nazwę listy');return}
-  var id=Math.random().toString(36).slice(2,9),o={};o[id]={n:nm,t:Date.now()};
-  S.ql[id]={n:nm,t:o[id].t};S.qcur=id;S.qnew=false;S.qq='';qsave({lists:o});render(true);
-  setTimeout(function(){var x=$('#qn');if(x)x.focus()},0);
+  var id=qtmp();if(!id){toast('Najpierw dodaj produkty');return}
+  var o={};o[id]={n:nm,tmp:false};S.ql[id]=Object.assign({},S.ql[id],o[id]);S.qcur=id;qsave({lists:o});toast('Zapisano listę: '+nm);render(true);
 }
 function xmatch(){
   var q=nrm(S.xq).trim();if(!q)return [];
@@ -520,7 +521,9 @@ function lmodeBar(){return '<div class="chips lmode">'+[['plan','Wg planu'],['qu
 function qsave(data){var done=false,t=setTimeout(function(){if(!done)toast('Zapis trwa dłużej niż zwykle…')},4000);return upd('lists/quick',data).then(function(){done=true;clearTimeout(t)})}
 function qput(lid,iid,f){S.qi[iid]=Object.assign({},S.qi[iid]||{l:lid},f);var o={};o[iid]=Object.assign({l:lid},f);return qsave({items:o})}
 function qadd(name,p){
-  var lid=qcurId();if(!lid)return;name=String(name||'').trim();
+  var lid=qcurId();name=String(name||'').trim();
+  if(!lid&&(name||p)){lid=Math.random().toString(36).slice(2,9);var lo={};lo[lid]={n:'',tmp:true,t:Date.now()};S.ql[lid]=lo[lid];S.qcur='_tmp';qsave({lists:lo})}
+  if(!lid)return;
   if(p&&S.products[p])name=S.products[p].n;
   if(!name)return;
   if(!p){var nn=nrm(name);Object.keys(S.products).forEach(function(id){var x=S.products[id];if(!p&&!x.del&&nrm(x.n)===nn)p=id})}
@@ -531,8 +534,8 @@ function qadd(name,p){
   S.qq='';
 }
 function qmatch(){
-  var lid=qcurId(),q=nrm(S.qq).trim();if(!lid||!q)return [];
-  var have={};qitems(lid).forEach(function(i){if(i.p)have[i.p]=1});
+  var lid=qcurId(),q=nrm(S.qq).trim();if(!q)return [];
+  var have={};if(lid)qitems(lid).forEach(function(i){if(i.p)have[i.p]=1});
   var m=[];
   Object.keys(S.products).forEach(function(id){
     var p=S.products[id];if(p.del||have[id])return;
@@ -544,14 +547,15 @@ function qmatch(){
 function qsug(){
   if(!nrm(S.qq).trim())return '';
   var m=qmatch();
-  var nw='<button type="button" class="chip" data-act="qnewprod">+ Nowy produkt: '+esc(S.qq.trim())+'</button>';
+  var tq=S.qq.trim(),ex=m.some(function(x){return nrm(x.n)===nrm(tq)});
+  var nw=ex?'':'<button type="button" class="chip" data-act="qaddfree">+ Dodaj „'+esc(tq)+'”</button>';
   return m.slice(0,8).map(function(x){return '<button type="button" class="chip" data-act="qpick" data-p="'+x.id+'">'+esc(x.n)+'</button>'}).join('')+nw;
 }
 function viewQuick(){
-  var ids=qlists(),lid=qcurId(),h='<header class="top"><div><h1>Zakupy</h1><p class="sub">Małe listy poza planem tygodnia. Ilość tylko, jeśli chcesz.</p></div></header>';
-  h+='<div class="chips">'+ids.map(function(id){return '<button class="chip" data-act="qlist" data-id="'+id+'" aria-pressed="'+(id===lid)+'">'+esc(S.ql[id].n||'Lista')+'</button>'}).join('')+'</div>';
-  h+='<div class="add"><input id="qnl" placeholder="'+(ids.length?'Nowa lista: wpisz nazwę':'Nazwa listy, np. Pierogi')+'" autocomplete="off" aria-label="Nazwa nowej listy"><button class="btn'+(ids.length?'':' pri')+'" type="button" data-act="qnlsave">Utwórz listę</button></div>';
-  if(!lid){return h+'<div class="empty"><b>Nie masz jeszcze żadnej listy.</b> Utwórz pierwszą, np. „Pierogi" albo „Grill".</div>'}
+  var named=qnamed(),lid=qcurId(),isT=S.qcur==='_tmp',h='<header class="top"><div><h1>Zakupy</h1><p class="sub">Dopisuj produkty od razu. Listę możesz zapisać pod nazwą na później.</p></div></header>';
+  h+='<div class="chips"><button class="chip" data-act="qlist" data-id="_tmp" aria-pressed="'+isT+'">Bieżąca</button>'+named.map(function(id){return '<button class="chip" data-act="qlist" data-id="'+id+'" aria-pressed="'+(id===S.qcur)+'">'+esc(S.ql[id].n||'Lista')+'</button>'}).join('')+'</div>';
+  if(!lid){h+='<div class="add"><input id="qn" placeholder="Dodaj produkt…" value="'+esc(S.qq)+'" autocomplete="off" autocapitalize="none" aria-label="Nowy produkt"><button class="btn pri" type="button" data-act="qaddgo">Dodaj</button></div><div id="qsug" class="qsug">'+qsug()+'</div>';
+    return h+'<div class="empty">Zacznij pisać, a podpowiem produkty z bazy.'+(named.length?' Zapisane listy są wyżej.':'')+'</div>'}
   var items=qitems(lid),done=items.filter(function(i){return i.d}).length;
   h+='<div class="add"><input id="qn" placeholder="Dodaj produkt…" value="'+esc(S.qq)+'" autocomplete="off" autocapitalize="none" aria-label="Nowy produkt"><button class="btn pri" type="button" data-act="qaddgo">Dodaj</button></div>';
   h+='<div id="qsug" class="qsug">'+qsug()+'</div>';
@@ -559,13 +563,14 @@ function viewQuick(){
   else{
     var ci={};CATS.forEach(function(c,i){ci[c[0]]=i});
     items.sort(function(a,b){return (!!a.d-!!b.d)||((ci[a.c]==null?99:ci[a.c])-(ci[b.c]==null?99:ci[b.c]))||a.n.localeCompare(b.n,'pl')});
-    h+='<div class="sec"><h2>'+esc(S.ql[lid].n||'Lista')+'</h2><span class="num">'+done+' z '+items.length+'</span></div><ul class="list">'+items.map(function(i){
+    h+='<div class="sec"><h2>'+esc(isT?'Bieżąca lista':(S.ql[lid].n||'Lista'))+'</h2><span class="num">'+done+' z '+items.length+'</span></div><ul class="list">'+items.map(function(i){
       var open=S.qo===i.id;
       return '<li class="row'+(i.d?' done':'')+'"><button class="cb" data-act="qtoggle" data-id="'+i.id+'" aria-pressed="'+!!i.d+'" aria-label="Kupione: '+esc(i.n)+'"><i></i></button>'+
-        '<div class="main" data-act="qopen" data-id="'+i.id+'"><div class="nm">'+esc(i.n)+'</div>'+(i.p?'<div class="mt">'+esc(CATN[i.c]||'')+'</div>':'')+'</div><div class="q num">'+esc(i.q||'')+'</div>'+
+        '<div class="main" data-act="qopen" data-id="'+i.id+'"><div class="nm">'+esc(i.n)+'</div>'+(i.p?'<div class="mt">'+esc(CATN[i.c]||'')+'</div>':'')+'</div>'+(i.p?'':'<button class="todb" data-act="qtodb" data-id="'+i.id+'" title="Dodaj do bazy produktów" aria-label="Dodaj do bazy: '+esc(i.n)+'">+ baza</button>')+'<div class="q num">'+esc(i.q||'')+'</div>'+
         (open?'<div class="detail"><input id="qq-'+i.id+'" class="qqty" placeholder="Ilość (opcjonalnie)" value="'+esc(i.q||'')+'" autocomplete="off" aria-label="Ilość"><button class="btn sm dng" data-act="qdelitem" data-id="'+i.id+'">Usuń</button></div>':'')+'</li>'}).join('')+'</ul>';
   }
-  h+='<div class="acts">'+(done?'<button class="btn" data-act="qclear">Wyczyść kupione ('+done+')</button>':'')+'<button class="btn'+(S.qdel?' dng':'')+'" data-act="qdellist">'+(S.qdel?'Na pewno usunąć listę?':'Usuń listę')+'</button></div>';
+  if(isT&&items.length)h+='<div class="add" style="margin-top:14px"><input id="qnl" placeholder="Nazwa, np. Pierogi" autocomplete="off" aria-label="Nazwa listy"><button class="btn" type="button" data-act="qnlsave">Zapisz pod nazwą</button></div>';
+  h+='<div class="acts">'+(done?'<button class="btn" data-act="qclear">Wyczyść kupione ('+done+')</button>':'')+'<button class="btn'+(S.qdel?' dng':'')+'" data-act="qdellist">'+(S.qdel?(isT?'Na pewno wyczyścić?':'Na pewno usunąć listę?'):(isT?'Wyczyść listę':'Usuń listę'))+'</button></div>';
   return h;
 }
 
@@ -598,9 +603,12 @@ function plist(){
 /* ---------- arkusze ---------- */
 function openSheet(html){$('#sheet').innerHTML='<div class="scrim" data-act="closesheet"><div class="panel" role="dialog" aria-modal="true">'+html+'</div></div>'}
 function sheetCell(){var c=S.sheet.cell,sl=slotsEff(),cur=sl[c.m+'_'+c.d],on=cd(c.m).indexOf(c.d)>=0;
-  var rs=Object.keys(S.recipes).filter(function(id){var mm=S.recipes[id].meal;return c.m==='przekaska'?mm==='przekaska':mm!=='przekaska'&&(mm==='sniadanie')===(c.m==='sniadanie')}).sort(function(a,b){return S.recipes[a].t.localeCompare(S.recipes[b].t,'pl')});
-  openSheet('<h2 style="margin:0 0 4px">'+dayInfo(c.d).wd+' '+dayInfo(c.d).dm+' · '+MN[c.m]+'</h2><p class="hint">Wybierz danie na ten posiłek albo oznacz go jako gotowiec.</p>'+(rs.length>6?'<input id="cellq" class="cq" type="search" placeholder="Szukaj dania" autocomplete="off" aria-label="Szukaj dania">':'')+'<ul class="rl">'+
-   rs.map(function(id){var r=S.recipes[id];return '<li data-t="'+esc(r.t.toLowerCase())+'"><button class="ri" data-act="setcell" data-r="'+id+'" aria-pressed="'+(cur===id)+'">'+photo(r)+'<span class="rt"><b>'+esc(r.t)+'</b><small>starcza na '+(r.days||2)+' dni'+(r.meal==='kolacja'?' · kolacja':'')+'</small></span>'+(cur===id?'<span class="ck">✓</span>':'')+'</button></li>'}).join('')+'</ul>'+
+  var srt=function(a,b){return S.recipes[a].t.localeCompare(S.recipes[b].t,'pl')},fit=function(id){var mm=S.recipes[id].meal;return c.m==='przekaska'?mm==='przekaska':mm!=='przekaska'&&(mm==='sniadanie')===(c.m==='sniadanie')};
+  var all=Object.keys(S.recipes),rs=all.filter(fit).sort(srt),ro=all.filter(function(id){return !fit(id)}).sort(srt);
+  var MLB={sniadanie:'śniadanie',obiad:'obiad',kolacja:'kolacja',przekaska:'przekąska'};
+  var li=function(id,oth){var r=S.recipes[id];return '<li data-t="'+esc(r.t.toLowerCase())+'"><button class="ri" data-act="setcell" data-r="'+id+'" aria-pressed="'+(cur===id)+'">'+photo(r)+'<span class="rt"><b>'+esc(r.t)+'</b><small>starcza na '+(r.days||2)+' dni'+(oth?' · '+(MLB[r.meal]||r.meal||''):r.meal==='kolacja'?' · kolacja':'')+'</small></span>'+(cur===id?'<span class="ck">✓</span>':'')+'</button></li>'};
+  openSheet('<h2 style="margin:0 0 4px">'+dayInfo(c.d).wd+' '+dayInfo(c.d).dm+' · '+MN[c.m]+'</h2><p class="hint">Wybierz danie na ten posiłek albo oznacz go jako gotowiec.</p>'+(rs.length+ro.length>6?'<input id="cellq" class="cq" type="search" placeholder="Szukaj dania" autocomplete="off" aria-label="Szukaj dania">':'')+'<ul class="rl">'+
+   rs.map(function(id){return li(id,false)}).join('')+'</ul>'+(ro.length?'<h3 class="rlh" id="rl-oth">Pozostałe dania</h3><ul class="rl" id="rl-othl">'+ro.map(function(id){return li(id,true)}).join('')+'</ul>':'')+
    '<div class="sheetbar"><button class="btn'+(!on?' pri':'')+'" data-act="setcell" data-r="_off">'+(c.m==='przekaska'?'Brak':'Gotowiec')+'</button><button class="btn" data-act="setcell" data-r="_empty">Do zaplanowania</button>'+(cur&&S.recipes[cur]?'<button class="btn" data-act="gor" data-r="'+cur+'">Edytuj przepis</button>':'')+'<button class="btn" data-act="closebtn">Anuluj</button></div>')}
 function sheetPlanShop(){
   var planned=!S.plan.example&&(S.plan.picks||[]).length>0;S.sheet={type:'ps'};
@@ -620,7 +628,7 @@ function sheetProduct(id,pre){
   if(!id&&pre){p.n=pre.n||'';p.c='inne';p.cycle={on:false,every:14,packs:1}}
   var c=p.cycle||{on:false,every:14,packs:1};
   var bulk=!!p.bulk;
-  S.sheet={type:'p',id:id||null,after:pre&&pre.after||null};
+  S.sheet={type:'p',id:id||null,after:pre&&pre.after||null,qlink:pre&&pre.qlink||null};
   var used=id&&Object.keys(S.recipes).some(function(r){return (S.recipes[r].ing||[]).some(function(g){return g.p===id})});
   openSheet('<h3>'+(id?'Edytuj produkt':'Nowy produkt')+'</h3>'+
    '<div class="f"><label for="sp-n">Nazwa</label><input id="sp-n" value="'+esc(p.n)+'"></div>'+
@@ -649,7 +657,7 @@ function saveProduct(){
     u:$('#sp-u').value,bulk:document.querySelector('input[name="sp-mode"]:checked').value==='bulk',
     cycle:{on:$('#sp-cyc').checked,every:Math.max(1,parseInt($('#sp-every').value,10)||14),packs:Math.max(1,parseInt($('#sp-packs').value,10)||1)}};
   if(!old)o.cycle.last=null;
-  var af=S.sheet.after,conv='';
+  var af=S.sheet.after,ql=S.sheet.qlink,conv='';
   if(old&&old.u!==o.u){
     var ro={},nr=0;
     Object.keys(S.recipes).forEach(function(rid){var r=S.recipes[rid],ch=false,ing=(r.ing||[]).map(function(g){if(g.p!==id||g.u)return g;ch=true;return Object.assign({},g,{u:old.u})});if(ch){ro[rid]={ing:ing};nr++}});
@@ -657,6 +665,7 @@ function saveProduct(){
     conv='Jednostka na liście: '+old.u+' → '+o.u+'. Ilości w przepisach bez zmian.';
   }
   prod(id,o);closeSheet();if(conv)toast(conv);
+  if(ql&&!old){S.products=Object.assign({},S.products);S.products[id]=o;qput(ql.l,ql.i,{n:o.n,p:id,c:o.c||'inne'});toast('Dodano do bazy: '+o.n);render(true)}
   if(af){S.products=Object.assign({},S.products);S.products[id]=o;if(af==='q')qadd('',id);else xaddp(id);render(true)}
 }
 function sheetRecipe(id){
@@ -747,6 +756,8 @@ document.addEventListener('click',function(e){
   if(a==='xadd'){xaddgo();return}
   if(a==='xpick'){xaddp(d.p);render(true);setTimeout(function(){var x=$('#addx-n');if(x)x.focus()},0);return}
   if(a==='xnewprod'){var tx=S.xq.trim();S.xq='';sheetProduct(null,{n:tx.charAt(0).toUpperCase()+tx.slice(1),after:'x'});return}
+  if(a==='qaddfree'){qadd(S.qq,'');render(true);setTimeout(function(){var x=$('#qn');if(x)x.focus()},0);return}
+  if(a==='qtodb'){var qi=S.qi[d.id];if(!qi)return;var nm=qi.n;sheetProduct(null,{n:nm.charAt(0).toUpperCase()+nm.slice(1),qlink:{l:qi.l,i:d.id}});return}
   if(a==='qnewprod'){var tq=S.qq.trim();S.qq='';sheetProduct(null,{n:tq.charAt(0).toUpperCase()+tq.slice(1),after:'q'});return}
   if(a==='qnlsave'){qnlsave();return}
   if(a==='qaddgo'){qaddgo();return}
@@ -757,7 +768,7 @@ document.addEventListener('click',function(e){
   if(a==='qopen'){S.qo=S.qo===d.id?null:d.id;render(true);return}
   if(a==='qdelitem'){qput(qcurId(),d.id,{del:true});S.qo=null;render(true);return}
   if(a==='qclear'){var l2=qcurId();qitems(l2).forEach(function(i){if(i.d)qput(l2,i.id,{del:true})});render(true);return}
-  if(a==='qdellist'){if(S.qdel){var l3=qcurId(),o={};o[l3]={del:true};S.ql[l3]=Object.assign({},S.ql[l3],{del:true});qsave({lists:o});S.qdel=false;S.qcur=null;render(true)}else{S.qdel=true;render(true);setTimeout(function(){if(S.qdel){S.qdel=false;render()}},4000)}return}
+  if(a==='qdellist'){if(S.qdel){var l3=qcurId(),o={};if(!l3){S.qdel=false;render(true);return}o[l3]={del:true};S.ql[l3]=Object.assign({},S.ql[l3],{del:true});qsave({lists:o});S.qdel=false;S.qcur='_tmp';render(true)}else{S.qdel=true;render(true);setTimeout(function(){if(S.qdel){S.qdel=false;render()}},4000)}return}
   if(a==='pf'){S.pf=d.v;render(true);return}
   if(a==='open'){S.open=S.open===d.key?null:d.key;render(true);return}
   if(a==='haveopen'){S.haveOpen=!S.haveOpen;render(true);return}
@@ -831,7 +842,7 @@ document.addEventListener('submit',function(e){
 });
 document.addEventListener('input',function(e){
   if(e.target&&e.target.id==='startd'&&e.target.value){plan({start:e.target.value});return}
-  if(e.target&&e.target.id==='cellq'){var q=e.target.value.trim().toLowerCase();document.querySelectorAll('.rl li').forEach(function(li){li.style.display=li.dataset.t.indexOf(q)>=0?'':'none'});return}
+  if(e.target&&e.target.id==='cellq'){var q=e.target.value.trim().toLowerCase();document.querySelectorAll('.rl li').forEach(function(li){li.style.display=li.dataset.t.indexOf(q)>=0?'':'none'});var oh=$('#rl-oth'),ol=$('#rl-othl');if(oh&&ol){var vis=[].some.call(ol.children,function(x){return x.style.display!=='none'});oh.style.display=ol.style.display=vis?'':'none'}return}
   if(e.target.id==='pq'){S.q=e.target.value;var l=$('#plist');if(l)l.innerHTML=plist()}
 });
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='addx-n'){S.xq=e.target.value;var xl=$('#xsug');if(xl)xl.innerHTML=xsug()}if(e.target&&e.target.id==='qn'){S.qq=e.target.value;var l=$('#qsug');if(l)l.innerHTML=qsug()}});
