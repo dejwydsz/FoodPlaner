@@ -1,0 +1,27 @@
+# Podtrzymanie bazy Supabase (darmowy plan wstrzymuje projekt po 7 dniach bez ruchu)
+# oraz samego harmonogramu (GitHub wyłącza zaplanowane akcje po 60 dniach bez zmian w repo).
+name: Podtrzymanie bazy
+on:
+  schedule:
+    - cron: '23 9 * * *'   # codziennie ok. 10:23 czasu polskiego
+  workflow_dispatch: {}
+permissions:
+  actions: write
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Zapytanie do bazy (tylko odczyt)
+        run: |
+          URL='https://mgbmguvydnixqnicboup.supabase.co'
+          KEY='sb_publishable_oaemNcMTt1PSMV0hWrD-og_NxmS1gDu'
+          for p in 'docs?select=path&limit=1' 'households?select=id&limit=1'; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/$p" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "$p -> HTTP $code"
+          done
+          [ "$code" = "200" ] || { echo "Baza nie odpowiada poprawnie (może jest wstrzymana)"; exit 1; }
+      - name: Nie pozwól GitHubowi wyłączyć harmonogramu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
