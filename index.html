@@ -435,7 +435,8 @@ function viewWeek(){
   h+='<div class="wk'+(sn?' w5':'')+'"><div class="wkh"><span></span><span>Śniadanie</span><span>Obiad</span><span>Kolacja</span>'+(sn?'<span>Przekąska</span>':'')+'</div>'+WD.map(function(n0,k){var di=dayInfo(k);
     function cell(m,L){var on=cd(m).indexOf(k)>=0;return '<button class="cell '+(on?'on':'off')+'" data-act="cell" data-m="'+m+'" data-d="'+k+'" aria-pressed="'+on+'">'+(on?(L[k]?esc(L[k]):'<i>do zaplanowania</i>'):'<i>'+(m==='przekaska'?'brak':'gotowiec')+'</i>')+'</button>'}
     return '<div class="wkr'+(k===tdw?' today':'')+'"><button class="dn" data-act="dayrow" data-d="'+k+'" aria-label="Przełącz cały dzień"><b>'+di.wd+'</b><small>'+di.dm+'</small></button>'+cell('sniadanie',Ls)+cell('obiad',Lo)+cell('kolacja',Lk)+(sn?cell('przekaska',Lp):'')+'</div>'}).join('')+'</div><p class="hint">Dotknij kratki, żeby zmienić posiłek na „gotowiec” (albo z powrotem na gotowanie). Dotknij dnia, żeby przełączyć oba.</p>';
-  if(!pk.length)h+='<div class="empty"><b>Brak wybranych dań.</b> Zaproponuj tydzień albo dodaj dania ręcznie poniżej.</div>';
+  if(!pk.length)h+='<div class="empty"><b>Brak wybranych dań.</b> Zaproponuj tydzień albo dotknij kratki, żeby wybrać danie.</div>';
+  if(pk.length)h+='<div class="sec"><h2>Porcje i dodatki</h2></div><p class="hint" style="margin-top:-4px">Większa porcja (×2) mnoży składniki na liście, „Dodatki” dokładają składniki opcjonalne.</p>';
   pk.forEach(function(p,idx){
     var r=S.recipes[p.r];if(!r)return;
     var hasSug=(r.ing||[]).some(function(g){return g.sug});
@@ -446,9 +447,6 @@ function viewWeek(){
   });
   var picked={};pk.forEach(function(p){picked[p.r]=1});
   var rest=Object.keys(S.recipes).filter(function(id){return !picked[id]}).sort(function(a,b){return S.recipes[a].t.localeCompare(S.recipes[b].t,'pl')});
-  if(rest.length){
-    h+='<div class="sec"><h2>Dodaj danie</h2></div><div class="add-list">'+rest.map(function(id){return '<button class="chip" data-act="addpick" data-r="'+id+'">'+esc(S.recipes[id].t)+'</button>'}).join('')+'</div>';
-  }
   return h;
 }
 
