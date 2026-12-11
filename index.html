@@ -391,11 +391,11 @@ function viewLista(){
   if(!buy.length&&!have.length){
     h+='<div class="empty"><b>Nic tu jeszcze nie ma.</b> Zaplanuj dania w zakładce Tydzień i kliknij „Wygeneruj listę”. Produkty cykliczne dołożą się, gdy przyjdzie ich czas.</div>';
   }
-  var gotArr=shown.filter(function(i){return i.status==='got'});
+  var GA=(S.plan&&S.plan.gat)||{},gotArr=shown.filter(function(i){return i.status==='got'}).sort(function(a,b){return (GA[b.key]||0)-(GA[a.key]||0)||byName(a,b)});
   function section(title,arr,showCat,keepGot){
     if(!keepGot)arr=arr.filter(function(i){return i.status!=='got'});
     if(!arr.length)return '';
-    arr=arr.slice().sort(function(a,b){return (a.status==='got')-(b.status==='got')||byName(a,b)});
+    if(!keepGot)arr=arr.slice().sort(function(a,b){return (a.status==='got')-(b.status==='got')||byName(a,b)});
     return '<div class="sec"><h2>'+esc(title)+'</h2><span class="num">'+arr.length+'</span></div><ul class="list">'+arr.map(function(i){
       return rowHtml(showCat?Object.assign({},i,{srcs:[CATN[i.cat]].concat(i.srcs)}):i)}).join('')+'</ul>';
   }
@@ -713,8 +713,8 @@ function saveRecipe(){
 
 /* ---------- akcje ---------- */
 function setStatus(key,val,extra){
-  var o={};o[key]=val;
-  var jobs=[plan({state:o})];
+  var o={};o[key]=val;var pd={state:o};if(val==='got'){var ga={};ga[key]=Date.now();pd.gat=ga}
+  var jobs=[plan(pd)];
   if(key.indexOf('p_')===0){var id=key.slice(2),p=S.products[id];
     if(p&&p.cycle&&p.cycle.on){
       if(val==='got')jobs.push(prod(id,{cycle:{last:today(),prevLast:p.cycle.last||null,snooze:null,force:false,chk:null}}));
