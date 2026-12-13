@@ -246,7 +246,8 @@ function write(path,fn){
 function upd(path,data){return write(path,function(r){return r.update(data)})}
 function setDoc(path,data){return write(path,function(r){return r.set(data)})}
 var IC_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',IC_WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>';
-function normPk(a){return (a||[]).map(function(p){return {r:p.r,m:p.m||1,sug:!!p.sug}}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0})}
+function altOn(pk){var o={};Object.keys((pk&&pk.alt)||{}).sort().forEach(function(k){if(pk.alt[k])o[k]=true});return o}
+function normPk(a){return (a||[]).map(function(p){var o={r:p.r,m:p.m||1,sug:!!p.sug},al=altOn(p);if(Object.keys(al).length)o.alt=al;return o}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0})}
 function listPk(){var pl=S.plan||{};return Array.isArray(pl.lk)?pl.lk:(pl.picks||[])}
 function listSync(){var pl=S.plan||{};if(pl.example)return 'none';var pk=pl.picks||[],lk=listPk();if(!pk.length&&!lk.length)return 'none';return JSON.stringify(normPk(pk))===JSON.stringify(normPk(lk))?'ok':'stale'}
 function fmtDT(iso){var d=new Date(iso);if(isNaN(d))return '';var M=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];return d.getDate()+' '+M[d.getMonth()]+', '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
@@ -279,9 +280,12 @@ function compute(){
   function get(k,init){return items[k]||(items[k]=Object.assign({key:k,need:0,srcs:[],sugFor:[],hasReg:false,cyc:false},init))}
   listPk().forEach(function(pk){
     var r=R[pk.r];if(!r)return;
-    (r.ing||[]).forEach(function(g){
+    var minus={},adds=[],on=altOn(pk);
+    (r.alt||[]).forEach(function(al){if(!on[al.id])return;Object.keys(al.minus||{}).forEach(function(k){minus[k]=(minus[k]||0)+al.minus[k]});(al.add||[]).forEach(function(g){adds.push(Object.assign({},g,{altN:al.n}))})});
+    (r.ing||[]).map(function(g){return minus[g.p]?Object.assign({},g,{q:(g.q||0)-minus[g.p],cut:true}):g}).concat(adds).forEach(function(g){
       var p=P[g.p];if(!p||p.del)return;
       if(g.sug&&!pk.sug)return;
+      if(g.cut&&g.q<=1e-9)return;
       var it=get('p_'+g.p,{p:g.p});
       var qq=toPU(g.q||0,luOf(g,p),p.u);if(qq==null){it.unk=true;qq=0}
       it.need+=qq*(pk.m||1);
@@ -385,8 +389,10 @@ function viewLista(){
   var nS=buy.filter(function(i){return i.pl==='s'}).length,nO=buy.filter(function(i){return i.pl==='o'}).length;
   var shown=buy.filter(function(i){return S.place==='all'||i.pl===S.place});
   var h='<header class="top"><div><h1>Zakupy</h1><p class="sub num">'+(buy.length?done+' z '+buy.length+' w koszyku':'Lista jest pusta')+'</p>'+listSrc()+'</div>'+(listSync()==='ok'?'':'<button class="btn pri" data-act="planshop">Pobierz z planu</button>')+'</header>';
+  var altH='';listPk().forEach(function(p){var r=S.recipes[p.r];(r&&r.alt||[]).forEach(function(al){altH+='<button class="chip ok" data-act="alttog" data-r="'+p.r+'" data-a="'+esc(al.id)+'" aria-pressed="'+!!(p.alt&&p.alt[al.id])+'">'+esc(r.t)+': '+esc(al.n)+'</button>'})});
   h+='<div class="prog"><i style="width:'+(buy.length?Math.round(done/buy.length*100):0)+'%"></i></div>';
   h+='<div class="chips">'+[['all','Wszystko',buy.length],['s','Sklep',nS],['o','Online',nO]].map(function(c){return '<button class="chip" data-act="place" data-v="'+c[0]+'" aria-pressed="'+(S.place===c[0])+'">'+c[1]+' · '+c[2]+'</button>'}).join('')+'</div>';
+  if(altH)h+='<div class="chips" aria-label="Warianty dań">'+altH+'</div>';
   h+='<div class="add"><input id="addx-n" placeholder="Dopisz coś do listy" value="'+esc(S.xq)+'" autocomplete="off" aria-label="Nowa pozycja"><select id="addx-c" aria-label="Dział (dla własnej pozycji)">'+CATS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]==='inne'?' selected':'')+'>'+c[1]+'</option>'}).join('')+'</select><button class="btn pri" type="button" data-act="xadd">Dodaj</button></div><div id="xsug" class="qsug">'+xsug()+'</div>';
   if(!buy.length&&!have.length){
     h+='<div class="empty"><b>Nic tu jeszcze nie ma.</b> Zaplanuj dania w zakładce Tydzień i kliknij „Wygeneruj listę”. Produkty cykliczne dołożą się, gdy przyjdzie ich czas.</div>';
@@ -445,6 +451,7 @@ function viewWeek(){
     var hasSug=(r.ing||[]).some(function(g){return g.sug});
     h+='<div class="pick"><div data-act="gor" data-r="'+p.r+'" style="cursor:pointer">'+photo(r)+'</div><div style="min-width:0"><h3 data-act="gor" data-r="'+p.r+'" style="cursor:pointer">'+esc(r.t)+'</h3><span class="mt">'+mealName(r.meal)+' · starcza na '+(r.days||2)+' dni</span>'+
       '<div class="ctl"><div class="step"><button data-act="mdn" data-i="'+idx+'" aria-label="Mniej">−</button><span class="num">×'+fmt(p.m||1)+'</span><button data-act="mup" data-i="'+idx+'" aria-label="Więcej">+</button></div>'+
+      (r.alt||[]).map(function(al){var on=!!(p.alt&&p.alt[al.id]);return '<button class="chip ok" data-act="alttog" data-r="'+p.r+'" data-a="'+esc(al.id)+'" aria-pressed="'+on+'" style="padding:5px 10px;font-size:13px">'+esc(al.n)+'</button>'}).join('')+
       (hasSug?'<button class="chip ok" data-act="sugtog" data-i="'+idx+'" aria-pressed="'+!!p.sug+'" style="padding:5px 10px;font-size:13px">Dodatki (propozycja)</button>':'')+
       '<button class="btn sm dng ghost" data-act="rmpick" data-i="'+idx+'">Usuń</button></div></div></div>';
   });
@@ -798,6 +805,10 @@ document.addEventListener('click',function(e){
   if(a==='delx'){var o={};o[d.id]={del:true};plan({extras:o});return}
   if(a==='propose'){propose();return}
   if(a==='newweek'){if(S.confirmNew){newWeek()}else{S.confirmNew=true;render(true);setTimeout(function(){if(S.confirmNew){S.confirmNew=false;render()}},4000)}return}
+  if(a==='alttog'){var rid=d.r,aid=d.a,cur=false;(S.plan.picks||[]).concat(listPk()).forEach(function(p){if(p.r===rid&&p.alt&&p.alt[aid])cur=true});
+    var flip=function(arr){return (arr||[]).map(function(p){if(p.r!==rid)return p;var al=Object.assign({},p.alt||{});if(cur)delete al[aid];else al[aid]=true;return Object.assign({},p,{alt:al})})};
+    var pd={picks:flip(S.plan.picks)};if(Array.isArray(S.plan.lk))pd.lk=flip(S.plan.lk);plan(pd);
+    var rr=S.recipes[rid],an=((rr&&rr.alt)||[]).filter(function(x){return x.id===aid})[0];toast((cur?'Wyłączone: ':'Włączone: ')+(an?an.n:aid)+(rr?' ('+rr.t+')':'')+'. Lista zaktualizowana.');return}
   var pk=(S.plan.picks||[]).map(function(p){return Object.assign({},p)});
   if(a==='mdn'||a==='mup'){var i=+d.i;pk[i].m=Math.max(0.25,Math.round(((pk[i].m||1)+(a==='mup'?.25:-.25))*100)/100);plan({picks:pk,example:false});return}
   if(a==='sugtog'){var j=+d.i;pk[j].sug=!pk[j].sug;plan({picks:pk});return}
