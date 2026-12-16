@@ -329,14 +329,17 @@ function compute(){
     var it=items[k],p=P[it.p];
     if(OV[k]){var ov=OV[k];it.calc=it.need;var bs=ov.base==null?it.calc:ov.base;it.added=it.calc-bs;it.need=Math.max(0,ov.q+it.added);it.ovr=true;it.cyc=false;if(ov.legacy&&S.canWrite!==false&&!S.ovMigDone){(S.ovMig=S.ovMig||{})[k]={q:ov.q,base:Math.round(it.calc*100)/100,wk:startStr()};if(!S.ovMigT)S.ovMigT=setTimeout(function(){S.ovMigDone=true;var m=S.ovMig;S.ovMig=null;if(m&&Object.keys(m).length)plan({ovr:m})},0)}}
     if(it.cyc&&!it.ovr&&!p.flat&&it.xqty>0)it.need=Math.max(it.need-it.xqty,(it.cycPacks||0)*(p.pk||1))+it.xqty;
-    var packs=(p.flat&&!it.ovr)?1:Math.max(1,Math.ceil(it.need/(p.pk||1)-1e-6));
+    var packs=(p.flat&&!it.ovr)?1:Math.max(1,Math.ceil(it.need/(p.pk||1)-1e-6)),skip=0;
+    /* Tolerancja: nie dokładaj opakowania, gdy brakuje <=10% jednego opakowania (nie dla rzeczy na sztuki po 1). */
+    if(!(p.flat&&!it.ovr)&&!(p.u==='szt.'&&(p.pk||1)===1)&&(p.pk||1)>0){var rw=it.need/(p.pk||1),fl=Math.floor(rw+1e-9),fr=rw-fl;if(fl>=1&&fr>1e-6&&fr<=0.1+1e-9){packs=fl;skip=fr*(p.pk||1)}}
     if(it.cyc)packs=(it.need>0&&!p.flat)?Math.max(packs,it.cycPacks):it.cycPacks;
     var qty=(!p.pkl||p.pkl==='szt.')?packs+' szt.':packs+' × '+p.pkl;
     var needTxt='';
     if(!p.flat&&it.need>0&&!(p.u==='szt.'&&p.pk===1)){needTxt='potrzeba ok. '+fmt(it.need)+' '+p.u}
     if(p.bulk&&!p.flat){qty=it.need>0?bulkTxt(it.need,p.u):'na wagę';needTxt=''}
     var planNeed=it.need-(it.xqty||0);
-    if(it.ovr&&!p.flat){if(Math.abs(it.added||0)>1e-6)needTxt=(needTxt?needTxt+' · ':'')+'ręcznie '+fmt(OV[k].q)+' '+(it.added>0?'+ ':'− ')+fmt(Math.abs(it.added))+' '+p.u+' z nowych dań';else if(it.calc>0&&Math.abs(it.calc-it.need)>1e-6)needTxt=(needTxt?needTxt+' · ':'')+'z przepisów '+fmt(it.calc)+' '+p.u}
+    if(it.ovr&&!p.flat){if(Math.abs(it.added||0)>1e-6)needTxt=(needTxt?needTxt+' · ':'')+'ręcznie '+fmt(OV[k].q)+' '+(it.added>0?'+ ':'− ')+fmt(Math.abs(it.added))+' '+p.u+' dodane później';else if(it.calc>0&&Math.abs(it.calc-it.need)>1e-6)needTxt=(needTxt?needTxt+' · ':'')+'z przepisów '+fmt(it.calc)+' '+p.u}
+    if(skip>0&&!p.bulk&&packs*(p.pk||1)<it.need-1e-6)needTxt=(needTxt?needTxt+' · ':'')+'na styk: brakuje ok. '+fmt(it.need-packs*(p.pk||1))+' '+p.u;
     out.push({key:k,p:it.p,name:p.n,cat:p.c||'inne',pl:p.pl||'s',qty:qty,need:needTxt,srcs:it.srcs,u:p.u,xid:it.xid,xqty:it.xqty,calcN:it.ovr?it.calc:it.need,needN:(!it.ovr&&it.cyc)?Math.max(it.need,packs*(p.pk||1)):it.need,pk:p.pk||1,flat:!!p.flat,ovr:!!it.ovr,
       warn:!!(it.xnoq&&!p.flat&&planNeed>0),
       sugOnly:!it.hasReg&&it.sugFor.length>0,sugFor:it.sugFor,cyc:it.cyc,sub:p.sub||'',status:st[k]||(p.home?'have':'buy')});
