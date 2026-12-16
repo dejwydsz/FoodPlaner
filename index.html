@@ -328,6 +328,7 @@ function compute(){
   Object.keys(items).forEach(function(k){
     var it=items[k],p=P[it.p];
     if(OV[k]){var ov=OV[k];it.calc=it.need;var bs=ov.base==null?it.calc:ov.base;it.added=it.calc-bs;it.need=Math.max(0,ov.q+it.added);it.ovr=true;it.cyc=false;if(ov.legacy&&S.canWrite!==false&&!S.ovMigDone){(S.ovMig=S.ovMig||{})[k]={q:ov.q,base:Math.round(it.calc*100)/100,wk:startStr()};if(!S.ovMigT)S.ovMigT=setTimeout(function(){S.ovMigDone=true;var m=S.ovMig;S.ovMig=null;if(m&&Object.keys(m).length)plan({ovr:m})},0)}}
+    if(it.cyc&&!it.ovr&&!p.flat&&it.xqty>0)it.need=Math.max(it.need-it.xqty,(it.cycPacks||0)*(p.pk||1))+it.xqty;
     var packs=(p.flat&&!it.ovr)?1:Math.max(1,Math.ceil(it.need/(p.pk||1)-1e-6));
     if(it.cyc)packs=(it.need>0&&!p.flat)?Math.max(packs,it.cycPacks):it.cycPacks;
     var qty=(!p.pkl||p.pkl==='szt.')?packs+' szt.':packs+' × '+p.pkl;
@@ -509,7 +510,7 @@ function qnlsave(){
 }
 function xmatch(){
   var q=nrm(S.xq).trim();if(!q)return [];
-  var ex=S.plan.extras||{},have={};Object.keys(ex).forEach(function(k){if(!ex[k].del&&ex[k].p)have[ex[k].p]=1});
+  var have={};
   var m=[];
   Object.keys(S.products).forEach(function(id){
     var p=S.products[id];if(p.del||have[id])return;
@@ -528,22 +529,46 @@ function flashRow(key,tries){
   if(li){li.classList.add('flash');li.scrollIntoView({block:'center',behavior:'smooth'});return}
   if(tries>0)setTimeout(function(){flashRow(key,tries-1)},150);
 }
-function xaddp(id){
-  var pr=S.products[id];if(!pr)return;var ex=S.plan.extras||{};
-  if(Object.keys(ex).some(function(k){return !ex[k].del&&ex[k].p===id})){toast('Już jest na liście: '+pr.n);return}
-  var cur=compute().filter(function(i){return i.key==='p_'+id})[0];
-  var o={};o[Math.random().toString(36).slice(2,9)]={n:pr.n,c:pr.c||'inne',pl:pr.pl||'s',p:id};
-  plan({extras:o});S.xq='';
-  if(!(cur&&!pr.flat&&cur.srcs.length)){toast('Dodano: '+pr.n+' ('+(CATN[pr.c||'inne']||'Inne')+')')}
-  flashRow('p_'+id);
-  if(cur&&!pr.flat&&cur.srcs.length){S.open='p_'+id;toast('„'+pr.n+'” jest już w planie. Dodano ręcznie bez ilości: wpisz ją w szczegółach, żeby się zsumowała.')}
+function xaddp(id){var pr=S.products[id];if(!pr)return;xaddDlg({p:id})}
+/* Okienko ilości przy ręcznym dodawaniu. Wpisana ilość jest DODAWANA do tego, co już jest na liście. */
+function xaddDlg(o){
+  S.xadd=o;var pr=o.p?S.products[o.p]:null,h;
+  if(pr){
+    var cur=compute().filter(function(i){return i.key==='p_'+o.p})[0],ex=S.plan.extras||{},
+        xk=Object.keys(ex).filter(function(k){return !ex[k].del&&ex[k].p===o.p})[0],
+        un=(pr.u==='szt.'&&(pr.pk||1)===1)?'szt.':pr.u,def=(pr.u==='szt.'&&(pr.pk||1)===1)?1:(pr.pk||1);
+    var have=cur?(pr.flat?'Jest już na liście: '+esc(cur.qty)+'.':'Jest już na liście: '+esc(cur.qty)+(cur.need?' ('+esc(String(cur.need).split(' · ')[0])+')':'')+'.'):'';
+    h='<h2 style="margin:0 0 4px">'+esc(pr.n)+'</h2>';
+    if(pr.flat)h+='<p class="hint" style="font-size:14px">'+(have||'Doda 1 opakowanie ('+esc(pr.pkl||'opak.')+').')+'</p>';
+    else h+=(have?'<p class="hint" style="font-size:14px">'+have+' <b>Wpisana ilość zostanie do tego dodana.</b></p>':'<p class="hint" style="font-size:14px">Opakowanie: '+esc(pr.pkl||un)+'</p>')+
+      '<div class="ovr"><span>'+(have?'Dodaj':'Ilość')+'</span><button class="btn sm" data-act="xadstep" data-d="-1" aria-label="Mniej">−</button><input id="xadq" class="qqty" inputmode="decimal" value="'+fmt(def)+'" data-st="'+def+'" aria-label="Ilość ('+esc(un)+')"><span>'+esc(un)+'</span><button class="btn sm" data-act="xadstep" data-d="1" aria-label="Więcej">+</button></div>';
+    o.xk=xk;
+  }else{
+    h='<h2 style="margin:0 0 4px">'+esc(o.n)+'</h2><p class="hint" style="font-size:14px">Pozycja spoza bazy ('+esc(CATN[o.c]||'Inne')+'). Ilość możesz zostawić pustą.</p><div class="ovr"><span>Ilość</span><input id="xadq" class="qqty" style="width:140px!important;flex-basis:140px" placeholder="np. 2 szt." aria-label="Ilość"></div>';
+  }
+  h+='<div class="sheetbar"><button class="btn" data-act="closebtn">Anuluj</button><button class="btn pri" data-act="xaddok">Dodaj</button></div>';
+  openSheet(h);setTimeout(function(){var x=$('#xadq');if(x){x.focus();if(x.select)x.select()}},50);
+}
+function xaddok(){
+  var o=S.xadd;if(!o)return;var inp=$('#xadq'),v=inp?inp.value.trim():'',pr=o.p?S.products[o.p]:null,up={};
+  if(pr){
+    var q=pr.flat?0:parseFloat(v.replace(',','.'));
+    if(!pr.flat&&!(q>0)){toast('Podaj ilość większą od zera');return}
+    var ex=S.plan.extras||{};
+    if(o.xk){var old=parseFloat(String(ex[o.xk].xq==null?'':ex[o.xk].xq).replace(',','.'))||0;up[o.xk]={xq:pr.flat?(ex[o.xk].xq||''):String(Math.round((old+q)*100)/100)}}
+    else up[Math.random().toString(36).slice(2,9)]={n:pr.n,c:pr.c||'inne',pl:pr.pl||'s',p:o.p,xq:pr.flat?'':String(q)};
+    plan({extras:up});toast('Dodano: '+pr.n+(pr.flat?'':' +'+fmt(q)+' '+((pr.u==='szt.'&&(pr.pk||1)===1)?'szt.':pr.u)));flashRow('p_'+o.p);
+  }else{
+    var nid=Math.random().toString(36).slice(2,9);up[nid]={n:o.n,c:o.c,pl:'s'};if(v)up[nid].q=v;
+    plan({extras:up});toast('Dodano: '+o.n+(v?' ('+v+')':''));flashRow('x_'+nid);
+  }
+  S.xq='';S.xadd=null;closeSheet();render(true);
 }
 function xaddgo(){
   var i=$('#addx-n');if(!i)return;S.xq=i.value;var n=S.xq.trim();if(!n)return;
   var tp=xmatch()[0];
   if(tp&&tp.sc===0){xaddp(tp.id)}
-  else{var o={},nid=Math.random().toString(36).slice(2,9),cc=$('#addx-c').value;o[nid]={n:n,c:cc,pl:'s'};plan({extras:o});S.xq='';toast('Dodano: '+n+' ('+(CATN[cc]||'Inne')+')');flashRow('x_'+nid)}
-  render(true);setTimeout(function(){var x=$('#addx-n');if(x)x.focus()},0);
+  else{xaddDlg({n:n,c:$('#addx-c').value})}
 }
 function lmodeBar(){return '<div class="chips lmode">'+[['plan','Wg planu'],['quick','Szybkie zakupy']].map(function(c){return '<button class="chip" data-act="lmode" data-v="'+c[0]+'" aria-pressed="'+(S.lmode===c[0])+'">'+c[1]+'</button>'}).join('')+'</div>'}
 function qsave(data){var done=false,t=setTimeout(function(){if(!done)toast('Zapis trwa dłużej niż zwykle…')},4000);return upd('lists/quick',data).then(function(){done=true;clearTimeout(t)})}
@@ -782,7 +807,9 @@ document.addEventListener('click',function(e){
   if(a==='lmode'){S.lmode=d.v;try{localStorage.setItem('lmode',d.v)}catch(e){}S.open=null;render(true);window.scrollTo(0,0);return}
   if(a==='xunlink'){var uo={};uo[d.id]={del:true};plan({extras:uo});return}
   if(a==='xadd'){xaddgo();return}
-  if(a==='xpick'){xaddp(d.p);render(true);setTimeout(function(){var x=$('#addx-n');if(x)x.focus()},0);return}
+  if(a==='xpick'){xaddp(d.p);return}
+  if(a==='xaddok'){xaddok();return}
+  if(a==='xadstep'){var xi=$('#xadq');if(!xi)return;var stp=+xi.dataset.st||1,cv=parseFloat(xi.value.replace(',','.'))||0;xi.value=fmt(Math.max(stp,(Math.round(cv/stp)+(+d.d))*stp));return}
   if(a==='xnewprod'){var tx=S.xq.trim();S.xq='';sheetProduct(null,{n:tx.charAt(0).toUpperCase()+tx.slice(1),after:'x'});return}
   if(a==='qaddfree'){qadd(S.qq,'');render(true);setTimeout(function(){var x=$('#qn');if(x)x.focus()},0);return}
   if(a==='qtodb'){var qi=S.qi[d.id];if(!qi)return;var nm=qi.n;sheetProduct(null,{n:nm.charAt(0).toUpperCase()+nm.slice(1),qlink:{l:qi.l,i:d.id}});return}
@@ -888,7 +915,7 @@ document.addEventListener('change',function(e){var t=e.target;
   if(t&&t.id==='sp-u'){var l2=$('#sp-pkl2');if(l2)l2.textContent='Ile w opakowaniu ('+t.value+')';return}if(t&&t.id&&t.id.indexOf('ovq-')===0){var v=parseFloat(t.value.replace(',','.'));if(!(v>0)){toast('Podaj ilość większą od zera');return}setOvr(t.id.slice(4),t.dataset.f==='1'?v*(+t.dataset.pk||1):v,+t.dataset.c||0);return}
   if(t&&t.id&&t.id.indexOf('xq2-')===0){var xo2={};xo2[t.id.slice(4)]={q:t.value.trim()};plan({extras:xo2});return}
   if(t&&t.id&&t.id.indexOf('xqty-')===0){var xo={};xo[t.id.slice(5)]={xq:t.value.trim().replace(',','.')};plan({extras:xo});return}if(t&&t.id&&t.id.indexOf('qq-')===0){qput(qcurId(),t.id.slice(3),{q:t.value.trim()})}});
-document.addEventListener('keydown',function(e){if(e.key!=='Enter'||!e.target)return;if(e.target.id==='qnl'){e.preventDefault();qnlsave()}else if(e.target.id==='qn'){e.preventDefault();qaddgo()}else if(e.target.id==='addx-n'){e.preventDefault();xaddgo()}});
+document.addEventListener('keydown',function(e){if(e.key!=='Enter'||!e.target)return;if(e.target.id==='qnl'){e.preventDefault();qnlsave()}else if(e.target.id==='qn'){e.preventDefault();qaddgo()}else if(e.target.id==='addx-n'){e.preventDefault();xaddgo()}else if(e.target.id==='xadq'){e.preventDefault();xaddok()}});
 document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(S.dirty&&!(a&&a.closest&&a.closest('#view')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))render(true)},120)});
 
 /* ---------- start ---------- */
