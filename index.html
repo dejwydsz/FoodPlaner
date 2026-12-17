@@ -390,7 +390,7 @@ function rowHtml(i){
     h+='<button class="btn sm" data-act="have" data-key="'+i.key+'">Mam w domu</button>';
     if(i.xid&&!i.x)h+='<input id="xqty-'+i.xid+'" class="qqty" inputmode="decimal" placeholder="Dodaj ręcznie ('+esc(i.u||'szt.')+')" value="'+esc(i.xqty||'')+'" aria-label="Ilość dodana ręcznie"><button class="btn sm dng" data-act="xunlink" data-id="'+i.xid+'">'+(i.srcs.length<2?'Usuń z listy':'Usuń ręczne')+'</button>';
     if(i.x)h+='<button class="btn sm dng" data-act="delx" data-id="'+i.id+'">Usuń</button>';
-    else h+='<button class="btn sm" data-act="editp" data-p="'+i.p+'">Edytuj produkt</button><button class="btn sm" data-act="moveplace" data-p="'+i.p+'">'+(i.pl==='o'?'Kupuję w sklepie':'Zamawiam online')+'</button>';
+    else h+='<button class="btn sm" data-act="editp" data-p="'+i.p+'">Edytuj produkt</button>';
     if(i.srcs.length&&srcShort(i.srcs)!==i.srcs.join(', '))h+='<p class="note">Do: '+esc(i.srcs.join(' · '))+'</p>';
     if(i.ovr)h+='<p class="note">✏️ Ilość zmieniona ręcznie'+(i.warn?'. Część dopisana bez ilości – dolicz ją.':'.')+'</p>';
     if(i.sub)h+='<p class="note">Zamiennik na szybko: '+esc(i.sub)+'</p>';
