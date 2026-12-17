@@ -379,7 +379,7 @@ function rowHtml(i){
   if(i.sugOnly)tags+='<span class="tag sug">propozycja: '+esc(srcShort(i.sugFor))+'</span>';
   var mt=[i.need,srcShort(i.srcs)].filter(Boolean).join(' · ');
   if(i.pl==='o'&&i.sub)mt+=(mt?' · ':'')+'bez zamówienia: '+i.sub;
-  var h='<li class="row'+(got?' done':'')+(S.flashKey===i.key?' flash':'')+'"><button class="cb" data-act="toggle" data-key="'+i.key+'" aria-pressed="'+got+'" aria-label="Kupione: '+esc(i.name)+'"><i></i></button>'+emoBox(i.name,i.cat)+
+  var h='<li class="row'+(got?' done':'')+(S.flashKey===i.key?' flash':'')+'"><button class="cb" data-act="toggle" data-key="'+i.key+'" aria-pressed="'+got+'" aria-label="Kupione: '+esc(i.name)+'"><i></i></button>'+
     '<div class="main" data-act="open" data-key="'+i.key+'"><div class="nm">'+esc(i.name)+'</div>'+(mt?'<div class="mt">'+esc(mt)+'</div>':'')+(tags?'<div class="tags">'+tags+'</div>':'')+'</div>'+
     '<div class="q num">'+esc(i.qty)+'</div>';
   if(open){
@@ -657,7 +657,7 @@ function viewQuick(){
     items.sort(function(a,b){return (!!a.d-!!b.d)||((ci[a.c]==null?99:ci[a.c])-(ci[b.c]==null?99:ci[b.c]))||a.n.localeCompare(b.n,'pl')});
     h+='<div class="sec"><h2>'+esc(isT?'Bieżąca lista':(S.ql[lid].n||'Lista'))+'</h2><span class="num">'+done+' z '+items.length+'</span></div><ul class="list">'+items.map(function(i){
       var open=S.qo===i.id;
-      return '<li class="row'+(i.d?' done':'')+'"><button class="cb" data-act="qtoggle" data-id="'+i.id+'" aria-pressed="'+!!i.d+'" aria-label="Kupione: '+esc(i.n)+'"><i></i></button>'+emoBox(i.n,i.c)+
+      return '<li class="row'+(i.d?' done':'')+'"><button class="cb" data-act="qtoggle" data-id="'+i.id+'" aria-pressed="'+!!i.d+'" aria-label="Kupione: '+esc(i.n)+'"><i></i></button>'+
         '<div class="main" data-act="qopen" data-id="'+i.id+'"><div class="nm">'+esc(i.n)+'</div>'+(i.p?'<div class="mt">'+esc(CATN[i.c]||'')+'</div>':'')+'</div>'+(i.p?'':'<button class="todb" data-act="qtodb" data-id="'+i.id+'" title="Dodaj do bazy produktów" aria-label="Dodaj do bazy: '+esc(i.n)+'">+ baza</button>')+'<div class="q num">'+esc(i.q||'')+'</div>'+
         (open?'<div class="detail"><input id="qq-'+i.id+'" class="qqty" placeholder="Ilość (opcjonalnie)" value="'+esc(i.q||'')+'" autocomplete="off" aria-label="Ilość"><button class="btn sm dng" data-act="qdelitem" data-id="'+i.id+'">Usuń</button></div>':'')+'</li>'}).join('')+'</ul>';
   }
@@ -1049,8 +1049,8 @@ input,select{border:0;background:var(--field);border-radius:14px}
 
 /* --- karty (pełne, bez szkła) --- */
 .list,.empty,.pick,.rc,.cov>div,.cnt{border-radius:20px;background:var(--card);box-shadow:var(--shadow);border:0}
-.row{grid-template-columns:46px 40px minmax(0,1fr) auto auto;align-items:center;border-top:1px solid var(--border)}
-.row .main{padding:12px 0 12px 12px}
+.row{grid-template-columns:46px minmax(0,1fr) auto auto;align-items:center;border-top:1px solid var(--border)}
+.row .main{padding:12px 0 12px 2px}
 .nm{font-weight:600;font-size:15.5px}.mt{font-size:13px;margin-top:1px}
 .q{padding:0 14px 0 8px;font-weight:500;color:var(--muted);font-size:14px;align-self:center}
 .cb{width:46px;height:56px}
@@ -1064,7 +1064,9 @@ input,select{border:0;background:var(--field);border-radius:14px}
 .row.done .emo{opacity:.5;filter:grayscale(.6)}
 .row.done .nm,.row.done .q{text-decoration:line-through;color:var(--muted);font-weight:500}
 .tags{margin-top:6px}
-.detail{padding:0 14px 14px 58px}
+.detail{padding:0 14px 14px 46px}
+.sec h2{flex:1;min-width:0}.sec .btn{white-space:nowrap;flex:none}
+.row .q .btn+.btn{margin-left:6px}
 .sec{margin:22px 4px 8px}
 .lgprog{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;margin:6px 0 14px;
   background:var(--g-fill);-webkit-backdrop-filter:blur(var(--g-blur)) saturate(190%);backdrop-filter:blur(var(--g-blur)) saturate(190%);
