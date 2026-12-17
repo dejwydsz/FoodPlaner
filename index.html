@@ -601,7 +601,7 @@ var CEMO={warz:'🥕',piecz:'🍞',nab:'🥛',mieso:'🍗',got:'🍱',mroz:'🧊
 var CCOL={warz:'#d9f2d4',piecz:'#f6e9d5',nab:'#e3ecff',mieso:'#ffdede',got:'#efe6ff',mroz:'#dff3fb',sucho:'#f5eedc',konw:'#ffe3d8',sosy:'#f9ecd0',sniad:'#f3e7da',napoje:'#dff4f2',dom:'#e8ecf3',inne:'#eceef2'};
 function emo(n,c){n=String(n||'').toLowerCase();for(var i=0;i<EMO.length;i++)if(n.indexOf(EMO[i][0])>=0)return EMO[i][1];return CEMO[c]||'🛒'}
 function emoBox(n,c){return '<div class="emo" style="--ec:'+(CCOL[c]||CCOL.inne)+'" aria-hidden="true">'+emo(n,c)+'</div>'}
-function shortT(t){t=String(t||'').split(',')[0].trim();if(t.length>26){var c=t.lastIndexOf(' ',25);t=t.slice(0,c>12?c:25)+'…'}return t}
+function shortT(t){var w=String(t||'').split(',')[0].trim().split(/\s+/).slice(0,3);while(w.length>1&&/^(z|ze|w|we|i|na|po|do|a|o|od|dla|bez|à|a\'la)$/i.test(w[w.length-1]))w.pop();return w.join(' ')}
 function srcShort(a){a=(a||[]).filter(Boolean);if(a.length<=2)return a.map(shortT).join(', ');return shortT(a[0])+' + '+(a.length-1)+' więcej'}
 function fabAct(){
   if(S.tab==='lista'){if(S.lmode==='quick'){var q=$('#qn');if(q){q.scrollIntoView({block:'center',behavior:'smooth'});q.focus()}}else sheetAdd();return}
