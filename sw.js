@@ -1,5 +1,5 @@
 // Prosty service worker: powłoka aplikacji z pamięci podręcznej, dane zawsze z sieci.
-const V = 'planer-v2';
+const V = 'planer-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
