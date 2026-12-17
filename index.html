@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planer">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -1000,6 +1000,7 @@ boot();
   --g-fill:rgba(42,48,64,.38);--g-strong:rgba(60,68,88,.62);--g-panel:rgba(22,26,36,.80);--g-hi:rgba(255,255,255,.34);--g-lo:rgba(255,255,255,.05);--g-edge:rgba(255,255,255,.16);
   --g-shadow:0 12px 34px -8px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.4);--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 22px -14px rgba(0,0,0,.6);color-scheme:dark}}
 
+html{background:var(--bg)}
 body{font-family:var(--f-b);-webkit-font-smoothing:antialiased;background:var(--bg)}
 /* delikatne kolorowe tło, żeby szkło miało co rozmywać */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.62;
@@ -1058,6 +1059,7 @@ input,select{border:0;background:var(--field);border-radius:14px}
 .cb[aria-pressed="true"] i::after{border-color:#fff}
 .emo{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:var(--ec,#eceef2)}
 :root[data-theme="dark"] .emo{background:color-mix(in srgb,var(--ec,#eceef2) 22%,#1b1f2b)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lg-sbar{display:none}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .emo{background:color-mix(in srgb,var(--ec,#eceef2) 22%,#1b1f2b)}}
 .row.done .emo{opacity:.5;filter:grayscale(.6)}
 .row.done .nm,.row.done .q{text-decoration:line-through;color:var(--muted);font-weight:500}
@@ -1164,7 +1166,9 @@ body.lg-scrolled .lg-edge{opacity:1}
 }
 @media (max-width:859px){
   body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
-  .wrap{padding-top:50px}
+  .wrap{padding-top:calc(50px + env(safe-area-inset-top,0px))}
+  .lg-sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:46;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,0))}
+  :root[data-theme="dark"] .lg-sbar{display:none}
   .theme-tg{top:max(10px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:auto;left:auto}
   .acct-fab{top:max(10px,env(safe-area-inset-top,0px))!important;right:calc(max(12px,env(safe-area-inset-right,0px)) + 52px)!important;width:44px!important;height:44px!important}
   .ui-classic.d{display:none!important}
@@ -1186,7 +1190,7 @@ body.lg-scrolled .lg-edge{opacity:1}
   side.innerHTML='<div class="lg-brand"><i>'+svg('cart')+'</i><span>Planer zakupów</span></div><div class="lg-nav"></div>';
   var dock=document.createElement('div');dock.className='lg-dock';
   dock.innerHTML='<div class="lg-tabs" role="navigation" aria-label="Nawigacja"><span class="lg-lens"></span></div><div class="lg-fabslot"><button type="button" class="lg-fab" aria-label="Dodaj">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>';
-  var edge=document.createElement('div');edge.className='lg-edge';
+  var edge=document.createElement('div');edge.className='lg-edge';var sbar=document.createElement('div');sbar.className='lg-sbar';document.body.appendChild(sbar);
   document.body.appendChild(side);document.body.appendChild(dock);document.body.appendChild(edge);
   var tabs=dock.querySelector('.lg-tabs'),lens=tabs.querySelector('.lg-lens'),fab=dock.querySelector('.lg-fab'),sn=side.querySelector('.lg-nav');
   var FABL={lista:'Dopisz do listy',przepisy:'Import przepisów z pliku',produkty:'Nowy produkt'};
