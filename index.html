@@ -1434,7 +1434,8 @@ header .btn{white-space:nowrap}
 #auth .thm{display:flex;gap:3px;padding:3px;background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:12px;margin:2px 0 10px}
 #auth .thm button{flex:1;background:transparent;color:var(--text);padding:8px 4px;font-size:14px;border-radius:9px}
 #auth .thm button[aria-pressed="true"]{background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.acct-fab{right:max(12px,env(safe-area-inset-right,0px))!important}
+.acct-fab{right:max(12px,env(safe-area-inset-right,0px))!important;z-index:70!important}
+.acct-fab svg{position:relative;z-index:2;stroke-width:2;transform:translateZ(0)}
 </style>
 <!--LG-SHELL:END-->
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
