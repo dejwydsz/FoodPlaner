@@ -477,7 +477,8 @@ function viewWeek(){
   var ws=pk.length?(S.wseg||'plan'):'plan';
   if(pk.length)h+='<div class="lgseg" data-id="week" role="group" aria-label="Widok tygodnia"><span class="knob"></span><button data-act="wseg" data-v="plan" aria-pressed="'+(ws==='plan')+'">Plan</button><button data-act="wseg" data-v="porcje" aria-pressed="'+(ws==='porcje')+'">Porcje i dodatki <span class="num">'+pk.length+'</span></button></div>';
   if(ws==='plan'){
-  h+='<div class="acts"><button class="btn pri" data-act="propose">Zaproponuj tydzień</button><button class="btn" data-act="wset">Ustawienia</button></div>';
+  h+='<div class="acts"><button class="btn pri" data-act="propose">Zaproponuj tydzień</button><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Wyczyści listę':'Nowy tydzień')+'</button></div>'+
+    '<label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="norep"'+(S.norep?' checked':'')+'><span>Nie powtarzaj dań z zeszłego tygodnia</span></label>';
   h+=genBar();
     var Lo=layout('obiad'),Ls=layout('sniadanie'),Lk=layout('kolacja'),Lp=layout('przekaska'),sn=true,tdw=dayDiff(startStr(),today());
   h+='<div class="wk'+(sn?' w5':'')+'"><div class="wkh"><span></span><span>Śniadanie</span><span>Obiad</span><span>Kolacja</span>'+(sn?'<span>Przekąska</span>':'')+'</div>'+WD.map(function(n0,k){var di=dayInfo(k);
@@ -921,7 +922,7 @@ function propose(){
   plan(Object.assign({slots:JSON.stringify(sl),picks:derive(sl,[]),example:false,start:startStr()},xFields(X),bFields(B0)));
 }
 function newWeek(){
-  setDoc('plan/current',{picks:[],slots:'{}',cs:bd('sniadanie'),co:bd('obiad'),ck:bd('kolacja'),cx:[],bs:bd('sniadanie'),bo:bd('obiad'),bk:bd('kolacja'),bx:[],lk:[],lat:'',state:{},extras:{},example:false});
+  setDoc('plan/current',{start:today(),picks:[],slots:'{}',cs:bd('sniadanie'),co:bd('obiad'),ck:bd('kolacja'),cx:[],bs:bd('sniadanie'),bo:bd('obiad'),bk:bd('kolacja'),bx:[],lk:[],lat:'',state:{},extras:{},example:false});
   S.confirmNew=false;
 }
 
