@@ -812,7 +812,7 @@ function parseIng(raw){var oc=String(raw||'').toLowerCase().replace(/\(.*?\)/g,'
   for(var i=0;i<UMAP.length;i++)if(UMAP[i][0].test(w0)){u=UMAP[i][1];mul=UMAP[i][2];if(!q&&UMAP[i][1]!=='g'&&UMAP[i][1]!=='ml')q=1;w.shift();if(/^(stolow\w*|plask\w*|czubat\w*)$/.test(w[0]||''))w.shift();break}
   var name=w.join(' ').replace(/\b(do smaku|wedlug uznania|wg uznania|opcjonalnie|do podania|do posypania|do smazenia)\b/g,' ').split(/,| lub | albo /)[0].replace(/\s+/g,' ').trim();
   var ds=/do smaku|uznania/.test(o),ix=nrm(oc).indexOf(name),nm2=ix>=0&&name?oc.substr(ix,name.length):name;
-  return {raw:raw,name:nm2,q:q?Math.round(q*mul*1000)/1000:0,u:u,dosm:ds&&!q}}
+  return {raw:raw,name:nm2,q:q?Math.round(q*mul*1000)/1000:0,u:u,dosm:!q}}
 function ingFrom(pi,pid){var p=S.products[pid]||{},u=pi.u,q=pi.q;
   if(pi.dosm)return {p:pid,q:0,u:'do smaku',o:pi.raw};
   if(u==='#zab')u=p.u||'szt.';
