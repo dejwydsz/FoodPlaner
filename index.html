@@ -1419,7 +1419,10 @@ body.lg-scrolled .lg-edge{opacity:1}
 </style>
 <style>
 /* ustawienia (okno konta) */
-#auth .box{max-height:calc(100dvh - 40px);overflow-y:auto}
+#auth{padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)!important}
+#auth .box{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#auth .sr span{white-space:nowrap;flex:none}
+header .btn{white-space:nowrap}
 #auth .sg{background:color-mix(in srgb,var(--text) 5%,transparent);border-radius:16px;padding:12px 14px 4px;margin:0 0 12px}
 #auth .sh{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
 #auth .sg p{margin:0 0 4px}
