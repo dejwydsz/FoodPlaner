@@ -1361,6 +1361,10 @@ body.lg-scrolled .lg-edge{opacity:1}
       var ready=!document.getElementById('auth')&&document.querySelector('.lg-dock')&&document.querySelector('#view')&&document.querySelector('#view').children.length;okc=ready?okc+1:0;if(okc>=3){clearInterval(iv);open()}},1000)}
     function thMark(){var a=null;try{a=localStorage.getItem('theme')}catch(e){}var v=a==='light'||a==='dark'?a:'auto';document.querySelectorAll('#auth [data-th]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.th===v))})}
     new MutationObserver(function(){if(document.querySelector('#auth [data-th]'))thMark()}).observe(document.body,{childList:true});
+    document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#auth .big');if(!c)return;var tx=c.textContent.trim(),m=document.getElementById('code-msg');
+      function okc(){c.style.outline='2px solid var(--accent)';if(m){m.dataset.o=m.dataset.o||m.textContent;m.textContent='Skopiowano kod ✓ Wyślij go drugiej osobie.';}setTimeout(function(){c.style.outline='';if(m&&m.dataset.o)m.textContent=m.dataset.o},2500)}
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(okc,function(){var r=document.createRange();r.selectNodeContents(c);var sl=getSelection();sl.removeAllRanges();sl.addRange(r);document.execCommand('copy');okc()});
+      else{var r=document.createRange();r.selectNodeContents(c);var sl=getSelection();sl.removeAllRanges();sl.addRange(r);try{document.execCommand('copy')}catch(x){}okc()}});
     document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('#auth [data-th],#auth #tut-open');if(!t)return;
       if(t.id==='tut-open'){var a=document.getElementById('auth');if(a)a.remove();setTimeout(open,120);return}
       var v=t.dataset.th,R0=document.documentElement;try{if(v==='auto')localStorage.removeItem('theme');else localStorage.setItem('theme',v)}catch(x){}
@@ -1432,6 +1436,8 @@ header .btn{white-space:nowrap}
 #auth .sr b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #auth button.srow{display:block;width:100%;text-align:left;background:transparent;color:var(--accent);padding:11px 0;margin:0;border-top:1px solid var(--border);border-radius:0;font-size:15.5px}
 #auth button.srow.warn{color:#c2410c}
+#auth .sd{font-size:13px;line-height:1.4;color:var(--muted);margin:-6px 0 10px!important}
+#auth .big{cursor:pointer;-webkit-user-select:none;user-select:none;font-size:20px!important;letter-spacing:.06em!important}
 #auth .thm{display:flex;gap:3px;padding:3px;background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:12px;margin:2px 0 10px}
 #auth .thm button{flex:1;background:transparent;color:var(--text);padding:8px 4px;font-size:14px;border-radius:9px}
 #auth .thm button[aria-pressed="true"]{background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.18)}
