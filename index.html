@@ -407,11 +407,12 @@ function checkList(){
   Object.keys(P).forEach(function(id){
     var p=P[id],c=p.cycle;if(p.del||!c||!c.on||!c.last||c.force||st['p_'+id])return;
     var ev=c.every||7,el=dayDiff(c.last,td),fr=el/ev;
+    if(c.init){out.push({id:id,n:p.n,el:el,ev:ev,fr:2,init:true});return}
     if(fr>=1)return;
     if(!S.chkAll&&(fr<0.5||(c.chk&&td<c.chk)))return;
     out.push({id:id,n:p.n,el:el,ev:ev,fr:fr});
   });
-  return out.sort(function(a,b){return b.fr-a.fr});
+  return out.sort(function(a,b){return b.fr-a.fr||a.n.localeCompare(b.n,'pl')});
 }
 function viewLista(){
   var items=compute();
@@ -441,8 +442,9 @@ function viewLista(){
   if(gotArr.length)h+=section('Kupione',gotArr,true,true);
   var chk=checkList();
   if(chk.length||S.chkAll){
-    h+='<div class="sec"><h2>Sprawdź, czy się nie skończyło</h2><button class="btn sm ghost" data-act="chkall">'+(S.chkAll?'Tylko bliskie końca':'Pokaż wszystkie cykliczne')+'</button></div><ul class="list">'+chk.map(function(c){
-      return '<li class="row"><div class="main" style="grid-column:1/3;padding-left:16px"><div class="nm">'+esc(c.n)+'</div><div class="mt">kupione '+c.el+' dni temu · zwykle co '+c.ev+' dni</div></div><div class="q"><button class="btn sm pri" data-act="chkmiss" data-p="'+c.id+'">Brakuje</button><button class="btn sm" data-act="chkok" data-p="'+c.id+'">Jest</button></div></li>'}).join('')+'</ul>';
+    var chI=chk.some(function(c){return c.init});
+    h+='<div class="sec"><h2>'+(chI?'Sprawdź, czy masz w domu':'Sprawdź, czy się nie skończyło')+'</h2><button class="btn sm ghost" data-act="chkall">'+(S.chkAll?'Tylko bliskie końca':'Pokaż wszystkie cykliczne')+'</button></div><ul class="list">'+chk.map(function(c){
+      return '<li class="row"><div class="main" style="grid-column:1/3;padding-left:16px"><div class="nm">'+esc(c.n)+'</div><div class="mt">'+(c.init?'kupujesz zwykle co '+c.ev+' dni':'kupione '+c.el+' dni temu · zwykle co '+c.ev+' dni')+'</div></div><div class="q"><button class="btn sm pri" data-act="chkmiss" data-p="'+c.id+'">Brakuje</button><button class="btn sm" data-act="chkok" data-p="'+c.id+'">Jest</button></div></li>'}).join('')+'</ul>';
   }
   if(have.length){
     h+='<div class="sec"><h2>Mam w domu</h2><button class="btn sm ghost" data-act="haveopen">'+(S.haveOpen?'Zwiń':'Pokaż ('+have.length+')')+'</button></div>';
@@ -811,7 +813,7 @@ function setStatus(key,val,extra){
   var jobs=[plan(pd)];
   if(key.indexOf('p_')===0){var id=key.slice(2),p=S.products[id];
     if(p&&p.cycle&&p.cycle.on){
-      if(val==='got')jobs.push(prod(id,{cycle:{last:today(),prevLast:p.cycle.last||null,snooze:null,force:false,chk:null}}));
+      if(val==='got')jobs.push(prod(id,{cycle:{last:today(),prevLast:p.cycle.last||null,snooze:null,force:false,chk:null,init:null}}));
       else if(extra==='undo')jobs.push(prod(id,{cycle:{last:p.cycle.prevLast||null}}));
       else if(val==='have')jobs.push(prod(id,{cycle:{snooze:addDays(today(),7)}}));
       else if(val==='buy')jobs.push(prod(id,{cycle:{snooze:null}}));
@@ -886,10 +888,10 @@ document.addEventListener('click',function(e){
   if(a==='dayrow'){var x=+d.d,ms=['sniadanie','obiad','kolacja'],on=!ms.every(function(m){return cd(m).indexOf(x)>=0}),sl2=Object.assign({},slotsEff()),o={},DB=curB();
     ms.forEach(function(m){var bb=DB[m],bi=bb.indexOf(x);if(on&&bi<0)bb.push(x);if(!on&&bi>=0)bb.splice(bi,1);var s=cd(m).slice(),ix=s.indexOf(x);if(on&&ix<0)s.push(x);if(!on&&ix>=0){s.splice(ix,1);delete sl2[m+'_'+x]}s.sort(function(a,b){return a-b});o[MK[m]]=s});Object.assign(o,bFields(DB));saveSlots(sl2,o);return}
   if(a==='chkall'){S.chkAll=!S.chkAll;render(true);return}
-  if(a==='chkok'){prod(d.p,{cycle:{chk:addDays(today(),3)}});return}
+  if(a==='chkok'){var q0=S.products[d.p],c0=q0&&q0.cycle;prod(d.p,{cycle:c0&&c0.init?{init:null,last:today(),chk:null}:{chk:addDays(today(),3)}});return}
   if(a==='chkmiss'){var q=S.products[d.p],cc=q&&q.cycle;if(!cc)return;var el=cc.last?dayDiff(cc.last,today()):cc.every;
-    var ne=el<cc.every?Math.max(1,Math.round((cc.every+el)/2)):cc.every;
-    prod(d.p,{cycle:{force:true,every:ne,chk:null}});return}
+    var ne=cc.init?cc.every:el<cc.every?Math.max(1,Math.round((cc.every+el)/2)):cc.every;
+    prod(d.p,{cycle:{force:true,every:ne,chk:null,init:null}});return}
   if(a==='have'){S.open=null;setStatus(d.key,'have');return}
   if(a==='need'){setStatus(d.key,'buy');return}
   if(a==='editp'){sheetProduct(d.p);return}
