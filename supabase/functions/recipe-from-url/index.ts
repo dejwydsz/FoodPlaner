@@ -45,6 +45,48 @@ const dec = (s: string) => s.replace(/&quot;/g, '"').replace(/&#039;|&#39;|&apos
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d))
   .replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
+// --- zapas, gdy strona nie ma JSON-LD: mikrodane albo lista pod „Składniki” ---
+function liAfter(html: string, start: number, stopRe: RegExp): string[] {
+  const chunk = html.slice(start, start + 40000);
+  const stop = chunk.search(stopRe);
+  const part = stop > 0 ? chunk.slice(0, stop) : chunk;
+  const out: string[] = [];
+  for (const m of part.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const t = dec(m[1]);
+    if (t.length > 1 && t.length < 200) out.push(t);
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+function fallback(html: string) {
+  const micro = [...html.matchAll(/<[^>]+itemprop=["'](?:recipeIngredient|ingredients)["'][^>]*>([\s\S]*?)<\/(?:li|span|p|div)>/gi)].map((m) => dec(m[1])).filter(Boolean);
+  let ingredients = micro;
+  const stopIng = /(class|id)=["'][^"']*(przygotowanie|instruction|preparation|direction|method|steps?\b|kroki)[^"']*["']|>\s*(przygotowanie|spos[oó]b przygotowania|wykonanie|instrukcje)\s*</i;
+  if (!ingredients.length) {
+    // kandydaci: listy po klasie „skladnik/ingredient” i pod nagłówkiem „Składniki”; wygrywa ta, która najbardziej wygląda na składniki
+    const cands: string[][] = [];
+    const re = /(class|id)=["'][^"']*(skladnik|ingredient)[^"']*["']/gi;
+    let m; let k = 0;
+    while ((m = re.exec(html)) && k++ < 30) cands.push(liAfter(html, m.index, stopIng));
+    for (const h of html.matchAll(/>\s*sk[łl]adniki\s*:?\s*</gi)) cands.push(liAfter(html, h.index!, stopIng));
+    const score = (l: string[]) => l.length < 2 ? 0 : l.filter((t) => /^(\d|[½¼¾]|szczypt|s[oó]l|pieprz|p[oó][łl]|garś|pęcz)/i.test(t)).length / l.length * 10 + Math.min(l.length, 25) / 5;
+    let best: string[] = [], bs = 0;
+    for (const c of cands) { const sc = score(c); if (sc > bs) { bs = sc; best = c; } }
+    if (bs >= 5) ingredients = best;
+  }
+  let steps: string[] = [];
+  const sm = html.search(/(class|id)=["'][^"']*(przygotowanie|instruction|preparation)[^"']*["']|>\s*(przygotowanie|spos[oó]b przygotowania)\s*</i);
+  if (sm >= 0) {
+    const chunk = html.slice(sm, sm + 30000);
+    const li = [...chunk.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((x) => dec(x[1])).filter((t) => t.length > 15);
+    const ps = [...chunk.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)].map((x) => dec(x[1])).filter((t) => t.length > 25);
+    steps = (li.length >= 2 ? li : ps).slice(0, 20);
+  }
+  const plain = dec(html.slice(0, 600000).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " "));
+  const y = (plain.match(/(\d+)\s*(porcj|osob|os[oó]b|servings)/i) || [])[1] || "";
+  return { ingredients, steps, yield: y };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return j({ error: "Tylko POST" }, 405);
@@ -75,7 +117,9 @@ Deno.serve(async (req) => {
   }
   if (!rec) {
     const og = (p: string) => (html.match(new RegExp('<meta[^>]+property=["\']og:' + p + '["\'][^>]+content=["\']([^"\']*)', "i")) || [])[1] || "";
-    return j({ found: false, title: dec(og("title")), image: og("image"), url: url.href });
+    const fb = fallback(html);
+    const title = dec(og("title")) || dec((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || "");
+    return j({ found: fb.ingredients.length > 0, title, image: og("image"), url: url.href, yield: fb.yield, ingredients: fb.ingredients, steps: fb.steps, via: "html" });
   }
   const steps = txt(rec.recipeInstructions).split("\n").map(dec).filter(Boolean);
   return j({
