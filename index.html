@@ -702,9 +702,9 @@ function sheetCell(){var c=S.sheet.cell,sl=slotsEff(),cur=sl[c.m+'_'+c.d],on=cd(
   var all=Object.keys(S.recipes),rs=all.filter(fit).sort(srt),ro=all.filter(function(id){return !fit(id)}).sort(srt);
   var MLB={sniadanie:'śniadanie',obiad:'obiad',kolacja:'kolacja',przekaska:'przekąska'};
   var li=function(id,oth){var r=S.recipes[id];return '<li data-t="'+esc(r.t.toLowerCase())+'"><button class="ri" data-act="setcell" data-r="'+id+'" aria-pressed="'+(cur===id)+'">'+photo(r)+'<span class="rt"><b>'+esc(r.t)+'</b><small>starcza na '+(r.days||2)+' dni'+(oth?' · '+(MLB[r.meal]||r.meal||''):r.meal==='kolacja'?' · kolacja':'')+'</small></span>'+(cur===id?'<span class="ck">✓</span>':'')+'</button></li>'};
-  openSheet('<h2 style="margin:0 0 4px">'+dayInfo(c.d).wd+' '+dayInfo(c.d).dm+' · '+MN[c.m]+'</h2><p class="hint">Wybierz danie na ten posiłek albo oznacz go jako gotowiec.</p>'+(rs.length+ro.length>6?'<input id="cellq" class="cq" type="search" placeholder="Szukaj dania" autocomplete="off" aria-label="Szukaj dania">':'')+'<ul class="rl">'+
+  openSheet('<h2 style="margin:0 0 4px">'+dayInfo(c.d).wd+' '+dayInfo(c.d).dm+' · '+MN[c.m]+'</h2><p class="hint">Wybierz danie na ten posiłek albo oznacz go jako brak.</p>'+(rs.length+ro.length>6?'<input id="cellq" class="cq" type="search" placeholder="Szukaj dania" autocomplete="off" aria-label="Szukaj dania">':'')+'<ul class="rl">'+
    rs.map(function(id){return li(id,false)}).join('')+'</ul>'+(ro.length?'<h3 class="rlh" id="rl-oth">Pozostałe dania</h3><ul class="rl" id="rl-othl">'+ro.map(function(id){return li(id,true)}).join('')+'</ul>':'')+
-   '<div class="sheetbar"><button class="btn'+(!on?' pri':'')+'" data-act="setcell" data-r="_off">'+(c.m==='przekaska'?'Brak':'Gotowiec')+'</button><button class="btn" data-act="setcell" data-r="_empty">Do zaplanowania</button>'+(cur&&S.recipes[cur]?'<button class="btn" data-act="gor" data-r="'+cur+'">Edytuj przepis</button>':'')+'<button class="btn" data-act="closebtn">Anuluj</button></div>')}
+   '<div class="sheetbar"><button class="btn'+(!on?' pri':'')+'" data-act="setcell" data-r="_off">'+'Brak'+'</button><button class="btn" data-act="setcell" data-r="_empty">Do zaplanowania</button>'+(cur&&S.recipes[cur]?'<button class="btn" data-act="gor" data-r="'+cur+'">Edytuj przepis</button>':'')+'<button class="btn" data-act="closebtn">Anuluj</button></div>')}
 function sheetPlanShop(){
   var planned=!S.plan.example&&(S.plan.picks||[]).length>0;S.sheet={type:'ps'};
   if(planned){
@@ -1117,7 +1117,8 @@ html.lg-lock,html.lg-lock body{overflow:hidden;overscroll-behavior:none}
 .panel.lg-drag{animation:none;transition:none!important}
 .panel.lg-snap{transition:transform .32s cubic-bezier(.32,1.2,.6,1)!important}
 .panel.lg-out{transition:transform .22s ease-in!important}
-.sheetbar{background:linear-gradient(180deg,transparent,var(--g-panel) 22%);border-top:0;padding-bottom:16px}
+.sheetbar{background:var(--g-panel);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-top:0;padding-bottom:16px;margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px}
+.sheetbar::before{content:"";position:absolute;left:0;right:0;top:-22px;height:22px;pointer-events:none;background:linear-gradient(180deg,transparent,var(--g-panel))}
 @keyframes lgup{from{transform:translateY(105%)}to{transform:none}}
 @keyframes lgfade{from{opacity:0}to{opacity:1}}
 #auth{background:rgba(10,14,22,.3)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
