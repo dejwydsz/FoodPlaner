@@ -693,7 +693,7 @@ function plist(){
 }
 
 /* ---------- arkusze ---------- */
-function openSheet(html){$('#sheet').innerHTML='<div class="scrim" data-act="closesheet"><div class="panel" role="dialog" aria-modal="true">'+html+'</div></div>'}
+function openSheet(html){document.documentElement.classList.add('lg-lock');$('#sheet').innerHTML='<div class="scrim" data-act="closesheet"><div class="panel" role="dialog" aria-modal="true">'+html+'</div></div>'}
 function sheetCell(){var c=S.sheet.cell,sl=slotsEff(),cur=sl[c.m+'_'+c.d],on=cd(c.m).indexOf(c.d)>=0;
   var srt=function(a,b){return S.recipes[a].t.localeCompare(S.recipes[b].t,'pl')},fit=function(id){var mm=S.recipes[id].meal;return c.m==='przekaska'?mm==='przekaska':mm!=='przekaska'&&(mm==='sniadanie')===(c.m==='sniadanie')};
   var all=Object.keys(S.recipes),rs=all.filter(fit).sort(srt),ro=all.filter(function(id){return !fit(id)}).sort(srt);
@@ -712,7 +712,7 @@ function sheetPlanShop(){
     openSheet('<h2 style="margin:0 0 6px">Planuj zakupy</h2><p class="hint" style="font-size:14px">Tydzień nie jest zaplanowany. Zaproponować posiłki? Jeśli nie, na liście zostaną tylko produkty cykliczne i dopisane ręcznie.</p><div class="startrow"><span>Planujemy od</span><button class="chip" data-act="psstart" data-v="0" aria-pressed="'+(st===0)+'">Dziś</button><button class="chip" data-act="psstart" data-v="1" aria-pressed="'+(st===1)+'">Jutro</button><button class="chip" data-act="psstart" data-v="2" aria-pressed="'+(st===2)+'">Pojutrze</button></div><div class="sheetbar"><button class="btn" data-act="psno">Nie, tylko cykliczne</button><button class="btn pri" data-act="psyes">Tak, zaplanujmy</button></div>');
   }
 }
-function closeSheet(){var was=S.sheet;$('#sheet').innerHTML='';S.sheet=null;
+function closeSheet(){var was=S.sheet;$('#sheet').innerHTML='';document.documentElement.classList.remove('lg-lock');S.sheet=null;
   if(S.ret&&was&&was.type==='r'){var rt=S.ret;S.ret=null;S.tab=rt.tab;S.open=null;render(true);window.scrollTo({top:rt.y,behavior:'instant'});setTimeout(function(){window.scrollTo({top:rt.y,behavior:'instant'})},60);return}
   if(S.dirty)render(true)}
 function sheetProduct(id,pre){
@@ -1109,6 +1109,7 @@ input,select{border:0;background:var(--field);border-radius:14px}
   animation:lgup .5s cubic-bezier(.32,1.2,.6,1)}
 .panel::before{content:"";display:block;width:38px;height:5px;border-radius:9px;background:var(--muted);opacity:.35;margin:-8px auto 12px}
 .panel::before{position:sticky;top:-10px;z-index:3}
+html.lg-lock,html.lg-lock body{overflow:hidden;overscroll-behavior:none}
 .panel.lg-drag{animation:none;transition:none!important}
 .panel.lg-snap{transition:transform .32s cubic-bezier(.32,1.2,.6,1)!important}
 .panel.lg-out{transition:transform .22s ease-in!important}
@@ -1262,6 +1263,11 @@ body.lg-scrolled .lg-edge{opacity:1}
       if(dy>4){var kill=function(ev){ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,true);setTimeout(function(){removeEventListener('click',kill,true)},60)}}
     document.addEventListener('touchstart',function(e){if(e.touches.length===1)start(e,e.touches[0].clientY,e.touches[0].clientX)},{passive:true});
     document.addEventListener('touchmove',function(e){if(P)move(e,e.touches[0].clientY,e.touches[0].clientX)},{passive:false});
+    /* pod otwartym okienkiem lista się nie przewija */
+    document.addEventListener('touchmove',function(e){if(!document.querySelector('#sheet .panel')||!e.cancelable)return;
+      var pn=e.target.closest&&e.target.closest('.panel'),sx=e.target.closest&&e.target.closest('.qsug,.chips,[style*="overflow"]');
+      if(sx&&sx.scrollWidth>sx.clientWidth)return;
+      if(!pn||pn.scrollHeight<=pn.clientHeight+1)e.preventDefault()},{passive:false});
     document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
     document.addEventListener('mousedown',function(e){if(e.button===0)start(e,e.clientY,e.clientX)});
     document.addEventListener('mousemove',function(e){if(P)move(e,e.clientY,e.clientX)});
