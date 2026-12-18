@@ -782,6 +782,7 @@ function readRecipeForm(){
   document.querySelectorAll('[data-qi]').forEach(function(el){var g=s.ing[+el.dataset.qi];if(g){var v=parseFloat(String(el.value).replace(',','.'));g.q=isNaN(v)?0:v}});
   document.querySelectorAll('[data-qu]').forEach(function(el){var g=s.ing[+el.dataset.qu];if(g){g.u=el.value;if(UZ[g.u])g.q=0}});
   s.days=parseInt(($('#sr-d')||{}).value,10);s.meal=($('#sr-meal')||{}).value;
+  var nt0=$('#sr-note');if(nt0&&!s.isNew)s.note=nt0.value;
   if(s.isNew){var lk=$('#sr-link');if(lk)s.link=lk.value.trim();var nt=$('#sr-note');s.t=(($('#sr-t')||{}).value||'').trim();s.por=(($('#sr-por')||{}).value||'');s.url=s.url||(/^https?:/i.test(s.link||'')?s.link:'');s.note=(($('#sr-note')||{}).value||'')}
   var ps=$('#sr-ps');if(ps)s.ps=ps.value;
 }
@@ -862,6 +863,12 @@ function drawRecipe(){
     h+='<div class="ing"><div style="min-width:0"><div class="nm">'+esc(p.n)+'</div>'+(g.sug?'<small>propozycja dodatku</small>':'')+(g.chk?'<small style="display:block;color:#d97706;font-weight:600">sprawdź, czy to ten produkt</small>':'')+(g.o?'<small style="display:block;opacity:.75">z przepisu: '+esc(g.o)+'</small>':'')+'</div><div style="display:flex;align-items:center;gap:6px"><input data-qi="'+i+'" type="number" step="any" value="'+esc(UZ[luOf(g,p)]?'':(g.q||''))+'" inputmode="decimal"'+(UZ[luOf(g,p)]?' disabled placeholder="–"':' placeholder="ilość"')+'><select class="qu" data-qu="'+i+'" aria-label="Jednostka">'+unitOpts(luOf(g,p),p.u)+'</select>'+(g.q0>0?'<button class="btn sm" data-act="scale" data-i="'+i+'" title="Przelicz mnożnik na podstawie tej ilości"'+(Math.abs(g.q-g.q0)>1e-9?'':' hidden')+'>Przelicz wszystkie</button>':'')+'</div><button class="btn sm dng ghost" data-act="rming" data-i="'+i+'" aria-label="Usuń składnik">×</button></div>';});
   if(!s.ing.length)h+='<p class="mt" style="margin:4px 0 8px">Brak składników. Dodaj je poniżej.</p>';
   h+='<div class="f" style="margin-top:8px"><label for="sr-ps">Dodaj składnik</label><input id="sr-ps" type="search" value="'+esc(s.ps||'')+'" placeholder="Szukaj produktu" autocomplete="off"></div><div id="sr-sug" class="qsug">'+rsug()+'</div>';
+  if(!s.isNew){var nv=s.note!=null?s.note:(r.note||''),isMC=/monsieur|^mc$/i.test(r.src||''),isG=r.ready||/gotowiec/i.test(r.src||'');
+    h+='<h2 style="margin:16px 0 6px">Przygotowanie</h2>';
+    if(s.editNote)h+='<textarea id="sr-note" rows="7" placeholder="Kroki, np. 1. … 2. …" style="width:100%">'+esc(nv)+'</textarea>';
+    else if(nv)h+='<div class="card" style="padding:12px 14px;white-space:pre-line;line-height:1.5">'+esc(nv)+'</div><button type="button" class="btn sm ghost" data-act="rnote" style="margin-top:6px">Edytuj kroki</button>';
+    else h+='<p class="mt" style="margin:0 0 6px">'+(isG?'Gotowiec – przygotuj według opakowania.':isMC?'Kroki są w Monsieur Cuisine'+(r.url?' (<a href="'+esc(r.url)+'" target="_blank" rel="noopener">otwórz przepis</a>)':'')+'.':'Brak dostępnych kroków.')+'</p><button type="button" class="btn sm" data-act="rnote">Dodaj kroki</button>';
+  }
   if(s.isNew)h+='<div class="f" style="margin-top:10px"><label for="sr-note">Jak przygotować (opcjonalnie)</label><textarea id="sr-note" rows="3" placeholder="Krótko kroki">'+esc(s.note)+'</textarea></div>';
   h+='<div class="sheetbar"><button class="btn" data-act="closebtn">Anuluj</button><button class="btn pri" data-act="saver">Zapisz</button></div>';
   openSheet(h);
@@ -878,6 +885,7 @@ function saveRecipe(){
   var f={ing:s.ing.filter(function(g){return g.q>0||g.sug||UZ[g.u]}).map(function(g){var o=Object.assign({},g);delete o.q0;delete o.o;delete o.chk;return o}),m:1,days:s.days||2,meal:s.meal||'obiad'};
   if(s.photo)f.photo=s.photo;
   if(s.fav!=null)f.fav=s.fav;
+  if(s.note!=null)f.note=String(s.note).trim();
   recp(s.id,f);
   var m0=s.m0||1;
   if(m0!==1){var np2=(S.plan.picks||[]).map(function(pk){return pk.r===s.id?Object.assign({},pk,{m:Math.max(0.25,Math.round((pk.m||1)/m0*100)/100)}):pk});plan({picks:np2})}
@@ -1012,6 +1020,7 @@ document.addEventListener('click',function(e){
   if(a==='rming'){readRecipeForm();S.sheet.ing.splice(+d.i,1);drawRecipe();return}
   if(a==='rpick'){readRecipeForm();var pp=S.products[d.p]||{},pd=S.sheet.pend;S.sheet.pend=null;S.sheet.ing.push(pd?ingFrom(pd,d.p):{p:d.p,q:0,u:pp.u||'szt.'});S.sheet.ps='';drawRecipe();setTimeout(function(){var ins=document.querySelectorAll('[data-qi]'),x=ins[ins.length-1];if(x&&!x.disabled)x.focus()},60);return}
   if(a==='rnewprod'){readRecipeForm();var rs=S.sheet,tx2=(rs.ps||'').trim();rs.ps='';S.rStash=rs;sheetProduct(null,{n:tx2.charAt(0).toUpperCase()+tx2.slice(1),after:'r',u:rs.pend&&rs.pend.u});return}
+  if(a==='rnote'){readRecipeForm();S.sheet.editNote=true;drawRecipe();setTimeout(function(){var t=$('#sr-note');if(t){t.focus();t.scrollIntoView({block:'center'})}},60);return}
   if(a==='rfetch'){readRecipeForm();fetchRecipe();return}
   if(a==='runmnew'){readRecipeForm();var us2=S.sheet.unm||[],u2=us2[+d.i];if(!u2)return;us2.splice(+d.i,1);var rs4=S.sheet;rs4.pend=u2;var nm4=(u2.name||u2.raw).trim();rs4.ps='';S.rStash=rs4;sheetProduct(null,{n:nm4.charAt(0).toUpperCase()+nm4.slice(1),after:'r',u:u2.u});return}
   if(a==='runm'){readRecipeForm();var us=S.sheet.unm||[],u1=us[+d.i];if(!u1)return;us.splice(+d.i,1);S.sheet.ps=u1.name||u1.raw;S.sheet.pend=u1;drawRecipe();setTimeout(function(){var x=$('#sr-ps');if(x){x.focus();x.scrollIntoView({block:'center'})}},60);return}
