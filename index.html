@@ -608,7 +608,7 @@ function fabAct(){
   if(S.tab==='produkty'){sheetProduct(null);return}
   if(S.tab==='przepisy'){var b=document.querySelector('.acct-fab')||document.querySelector('.ui-classic.d');if(b)b.click();var n=0,t=setInterval(function(){var x=document.getElementById('imp-add');if(x||++n>40){clearInterval(t);if(x){x.classList.add('lg-hl');x.scrollIntoView({block:'center'})}}},100);return}
 }
-window.PlanerUI={tab:function(){return S.tab},fab:fabAct};
+window.PlanerUI={tab:function(){return S.tab},fab:fabAct,close:closeSheet};
 function lmodeBar(){return '<div class="chips lmode">'+[['plan','Wg planu'],['quick','Szybkie zakupy']].map(function(c){return '<button class="chip" data-act="lmode" data-v="'+c[0]+'" aria-pressed="'+(S.lmode===c[0])+'">'+c[1]+'</button>'}).join('')+'</div>'}
 function qsave(data){var done=false,t=setTimeout(function(){if(!done)toast('Zapis trwa dłużej niż zwykle…')},4000);return upd('lists/quick',data).then(function(){done=true;clearTimeout(t)})}
 function qput(lid,iid,f){S.qi[iid]=Object.assign({},S.qi[iid]||{l:lid},f);var o={};o[iid]=Object.assign({l:lid},f);return qsave({items:o})}
@@ -1108,6 +1108,10 @@ input,select{border:0;background:var(--field);border-radius:14px}
   border-radius:32px;margin:0 8px calc(8px + env(safe-area-inset-bottom,0px));width:calc(100% - 16px);
   animation:lgup .5s cubic-bezier(.32,1.2,.6,1)}
 .panel::before{content:"";display:block;width:38px;height:5px;border-radius:9px;background:var(--muted);opacity:.35;margin:-8px auto 12px}
+.panel::before{position:sticky;top:-10px;z-index:3}
+.panel.lg-drag{animation:none;transition:none!important}
+.panel.lg-snap{transition:transform .32s cubic-bezier(.32,1.2,.6,1)!important}
+.panel.lg-out{transition:transform .22s ease-in!important}
 .sheetbar{background:linear-gradient(180deg,transparent,var(--g-panel) 22%);border-top:0;padding-bottom:16px}
 @keyframes lgup{from{transform:translateY(105%)}to{transform:none}}
 @keyframes lgfade{from{opacity:0}to{opacity:1}}
@@ -1236,6 +1240,33 @@ body.lg-scrolled .lg-edge{opacity:1}
   /* rozmycie przy przewijaniu */
   addEventListener('scroll',function(){document.body.classList.toggle('lg-scrolled',scrollY>8)},{passive:true});
   sync();setTimeout(function(){placeLens(false);segs()},50);
+
+  /* arkusze: przeciągnij w dół, żeby zamknąć */
+  (function(){
+    var P=null,sc=null,y0=0,x0=0,dy=0,t0=0,on=false,dead=false;
+    function ok(t,pn){var top=pn.getBoundingClientRect().top;if(y0-top<34)return true;
+      if(t.closest('input,select,textarea,[contenteditable]'))return false;return pn.scrollTop<=0||y0-top<56}
+    function start(e,y,x){var pn=e.target.closest&&e.target.closest('.panel');if(!pn)return;
+      P=pn;sc=pn.parentNode;y0=y;x0=x;dy=0;t0=Date.now();on=false;dead=!ok(e.target,pn)}
+    function move(e,y,x){if(!P||dead)return;var d=y-y0;
+      if(!on){if(Math.abs(x-x0)>Math.abs(d)+4||d<-4){dead=true;return}
+        var top=P.getBoundingClientRect().top;if(d<8)return;if(P.scrollTop>0&&y0-top>=56){dead=true;return}
+        on=true;P.classList.remove('lg-snap','lg-out');P.classList.add('lg-drag')}
+      if(e.cancelable)e.preventDefault();dy=Math.max(0,d-8);
+      P.style.transform='translateY('+dy+'px)';if(sc)sc.style.opacity=String(Math.max(.25,1-dy/500))}
+    function end(){if(!P)return;var pn=P,s=sc;P=null;if(!on)return;on=false;
+      var v=dy/Math.max(1,Date.now()-t0);pn.classList.remove('lg-drag');
+      if(dy>110||(v>.6&&dy>30)){pn.classList.add('lg-out');pn.style.transform='translateY('+(pn.offsetHeight+40)+'px)';if(s){s.style.transition='opacity .22s';s.style.opacity='0'}
+        setTimeout(function(){if(window.PlanerUI&&window.PlanerUI.close)window.PlanerUI.close()},210)}
+      else{pn.classList.add('lg-snap');pn.style.transform='';if(s)s.style.opacity='';setTimeout(function(){pn.classList.remove('lg-snap')},330)}
+      if(dy>4){var kill=function(ev){ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,true);setTimeout(function(){removeEventListener('click',kill,true)},60)}}
+    document.addEventListener('touchstart',function(e){if(e.touches.length===1)start(e,e.touches[0].clientY,e.touches[0].clientX)},{passive:true});
+    document.addEventListener('touchmove',function(e){if(P)move(e,e.touches[0].clientY,e.touches[0].clientX)},{passive:false});
+    document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
+    document.addEventListener('mousedown',function(e){if(e.button===0)start(e,e.clientY,e.clientX)});
+    document.addEventListener('mousemove',function(e){if(P)move(e,e.clientY,e.clientX)});
+    document.addEventListener('mouseup',end);
+  })();
 })();
 </script>
 <!--LG-SHELL:END-->
