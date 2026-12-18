@@ -846,7 +846,7 @@ function drawRecipe(){
   var s=S.sheet,r=S.recipes[s.id]||{t:'',meal:s.meal||'obiad',days:s.days||2};
   var d=s.days||r.days||2,meal=s.meal||r.meal;
   var h='<h3>'+(s.isNew?'Nowy przepis':esc(r.t))+'</h3>';
-  if(s.isNew)h+='<div class="f"><label for="sr-link">Link do przepisu (opcjonalnie)</label><div style="display:flex;gap:8px;align-items:center"><input id="sr-link" type="url" value="'+esc(s.link||'')+'" placeholder="Wklej link, np. z Kwestii Smaku" autocomplete="off" style="flex:1 1 0;min-width:0;width:auto"><button type="button" class="btn pri" style="flex:none" data-act="rfetch"'+(s.busy?' disabled':'')+'>'+(s.busy?'Pobieram…':'Pobierz')+'</button></div><p class="mt" style="margin:6px 0 0">Wypełnię nazwę, składniki i zdjęcie. Albo wpisz wszystko ręcznie poniżej.</p></div>'+
+  if(s.isNew)h+='<div class="f"><label for="sr-link">Link do przepisu (opcjonalnie)</label><div style="display:flex;gap:8px;align-items:center"><input id="sr-link" type="url" value="'+esc(s.link||'')+'" placeholder="Wklej link, np. z Kwestii Smaku" autocomplete="off" style="flex:1 1 0;min-width:0;width:0"><button type="button" class="btn pri" style="flex:none" data-act="rfetch"'+(s.busy?' disabled':'')+'>'+(s.busy?'Pobieram…':'Pobierz')+'</button></div><p class="mt" style="margin:6px 0 0">Wypełnię nazwę, składniki i zdjęcie. Albo wpisz wszystko ręcznie poniżej.</p></div>'+
     (s.unm&&s.unm.length?'<div class="card" style="padding:12px;margin:0 0 12px"><b>Brak w bazie: '+s.unm.length+(s.unm.length===1?' składnik':s.unm.length<5?' składniki':' składników')+'</b><p class="mt" style="margin:4px 0 8px">Utwórz nowy produkt (popraw nazwę na mianownik, np. „Bób”) albo wyszukaj w bazie. Pominięte nie trafią do przepisu.</p>'+s.unm.map(function(u,i){return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)"><span style="flex:1;min-width:0">'+esc(u.raw)+'</span><button type="button" class="btn sm pri" data-act="runmnew" data-i="'+i+'">Utwórz</button><button type="button" class="btn sm" data-act="runm" data-i="'+i+'">Szukaj</button></div>'}).join('')+'</div>':'')+
     '<p class="mt" style="margin:0 0 12px">Masz plik z przepisami? <button type="button" class="btn sm ghost" data-act="rimport">Import z pliku</button></p>'+
     '<div class="f"><label for="sr-t">Nazwa</label><input id="sr-t" value="'+esc(s.t)+'" placeholder="Np. Spaghetti bolognese" autocomplete="off"></div>';
@@ -1343,6 +1343,36 @@ body.lg-scrolled .lg-edge{opacity:1}
   addEventListener('scroll',function(){document.body.classList.toggle('lg-scrolled',scrollY>8)},{passive:true});
   sync();setTimeout(function(){placeLens(false);segs()},50);
 
+  /* poradnik dla nowych: plansze ze zrzutami, raz na start + Konto -> Jak to działa? */
+  (function(){
+    var SL=[['1-lista','Lista zakupów','Robi się sama z dań zaplanowanych na tydzień. Dotknij kółka, gdy coś kupisz. Na górze przełączasz Sklep i Online, a ⚡ Szybkie to osobna lista na szybkie zakupy.'],
+      ['2-tydzien','Plan tygodnia','Dotknij dnia albo kratki, żeby włączyć lub wyłączyć posiłek. „Zaproponuj tydzień” sam dobierze dania z Twoich przepisów.'],
+      ['3-wybor','Wybór dania','W kratce wybierasz konkretne danie. ♡ Ulubione zawęża listę. Jedno danie zwykle starcza na 2–3 dni.'],
+      ['5-przepis','Nowy przepis','W Bazie dotknij +, wklej link do przepisu i „Pobierz”. Apka sama wpisze składniki i kroki, a czego nie zna, pozwoli dodać. Możesz też wpisać wszystko ręcznie.'],
+      ['4-baza','Baza produktów','Tu ustawiasz dział sklepu, opakowanie, sklep albo online i co ile kupujesz rzeczy, które się kończą.'],
+      ['6-sprawdz','Rzeczy cykliczne','Mleko, papier czy chemię apka sama dorzuca na listę, gdy zbliża się termin. Na dole listy potwierdzasz, co jeszcze masz w domu.']];
+    function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
+    function open(){if(document.getElementById('tut'))return;var d=document.createElement('div');d.id='tut';d.setAttribute('role','dialog');d.setAttribute('aria-label','Jak to działa');
+      d.innerHTML='<button class="tt-skip" type="button">Pomiń</button><div class="tt-track">'+SL.map(function(s,i){return '<section class="tt-s"><div class="tt-ph"><img src="tut/'+s[0]+'.webp" alt="" '+(i>1?'loading="lazy"':'')+'></div><h2>'+s[1]+'</h2><p>'+s[2]+(i===SL.length-1?'<br><br><small>Poradnik znajdziesz potem w Koncie → „Jak to działa?”.</small>':'')+'</p></section>'}).join('')+'</div><div class="tt-bot"><div class="tt-dots">'+SL.map(function(){return '<i></i>'}).join('')+'</div><button class="btn pri tt-next" type="button">Dalej</button></div>';
+      document.body.appendChild(d);document.documentElement.classList.add('lg-lock');
+      var tr=d.querySelector('.tt-track'),dots=d.querySelectorAll('.tt-dots i'),nx=d.querySelector('.tt-next');
+      function cur(){return Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth))}
+      function upd(){var c=cur();dots.forEach(function(x,i){x.classList.toggle('on',i===c)});nx.textContent=c>=SL.length-1?'Zaczynamy':'Dalej'}
+      function close(){done();d.remove();if(!document.querySelector('#sheet .panel'))document.documentElement.classList.remove('lg-lock')}
+      tr.addEventListener('scroll',function(){requestAnimationFrame(upd)},{passive:true});
+      nx.onclick=function(){var c=cur();if(c>=SL.length-1)close();else tr.scrollTo({left:(c+1)*tr.clientWidth,behavior:'smooth'})};
+      d.querySelector('.tt-skip').onclick=close;upd()}
+    window.PlanerTut=open;
+    var seen=false;try{seen=!!localStorage.getItem('tut1')}catch(e){}
+    if(!seen){var okc=0,tries=0,iv=setInterval(function(){tries++;if(tries>600){clearInterval(iv);return}
+      var ready=!document.getElementById('auth')&&document.querySelector('.lg-dock')&&document.querySelector('#view')&&document.querySelector('#view').children.length;okc=ready?okc+1:0;if(okc>=3){clearInterval(iv);open()}},1000)}
+    function inj(){var bx=document.querySelector('#auth .box');if(!bx||!bx.querySelector('#exp')||bx.querySelector('#tut-open'))return;
+      var b=document.createElement('button');b.id='tut-open';b.type='button';b.className='ghost';b.textContent='Jak to działa? (poradnik)';
+      b.onclick=function(){var z=[].filter.call(document.querySelectorAll('#auth button'),function(x){return x.textContent.trim()==='Zamknij'})[0];if(z)z.click();else{var a=document.getElementById('auth');if(a)a.remove()}setTimeout(open,150)};
+      var ex=bx.querySelector('#exp');ex.parentNode.insertBefore(b,ex)}
+    var ao=null;new MutationObserver(function(){var au=document.getElementById('auth');if(au&&!au.__tob){au.__tob=1;inj();new MutationObserver(inj).observe(au,{childList:true,subtree:true})}}).observe(document.body,{childList:true});inj();
+  })();
+
   /* arkusze: przeciągnij w dół, żeby zamknąć */
   (function(){
     var P=null,sc=null,y0=0,x0=0,dy=0,t0=0,on=false,dead=false;
@@ -1376,6 +1406,24 @@ body.lg-scrolled .lg-edge{opacity:1}
   })();
 })();
 </script>
+<style>
+/* poradnik */
+#tut{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--bg);background-image:radial-gradient(60% 40% at 10% 0%,rgba(255,170,90,.35),transparent),radial-gradient(50% 40% at 100% 30%,rgba(90,140,255,.3),transparent),radial-gradient(60% 40% at 30% 100%,rgba(90,210,150,.25),transparent);padding:calc(env(safe-area-inset-top,0px) + 14px) 0 calc(env(safe-area-inset-bottom,0px) + 16px);animation:lgfade .25s ease}
+@keyframes lgfade{from{opacity:0}to{opacity:1}}
+#tut .tt-skip{align-self:flex-end;margin:0 16px 6px;background:none;border:0;color:var(--muted);font:600 15px var(--f-b);padding:8px}
+#tut .tt-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
+#tut .tt-track::-webkit-scrollbar{display:none}
+#tut .tt-s{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;padding:0 26px;min-height:0;box-sizing:border-box}
+#tut .tt-ph{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
+#tut .tt-ph img{max-height:100%;max-width:min(78vw,300px);border-radius:28px;box-shadow:0 18px 50px -18px rgba(0,0,0,.45),0 0 0 6px rgba(255,255,255,.55);object-fit:contain}
+#tut h2{font:700 24px/1.15 var(--f-b);letter-spacing:-.02em;text-transform:none;margin:18px 0 6px;text-align:center;color:var(--text)}
+#tut p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.45;text-align:center;max-width:420px}
+#tut .tt-bot{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 0;gap:12px}
+#tut .tt-dots{display:flex;gap:7px}
+#tut .tt-dots i{width:7px;height:7px;border-radius:9px;background:var(--muted);opacity:.3;transition:all .25s}
+#tut .tt-dots i.on{width:22px;opacity:1;background:var(--accent)}
+#tut .tt-next{min-width:120px}
+</style>
 <!--LG-SHELL:END-->
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
