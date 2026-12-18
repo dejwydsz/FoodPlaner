@@ -798,9 +798,10 @@ function applyFetched(s,j){
   var py=parseInt(String(j.yield||'').replace(/[^0-9]/g,' ').trim().split(/\s+/)[0],10);if(py>0&&!s.por)s.por=py;
   if(j.steps&&j.steps.length&&!s.note)s.note=j.steps.map(function(x,i){return (i+1)+'. '+x}).join('\n');
   var unm=[],ok=0,have={};s.ing.forEach(function(g){have[g.p]=1});
-  (j.ingredients||[]).forEach(function(raw){var pi=parseIng(raw),pid=matchProd(pi.name);
+  var lines=[];(j.ingredients||[]).forEach(function(raw){if(!/^\s*[\d½¼¾]/.test(raw)&&/\s(i|oraz)\s|,/.test(raw)){var parts=raw.split(/\s+(?:i|oraz)\s+|,\s*/).map(function(x){return x.trim()}).filter(Boolean);if(parts.length>1&&parts.every(function(x){return x.split(/\s+/).length<=3})){parts.forEach(function(x){lines.push(x)});return}}lines.push(raw)});
+  lines.forEach(function(raw){var pi=parseIng(raw),pid=matchProd(pi.name);
     if(pid&&!have[pid]){have[pid]=1;var ng0=ingFrom(pi,pid);if(S._mfr<1)ng0.chk=1;s.ing.push(ng0);ok++}else if(pid&&have[pid]){var g=s.ing.filter(function(x){return x.p===pid})[0],ng=ingFrom(pi,pid);if(g&&g.u===ng.u&&ng.q>0){g.q=Math.round((g.q+ng.q)*1000)/1000;g.o=(g.o?g.o+' + ':'')+raw}}else unm.push(pi)});
-  s.unm=unm;drawRecipe();toast('Rozpoznane składniki: '+ok+(unm.length?', do sprawdzenia: '+unm.length:''))}
+  s.unm=unm;drawRecipe();var nchk=s.ing.filter(function(g){return g.chk}).length;toast('Rozpoznane: '+ok+(nchk?' (w tym '+nchk+' do sprawdzenia)':'')+(unm.length?'. Bez produktu: '+unm.length:''))}
 var UMAP=[[/^(kg|kilogram\w*)$/,'g',1000],[/^(dag|dkg|dekagram\w*)$/,'g',10],[/^(g|gr|gram\w*)$/,'g',1],[/^(l|litr\w*)$/,'ml',1000],[/^(ml|mililitr\w*)$/,'ml',1],
   [/^(szklan\w*)$/,'ml',250],[/^(lyzecz\w*|lyz\.?ecz\w*)$/,'łyżeczka',1],[/^(lyz\w*)$/,'łyżka',1],[/^(szczypt\w*)$/,'szczypta',1],[/^(szt\.?|sztuk\w*)$/,'szt.',1],
   [/^(zab\w*|zabk\w*)$/,'#zab',1],[/^(opak\w*|puszk\w*|puszek|sloik\w*|sloiczk\w*|peczk\w*|peczek|kost\w*|torebk\w*|torebek|galazk\w*|plaster\w*|plastr\w*|garsc\w*|garsci)$/,'#pk',1]];
@@ -821,12 +822,15 @@ function ingFrom(pi,pid){var p=S.products[pid]||{},u=pi.u,q=pi.q;
   if(u==='g'&&p.u==='ml'||u==='ml'&&p.u==='g')u=p.u;
   return {p:pid,q:q,u:u,o:pi.raw}}
 var STOPW={z:1,ze:1,w:1,i:1,do:1,na:1,od:1,dla:1,bez:1,a:1,o:1};
-function wm(a,b){var n=0;while(n<a.length&&n<b.length&&a[n]===b[n])n++;return Math.abs(a.length-b.length)<=2&&n>=Math.max(3,Math.min(a.length,b.length)-2)}
+function wm(a,b){if(a===b)return true;if(/^\d/.test(a)||/^\d/.test(b))return false;var n=0;while(n<a.length&&n<b.length&&a[n]===b[n])n++;return Math.abs(a.length-b.length)<=2&&n>=Math.max(3,Math.min(a.length,b.length)-2)}
 function matchProd(name){var nw=nrm(name).split(/[^a-z0-9]+/).filter(function(x){return x.length>1&&!STOPW[x]});if(!nw.length)return null;var best=null,bs=0;
   Object.keys(S.products).forEach(function(id){var p=S.products[id];if(p.del)return;var pw=nrm(p.n).split(/[^a-z0-9]+/).filter(function(x){return x.length>1&&!STOPW[x]});if(!pw.length)return;
+    var pn=pw.filter(function(x){return /^\d/.test(x)}),inn=nw.filter(function(x){return /^\d/.test(x)});
+    if(pn.length&&inn.length&&!pn.some(function(x){return inn.indexOf(x)>=0}))return;
     var hit=pw.filter(function(a){return nw.some(function(b){return wm(a,b)})}).length;if(!hit)return;
-    var fr=hit/pw.length,cov=hit/nw.length,sc=fr*2+cov+(wm(pw[0],nw[0])?.5:0)-pw.length*.01;
-    if(fr>=.5&&sc>bs){bs=sc;best=id;S._mfr=fr}});
+    var head=nw.some(function(b){return wm(pw[0],b)});
+    var fr=hit/pw.length,used=nw.filter(function(b){return pw.some(function(a){return wm(a,b)})}).length,cov=used/nw.length,sc=fr*2+cov+(head?.5:0)-pw.length*.01;
+    if((fr>=.5||head)&&sc>bs){bs=sc;best=id;S._mfr=(fr<1&&cov<1)?0:1}});
   return best}
 function rmatch(q){q=nrm(q).trim();if(!q)return [];var m=[];
   Object.keys(S.products).forEach(function(id){var p=S.products[id];if(p.del)return;var n=nrm(p.n),ix=n.indexOf(q);if(ix<0)return;m.push({id:id,n:p.n,sc:ix===0?0:(n.charAt(ix-1)===' '?1:2)})});
@@ -840,7 +844,7 @@ function drawRecipe(){
   var d=s.days||r.days||2,meal=s.meal||r.meal;
   var h='<h3>'+(s.isNew?'Nowy przepis':esc(r.t))+'</h3>';
   if(s.isNew)h+='<div class="f"><label for="sr-link">Link do przepisu (opcjonalnie)</label><div style="display:flex;gap:8px;align-items:center"><input id="sr-link" type="url" value="'+esc(s.link||'')+'" placeholder="Wklej link, np. z Kwestii Smaku" autocomplete="off" style="flex:1 1 0;min-width:0;width:auto"><button type="button" class="btn pri" style="flex:none" data-act="rfetch"'+(s.busy?' disabled':'')+'>'+(s.busy?'Pobieram…':'Pobierz')+'</button></div><p class="mt" style="margin:6px 0 0">Wypełnię nazwę, składniki i zdjęcie. Albo wpisz wszystko ręcznie poniżej.</p></div>'+
-    (s.unm&&s.unm.length?'<div class="card" style="padding:12px;margin:0 0 12px"><b>Do sprawdzenia: '+s.unm.length+(s.unm.length===1?' składnik':s.unm.length<5?' składniki':' składników')+'</b><p class="mt" style="margin:4px 0 8px">Dotknij, żeby wyszukać produkt albo dodać nowy. Pominięte nie trafią do przepisu.</p><div class="qsug">'+s.unm.map(function(u,i){return '<button type="button" class="chip" data-act="runm" data-i="'+i+'">'+esc(u.raw)+'</button>'}).join('')+'</div></div>':'')+
+    (s.unm&&s.unm.length?'<div class="card" style="padding:12px;margin:0 0 12px"><b>Brak w bazie: '+s.unm.length+(s.unm.length===1?' składnik':s.unm.length<5?' składniki':' składników')+'</b><p class="mt" style="margin:4px 0 8px">Utwórz nowy produkt (popraw nazwę na mianownik, np. „Bób”) albo wyszukaj w bazie. Pominięte nie trafią do przepisu.</p>'+s.unm.map(function(u,i){return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)"><span style="flex:1;min-width:0">'+esc(u.raw)+'</span><button type="button" class="btn sm pri" data-act="runmnew" data-i="'+i+'">Utwórz</button><button type="button" class="btn sm" data-act="runm" data-i="'+i+'">Szukaj</button></div>'}).join('')+'</div>':'')+
     '<p class="mt" style="margin:0 0 12px">Masz plik z przepisami? <button type="button" class="btn sm ghost" data-act="rimport">Import z pliku</button></p>'+
     '<div class="f"><label for="sr-t">Nazwa</label><input id="sr-t" value="'+esc(s.t)+'" placeholder="Np. Spaghetti bolognese" autocomplete="off"></div>';
   var ph=s.photo||r.photo;
@@ -1006,6 +1010,7 @@ document.addEventListener('click',function(e){
   if(a==='rpick'){readRecipeForm();var pp=S.products[d.p]||{},pd=S.sheet.pend;S.sheet.pend=null;S.sheet.ing.push(pd?ingFrom(pd,d.p):{p:d.p,q:0,u:pp.u||'szt.'});S.sheet.ps='';drawRecipe();setTimeout(function(){var ins=document.querySelectorAll('[data-qi]'),x=ins[ins.length-1];if(x&&!x.disabled)x.focus()},60);return}
   if(a==='rnewprod'){readRecipeForm();var rs=S.sheet,tx2=(rs.ps||'').trim();rs.ps='';S.rStash=rs;sheetProduct(null,{n:tx2.charAt(0).toUpperCase()+tx2.slice(1),after:'r',u:rs.pend&&rs.pend.u});return}
   if(a==='rfetch'){readRecipeForm();fetchRecipe();return}
+  if(a==='runmnew'){readRecipeForm();var us2=S.sheet.unm||[],u2=us2[+d.i];if(!u2)return;us2.splice(+d.i,1);var rs4=S.sheet;rs4.pend=u2;var nm4=(u2.name||u2.raw).trim();rs4.ps='';S.rStash=rs4;sheetProduct(null,{n:nm4.charAt(0).toUpperCase()+nm4.slice(1),after:'r',u:u2.u});return}
   if(a==='runm'){readRecipeForm();var us=S.sheet.unm||[],u1=us[+d.i];if(!u1)return;us.splice(+d.i,1);S.sheet.ps=u1.name||u1.raw;S.sheet.pend=u1;drawRecipe();setTimeout(function(){var x=$('#sr-ps');if(x){x.focus();x.scrollIntoView({block:'center'})}},60);return}
   if(a==='rimport'){closeSheet();openImport();return}
   if(a==='adding'){readRecipeForm();var q=parseFloat(String($('#sr-nq').value).replace(',','.'));var pid=$('#sr-np').value;
