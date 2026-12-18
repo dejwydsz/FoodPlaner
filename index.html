@@ -670,7 +670,7 @@ function viewQuick(){
 }
 
 function viewProducts(){
-  var h='<header class="top"><div><h1>Baza</h1><p class="sub">Dział, miejsce zakupu, opakowanie i powtarzanie.</p></div><button class="btn pri" data-act="newp">Nowy</button></header>'+bazaSeg();
+  var h='<header class="top"><div><h1>Baza</h1><p class="sub">Dział, miejsce zakupu, opakowanie i powtarzanie.</p></div></header>'+bazaSeg();
   h+='<div class="chips">'+[['all','Wszystkie'],['o','Online'],['cyc','Cykliczne'],['home','Zwykle w domu']].map(function(c){return '<button class="chip" data-act="pf" data-v="'+c[0]+'" aria-pressed="'+(S.pf===c[0])+'">'+c[1]+'</button>'}).join('')+'</div>';
   h+='<div class="add"><input id="pq" type="search" placeholder="Szukaj produktu" value="'+esc(S.q)+'" autocomplete="off" aria-label="Szukaj produktu"></div><div id="plist">'+plist()+'</div>';
   h+=viewChlog();
