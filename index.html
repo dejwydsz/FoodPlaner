@@ -183,6 +183,25 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-in"><img src="icon-192.png" alt="" width="88" height="88"><b>Planer zakupów</b><i></i></div></div>
+<style>
+#splash{--sb:#e7e9ee;--st:#1a1f2b;position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:var(--sb);transition:opacity .35s ease}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #splash{--sb:#07090d;--st:#eceef4}}
+:root[data-theme=dark] #splash{--sb:#07090d;--st:#eceef4}
+#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 40% at 10% 0%,rgba(255,170,90,.35),transparent),radial-gradient(50% 40% at 100% 30%,rgba(90,140,255,.3),transparent),radial-gradient(60% 40% at 30% 100%,rgba(90,210,150,.25),transparent)}
+#splash .sp-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;animation:spup .5s cubic-bezier(.2,.8,.2,1)}
+#splash img{width:88px;height:88px;border-radius:22px;box-shadow:0 14px 34px -14px rgba(0,0,0,.45)}
+#splash b{font:700 22px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;color:var(--st)}
+#splash i{width:26px;height:26px;border-radius:50%;border:3px solid color-mix(in srgb,var(--st) 15%,transparent);border-top-color:#4f86f7;animation:spin .8s linear infinite;margin-top:6px}
+#splash.out{opacity:0;pointer-events:none}
+@keyframes spup{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<script>(function(){var t0=Date.now();function ready(){var v=document.getElementById('view'),a=document.getElementById('auth');
+  if(a&&a.querySelector('input'))return true;
+  return v&&v.children.length&&!a}
+  function hide(){var s=document.getElementById('splash');if(!s)return;s.classList.add('out');setTimeout(function(){s.remove()},400)}
+  var iv=setInterval(function(){if((ready()&&Date.now()-t0>350)||Date.now()-t0>8000){clearInterval(iv);hide()}},80)})();</script>
 
 
 <div class="wrap">
