@@ -188,7 +188,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
 #splash{--sb:#e7e9ee;--st:#1a1f2b;position:fixed;top:0;left:0;right:0;height:calc(100lvh + env(safe-area-inset-bottom,0px) + 40px);box-sizing:border-box;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:5000;display:flex;align-items:center;justify-content:center;background:var(--sb);transition:opacity .35s ease}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #splash{--sb:#07090d;--st:#eceef4}}
 :root[data-theme=dark] #splash{--sb:#07090d;--st:#eceef4}
-#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 40% at 10% 0%,rgba(255,170,90,.35),transparent),radial-gradient(50% 40% at 100% 30%,rgba(90,140,255,.3),transparent),radial-gradient(60% 40% at 30% 100%,rgba(90,210,150,.25),transparent)}
+#splash::before{content:"";position:absolute;inset:0;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 92%);mask-image:linear-gradient(180deg,#000 70%,transparent 92%);background:radial-gradient(60% 40% at 10% 0%,rgba(255,170,90,.35),transparent),radial-gradient(50% 40% at 100% 30%,rgba(90,140,255,.3),transparent),radial-gradient(60% 40% at 30% 100%,rgba(90,210,150,.25),transparent)}
 #splash .sp-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;animation:spup .5s cubic-bezier(.2,.8,.2,1)}
 #splash img{width:88px;height:88px;border-radius:22px;box-shadow:0 14px 34px -14px rgba(0,0,0,.45)}
 #splash b{font:700 22px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;color:var(--st)}
@@ -1122,7 +1122,7 @@ boot();
 html{background:var(--bg)}
 body{font-family:var(--f-b);-webkit-font-smoothing:antialiased;background:transparent}
 /* delikatne kolorowe tło, żeby szkło miało co rozmywać */
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:calc(100lvh + env(safe-area-inset-bottom,0px) + 40px);z-index:-1;pointer-events:none;opacity:.62;
+body::before{content:"";position:fixed;top:0;left:0;right:0;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 94%);mask-image:linear-gradient(180deg,#000 72%,transparent 94%);height:calc(100lvh + env(safe-area-inset-bottom,0px) + 40px);z-index:-1;pointer-events:none;opacity:.62;
   background:radial-gradient(circle at 8% 6%,#ffb36b 0,rgba(255,179,107,0) 42vmax),radial-gradient(circle at 100% 42%,#7fb2ff 0,rgba(127,178,255,0) 40vmax),radial-gradient(circle at 34% 104%,#8fe3b0 0,rgba(143,227,176,0) 44vmax)}
 :root[data-theme="dark"] body::before{opacity:.3}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{opacity:.3}}
