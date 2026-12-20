@@ -185,7 +185,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
 <body>
 <div id="splash" aria-hidden="true"><div class="sp-in"><img src="icon-192.png" alt="" width="88" height="88"><b>Planer zakupów</b><i></i></div></div>
 <style>
-#splash{--sb:#e7e9ee;--st:#1a1f2b;position:fixed;top:0;left:0;right:0;height:calc(100lvh + env(safe-area-inset-bottom,0px) + 40px);z-index:5000;display:flex;align-items:center;justify-content:center;background:var(--sb);transition:opacity .35s ease}
+#splash{--sb:#e7e9ee;--st:#1a1f2b;position:fixed;top:0;left:0;right:0;height:calc(100lvh + env(safe-area-inset-bottom,0px) + 40px);box-sizing:border-box;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px);z-index:5000;display:flex;align-items:center;justify-content:center;background:var(--sb);transition:opacity .35s ease}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #splash{--sb:#07090d;--st:#eceef4}}
 :root[data-theme=dark] #splash{--sb:#07090d;--st:#eceef4}
 #splash::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 40% at 10% 0%,rgba(255,170,90,.35),transparent),radial-gradient(50% 40% at 100% 30%,rgba(90,140,255,.3),transparent),radial-gradient(60% 40% at 30% 100%,rgba(90,210,150,.25),transparent)}
@@ -1431,7 +1431,7 @@ body.lg-scrolled .lg-edge{opacity:1}
 #tut .tt-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
 #tut .tt-track::-webkit-scrollbar{display:none}
 #tut .tt-s{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;padding:0 26px;min-height:0;box-sizing:border-box}
-#tut .tt-ph{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
+#tut .tt-ph{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;padding:14px 0 4px;box-sizing:border-box}
 #tut .tt-ph img{max-height:100%;max-width:min(78vw,300px);border-radius:28px;box-shadow:0 18px 50px -18px rgba(0,0,0,.45),0 0 0 6px rgba(255,255,255,.55);object-fit:contain}
 #tut h2{font:700 24px/1.15 var(--f-b);letter-spacing:-.02em;text-transform:none;margin:18px 0 6px;text-align:center;color:var(--text)}
 #tut p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.45;text-align:center;max-width:420px}
