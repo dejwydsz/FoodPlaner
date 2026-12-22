@@ -47,11 +47,14 @@ function withTimeout(q,ms){let c=new AbortController,t,late=new Promise((_,no)=>
   if(q.abortSignal)q=q.abortSignal(c.signal);
   return Promise.race([Promise.resolve(q),late]).finally(()=>clearTimeout(t))}
 function Ys(r,e){
-  let CK="planer.c."+e+".",QK="planer.q."+e+".",gone=false,subs=new Map,base=new Map,shown=new Map,pend=[],ch=null,seq=0,busy=null,retry=0,rt=null,down=false;
+  let CK="planer.c."+e+".",QK="planer.q."+e+".",gone=false,subs=new Map,base=new Map,shown=new Map,pend=[],ch=null,seq=0,busy=null,retry=0,rt=null,pt=null,down=false;
   lsKeys(CK).forEach(k=>{let v=lsGet(k);v&&"row"in v&&base.set(k.slice(CK.length),v.row)});
-  lsKeys(QK).forEach(k=>{let v=lsGet(k);v&&v.p&&pend.push({k,p:v.p,patch:v.patch})});
+  /* układ tygodnia i lista dań zapisują się w całości, więc stara, odłożona wersja skasowałaby plan drugiej osoby */
+  const layout=(p,f)=>p==="plan/current"&&!!f&&["slots","picks","lk"].some(k=>k in f);
+  const say=m=>window.dispatchEvent(new CustomEvent("planer-sync-error",{detail:{local:true,message:m}}));
+  lsKeys(QK).forEach(k=>{let v=lsGet(k);if(!v||!v.p)return;layout(v.p,v.patch)?lsDel(k):pend.push({k,p:v.p,patch:v.patch})});
   function status(){window.dispatchEvent(new CustomEvent("planer-sync",{detail:{pending:pend.length,offline:down||navigator.onLine===false}}))}
-  function net(ok){down=!ok;status()}
+  function net(ok){down=!ok;clearTimeout(pt);if(down&&!pend.length)pt=setTimeout(pullAll,8e3);status()}
   function view(p){let b=base.get(p),q=pend.filter(x=>x.p===p);if(!q.length)return b||null;
     let d=b?b.data:{};q.forEach(x=>{d=deepMerge(d,x.patch)});return{path:p,data:d,version:b?b.version:0}}
   function emit(p,force){let s=subs.get(p);if(!s||!base.has(p))return;let v=view(p);
@@ -60,15 +63,21 @@ function Ys(r,e){
     s.forEach(x=>{try{x.cb(Js(v&&{path:v.path,version:v.version,data:JSON.parse(JSON.stringify(v.data))}))}catch(g){console.error(g)}})}
   function setBase(p,row){let b=base.get(p);if(row&&b&&row.version<b.version)return;
     base.set(p,row||null);gone||lsSet(CK+p,{row:row||null})}
-  async function pull(p){let{data:f,error:d}=await withTimeout(r.from("docs").select("path,data,version").eq("household_id",e).eq("path",p).maybeSingle(),15e3);if(d)throw d;setBase(p,f);return f}
+  /* bez ważnej sesji serwer odpowiada pustką jak przy skasowanych danych, więc najpierw sesja */
+  async function auth(){let{data:{session:n}}=await withTimeout(r.auth.getSession(),12e3);if(!n){hasToken()||location.reload();throw new Error("brak sesji")}}
+  async function pull(p){await auth();let{data:f,error:d}=await withTimeout(r.from("docs").select("path,data,version").eq("household_id",e).eq("path",p).maybeSingle(),15e3);if(d)throw d;setBase(p,f);return f}
   async function pullAll(){let ok=0,bad=0;await Promise.all([...subs.keys()].map(p=>pull(p).then(()=>{ok++;emit(p)}).catch(g=>{bad++;base.has(p)||subs.get(p).forEach(x=>x.err&&x.err(g))})));
     if(ok||bad)net(!bad)}
   function lasting(g,st){return[400,403,404,409,413,422].includes(st)}
   /* wysyłka kolejki: jedna naraz, w kolejności; brak sieci = zostaje i próbujemy znowu */
   function drain(){return busy||(busy=(async()=>{await null;try{
     while(pend.length){let x=pend[0],res;
-      try{res=await withTimeout(r.rpc("doc_update",{h:e,p:x.p,patch:x.patch}),12e3)}catch(g){res={error:g,status:0}}
-      if(res.error&&!lasting(res.error,res.status)){net(false);later();return false}
+      try{await auth();res=await withTimeout(r.rpc("doc_update",{h:e,p:x.p,patch:x.patch}),12e3)}catch(g){res={error:g,status:0}}
+      if(res.error&&!lasting(res.error,res.status)){
+        let L=pend.filter(y=>layout(y.p,y.patch));
+        if(L.length){pend=pend.filter(y=>!L.includes(y));L.forEach(y=>lsDel(y.k));emit("plan/current");say("Plan tygodnia zmienisz, gdy wróci internet. Sprawdź, czy ostatnia zmiana się zapisała.")}
+        net(false);if(!pend.length)return true;
+        later();return false}
       pend.shift();lsDel(x.k);
       if(res.error){window.dispatchEvent(new CustomEvent("planer-sync-error",{detail:res.error}));emit(x.p)}
       else{retry=0;let b=base.get(x.p),ver=+res.data||0,bv=b?b.version:0;
@@ -94,8 +103,9 @@ function Ys(r,e){
         if(pend.length)drain();
         return()=>subs.get(h)&&subs.get(h).delete(x)},
       /* zmiana widoczna od razu; wysyłka w tle */
-      async update(f){let patch=JSON.parse(JSON.stringify(f)),k=QK+Date.now().toString(36).padStart(9,"0")+String(seq++).padStart(5,"0")+Math.random().toString(36).slice(2,5);
-        pend.push({k,p:h,patch});lsSet(k,{p:h,patch});emit(h);status();drain()},
+      async update(f){if(layout(h,f)&&(down||navigator.onLine===false)){emit(h,true);wake();throw new Error("plan tygodnia zmienisz, gdy wróci internet.")}
+        let patch=JSON.parse(JSON.stringify(f)),k=QK+Date.now().toString(36).padStart(9,"0")+String(seq++).padStart(5,"0")+Math.random().toString(36).slice(2,5);
+        pend.push({k,p:h,patch});if(!lsSet(k,{p:h,patch})){clearHouse(e);lsSet(k,{p:h,patch})||say("Brak miejsca w telefonie. Nie zamykaj apki, dopóki nie wróci internet.")}emit(h);status();drain()},
       /* pełna podmiana dokumentu tylko z siecią: odłożona skasowałaby zmiany drugiej osoby */
       async set(f){let ok=await drain(),off=new Error("to wymaga internetu. Spróbuj, gdy wróci zasięg.");if(ok===false||pend.some(x=>x.p===h))throw off;
         let res;try{res=await withTimeout(r.rpc("doc_set",{h:e,p:h,new_data:f}),15e3)}catch{net(false);throw off}
