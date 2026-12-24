@@ -52,6 +52,11 @@ try:
   # ręczny wybór drogiego: nie twierdzi, że taniej się nie da
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_krem_pist','Krem pistacjowy',0,'szt.',1,'1 × słoik',1,'sniad']]));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();got(g);ok('ręczny drogi wybór: bez „nie widzę tańszej”','Nie widzę już' not in tx(g),tx(g)[:200])
 
+  # „Poszukaj tańszych”: gotowy koszyk, droga pozycja wybrana ręcznie; samo sprawdzenie nic nie zmienia
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_krem_pist','Krem pistacjowy',0,'szt.',1,'1 × słoik',1,'sniad'],['p_feta','Feta',30,'g',1,'1 × kostka 200 g',200,'nab'],IT[2]]));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();Q(g,'[data-a=pick][data-i="00088692"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00088692"]').click();g.wait_for_timeout(3500);Q(g,'[data-a=auto]').click();got(g);k0=kos(g);ok('przycisk „Poszukaj tańszych”',Q(g,'[data-a=scan]').count()==1,tx(g)[:300])
+  Q(g,'[data-a=scan]').click();g.wait_for_timeout(1200);ok('  zasłona mówi, że szuka tańszych','tańszych zamian' in Q(g,'.z').inner_text() or 'Do zyskania' in Q(g,'.z').inner_text(),Q(g,'.w').inner_text()[:200]);g.screenshot(path=O+'/au_szuka.png');got(g);x=tx(g);ok('  koszyk bez zmian, dwie propozycje',kos(g)==k0 and 'Możesz taniej (2)' in x and '12,10 zł' in x and '12,11 zł' in x,(kos(g),k0,x[:700]));g.screenshot(path=O+'/au_szuka2.png')
+  Q(g,'li:has-text("12,10") [data-a=tan]').click();got(g);ok('  zamiana jednym dotknięciem',kos(g).get('00950009')==1 and '00950003' not in kos(g),kos(g))
+  Q(g,'[data-a=scan]').click();g.wait_for_timeout(1000);Q(g,'[data-a=stop]').click();g.wait_for_timeout(600);k0=kos(g);ok('  „Zatrzymaj” wraca do podsumowania','Dodane: 3 z 3' in tx(g),tx(g)[:200]);g.wait_for_timeout(3000);ok('  i nic nie rusza',kos(g)==k0)
   b.close()
 finally:srv.terminate()
 print('BAD',bad)

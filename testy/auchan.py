@@ -22,7 +22,7 @@ try:
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT));g.wait_for_timeout(300);ok('lista odebrana, adres czysty','0 z 12' in tx(g) and '#' not in g.url,g.url);g.screenshot(path=O+'/au1.png')
   got=lambda g,t=120000:g.wait_for_selector('#planer-auchan >> text=Zobacz koszyk',timeout=t)
   t0=time.time();Q(g,'[data-a=auto]').click();got(g);k=kos(g);print('   czas',round(time.time()-t0,1),'s na',len(IT));ok('automat: dobry produkt i ilość',k==OCZ,{x:(k.get(x),OCZ.get(x)) for x in set(k)|set(OCZ) if k.get(x)!=OCZ.get(x)})
-  TX=tx(g);ok('podsumowanie','Dodane: 10 z 12' in TX and 'Zerknij (2)' in TX and 'Do wybrania (2)' in TX,TX[:400]);ok('  oszczędność podana','zł mniej niż pierwsze trafienia' in TX,TX[:200]);ok('  bez wstrzyknięcia HTML','Świeczki <b>x</b>' in TX);g.screenshot(path=O+'/au2.png')
+  TX=tx(g);ok('podsumowanie','Dodane: 10 z 12' in TX and 'Zerknij (2)' in TX and 'Do wybrania (2)' in TX,TX[:400]);ok('  bez mylącej kwoty oszczędności (prośba z 24.12)','zł mniej' not in TX and 'Równorzędne' not in TX,TX[:200]);ok('  bez wstrzyknięcia HTML','Świeczki <b>x</b>' in TX);g.screenshot(path=O+'/au2.png')
   ok('nie klika niczego poza dodawaniem',all(x.startswith(('Dodaj','Zwiększ')) for x in g.evaluate('klik')))
   # zamiana jednym dotknięciem: nowy wchodzi, stary wychodzi
   Q(g,'summary').click();Q(g,'li:has-text("Śmietanka 30%") [data-a=swap]').click();Q(g,'form').wait_for();g.wait_for_timeout(3500);ok('zamiana: widać obecny','Teraz w koszyku' in tx(g),tx(g)[:300]);g.screenshot(path=O+'/au3.png');Q(g,'[data-a=pick][data-i="00522523"]').click();got(g);k=kos(g);ok('  stary znika, nowy jest','00606871' not in k and k.get('00522523')==1,k)
