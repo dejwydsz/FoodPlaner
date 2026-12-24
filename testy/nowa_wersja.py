@@ -22,7 +22,8 @@ try:
     else:
       with c.expect_page() as np:g.click('.aunw .auup')
       np.value.close()
-    W();ok('  znika po dotknięciu',g.locator('.aunw').count()==0);g.reload();W(2300);ok('  i nie wraca',g.locator('.aunw').count()==0);c.close()
+    W();ok('  znika po dotknięciu',g.locator('.aunw').count()==0);g.reload();W(2300);ok('  i nie wraca',g.locator('.aunw').count()==0)
+    g.evaluate("localStorage['planer.auskrypt']!=='1'&&(localStorage['planer.auskrypt']='2026-01-01')");g.reload();W(2300);ok('  następnego dnia: '+('zamknięte na stałe' if w==393 else 'samo kliknięcie przypomina ponownie'),g.locator('.aunw').count()==(0 if w==393 else 1));c.close()
   c=b.new_context(viewport={'width':393,'height':852},service_workers='block');c.add_init_script(path=T+'/atrapa.js');g=c.new_page();g.goto('http://127.0.0.1:8152/index.html');g.wait_for_timeout(2300);ok('kto nie używa Auchan, nic nie widzi',g.locator('.aunw').count()==0);c.close()
   def sklep(js=JS):
     c=b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,service_workers='block',color_scheme='dark');c.route('https://zakupy.auchan.pl/**',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=SK));g=c.new_page();g.add_init_script('document.addEventListener("DOMContentLoaded",()=>{'+js+'\n})');return g
