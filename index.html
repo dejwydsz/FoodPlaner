@@ -500,7 +500,7 @@ function sheetCarry(refresh){
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
 var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',code:''};
 function auItems(){return compute().filter(function(i){return i.status==='buy'})}
-function auCode(){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,i.qty+(i.need?' · '+i.need:''),p.pk||0]}),b=new TextEncoder().encode(JSON.stringify({v:1,t:auId(it),i:it})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function auCode(){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,i.qty+(i.need?' · '+i.need:''),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,t:auId(it),i:it})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 /* ten sam zestaw tego samego dnia = ta sama lista, więc po powrocie do sklepu postęp zostaje */
 function auId(it){var h=0,s=JSON.stringify(it);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return today()+'.'+(h>>>0).toString(36)}
 function saf(u){return navigator.standalone===true?'x-safari-'+u:u}
