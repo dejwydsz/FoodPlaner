@@ -24,6 +24,17 @@ try:
   g=start();t0=tyg(srvp(g));g.click('.acts [data-act=newweek]');W(g,250);g.click('.acts [data-act=newweek]');W(g);ok('„Nowy tydzień” czyści',srvp(g)['picks']==[]);g.reload();W(g,2300);g.click('.lg-tab[data-v=tydzien]');W(g);g.click('[data-act=weekback]');W(g);ok('  po ponownym otwarciu aplikacji da się cofnąć',tyg(srvp(g))==t0,tyg(srvp(g)))
   g=start();t0=tyg(srvp(g));g.click('[data-act=propose]');W(g);g.click('#toast [data-act=undo]');W(g);ok('„Cofnij” zaraz po losowaniu',tyg(srvp(g))==t0)
   g=start();g.click('[data-act=propose]');W(g);g.evaluate("localStorage.off='1'");g.evaluate("window.dispatchEvent(new Event('offline'))");W(g,300);t1=tyg(srvp(g));g.evaluate("Object.defineProperty(navigator,'onLine',{value:false,configurable:true})");g.click('[data-act=weekback]');W(g);ok('bez internetu nic nie rusza i mówi dlaczego',tyg(srvp(g))==t1 and 'internet' in g.inner_text('#toast'),g.inner_text('#toast'))
+  # plan poprawiony po wygenerowaniu listy: wraca ten ostatni, nie sprzed dwóch tygodni
+  gen=lambda g:(g.click('[data-act=genlist]'),W(g,300),g.locator('[data-act=genlist]').count() and g.click('[data-act=genlist]'),W(g))
+  for jak in('propose','newweek'):
+    g=start();g.click('[data-act=propose]');W(g);gen(g);pk=srvp(g)['picks'];pk[0]['m']=3;g.evaluate("p=>__inny('plan/current',{picks:p})",pk);W(g);tB=tyg(srvp(g));g.click('.acts [data-act='+jak+']');W(g,250)
+    if jak=='newweek':g.click('.acts [data-act=newweek]');W(g)
+    W(g);g.click('[data-act=weekback]');W(g);ok('po poprawce porcji i „'+jak+'” wraca ostatni tydzień',tyg(srvp(g))==tB,(tyg(srvp(g)),tB))
+  # powrót do nowego tygodnia nie przenosi starych odhaczeń ani dopisków
+  g=start();g.evaluate("__inny('plan/current',{extras:{stara:{n:'Stara rzecz'}},state:{p_czosnek:'got',p_cebula:'got'}})");W(g);g.click('.acts [data-act=newweek]');W(g,250);g.click('.acts [data-act=newweek]');W(g);g.click('[data-act=propose]');W(g);gen(g);g.evaluate("__inny('plan/current',{extras:{nowa:{n:'Nowa rzecz'}},state:{p_jajka:'got'}})");W(g)
+  g.click('[data-act=weekback]');W(g);x=srvp(g);ok('cofnięcie po „Nowy tydzień”: stare odhaczenia wracają, nowe zostają',x['state'].get('p_czosnek')=='got' and x['state'].get('p_jajka')=='got' and not x['extras']['stara'].get('del'),x['state'])
+  g.click('[data-act=weekback]');W(g);x=srvp(g);ok('  powrót: bez starych odhaczeń i dopisków',not x['state'].get('p_czosnek') and x['state'].get('p_jajka')=='got' and x['extras']['stara'].get('del') and not x['extras']['nowa'].get('del'),(x['state'],x['extras']))
+  g.click('[data-act=weekback]');W(g);x=srvp(g);ok('  i jeszcze raz stary, w całości',x['state'].get('p_czosnek')=='got' and not x['extras']['stara'].get('del'),(x['state'],x['extras']))
   b.close()
 finally:srv.terminate()
 print('BAD',bad)

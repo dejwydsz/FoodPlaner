@@ -1110,16 +1110,19 @@ function setStatus(key,val,extra){
   return Promise.all(jobs);
 }
 /* Cofnięcie tygodnia: plan trzyma jedną kopię ostatniego tygodnia, z którego była lista. Kilka losowań z rzędu jej nie nadpisuje. */
-var UW=['start','slots','picks','cs','co','ck','cx','bs','bo','bk','bx','lk','lat','state','extras','ovr'];
+var UW=['start','slots','picks','cs','co','ck','cx','bs','bo','bk','bx','lk','lat','state','extras','ovr','gat'],UM={state:function(){return null},extras:function(){return {del:true}},ovr:function(){return {q:0,at:'',wk:''}},gat:function(){return null}};
 function weekCopy(){var pl=S.plan||{},o={};UW.forEach(function(k){if(pl[k]!==undefined)o[k]=pl[k]});return o}
 function weekOf(j){try{var o=JSON.parse(j||'');return o&&Array.isArray(o.picks)&&(o.picks.length||(o.lk||[]).length)?o:null}catch(e){return null}}
-function weekKeep(){var pl=S.plan||{},has=!pl.example&&((pl.picks||[]).length||(pl.lk||[]).length);return has&&(listSync()==='ok'||!weekOf(pl.undo))?JSON.stringify(weekCopy()):pl.undo||''}
+function weekKeep(){var pl=S.plan||{},has=!pl.example&&((pl.picks||[]).length||(pl.lk||[]).length);var u=weekOf(pl.undo);/* nowa lista od czasu kopii = to już inny tydzień, nawet gdy plan potem poprawiono */return has&&(listSync()==='ok'||!u||(pl.lat&&pl.lat!==u.lat))?JSON.stringify(weekCopy()):pl.undo||''}
 function weekBack(){if(needNet())return;var o=weekOf(S.plan.undo),c=S.plan||{};if(!o)return;var last=o.last||{},cl={},ro={};delete o.last;
   Object.keys(last).forEach(function(id){if(S.recipes[id]){cl[id]=S.recipes[id].last||null;ro[id]={last:last[id]}}});
-  var me=weekCopy();me.last=cl;
-  /* odhaczenia i rzeczy dopisane od tamtej pory zostają */
-  ['state','extras','ovr'].forEach(function(k){o[k]=Object.assign({},o[k]||{},c[k]||{})});
-  o.example=false;o.undo=(me.picks||[]).length||(me.lk||[]).length?JSON.stringify(me):'';setDoc('plan/current',o);if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});S.confirmGen=S.confirmNew=false;
+  var me=weekCopy();me.last=cl;me.full=1;var full=o.full,dd={example:false};
+  UW.forEach(function(k){if(UM[k])return;dd[k]=o[k]===undefined?null:o[k]});
+  /* Pierwsze cofnięcie: odhaczenia i dopiski od tamtej pory zostają, wraca tylko to, czego teraz nie ma. Powrót (full): dokładnie stan z kopii. */
+  Object.keys(UM).forEach(function(k){var a=o[k]||{},b=c[k]||{},x={};
+    Object.keys(a).forEach(function(i){var cur=b[i],stale=k==='ovr'&&cur&&cur.wk&&cur.wk!==o.start;if(full||cur==null||stale)x[i]=k==='extras'?Object.assign({del:false},a[i]):a[i]});
+    if(full)Object.keys(b).forEach(function(i){if(!(i in a))x[i]=UM[k]()});dd[k]=x});
+  dd.undo=(me.picks||[]).length||(me.lk||[]).length?JSON.stringify(me):'';plan(dd);if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});S.confirmGen=S.confirmNew=false;o.undo=dd.undo;
   toast('Przywrócono poprzedni tydzień.',o.undo?weekBack:null)}
 function weekBackBtn(){var o=weekOf(S.plan.undo);if(!o)return '';var n=(o.picks||[]).length,d=o.start?o.start.split('-'):null;return '<button type="button" class="btn sm ghost" style="margin:-2px 0 10px" data-act="weekback">\u21A9 Przywróć poprzedni tydzień'+(d?' (od '+(+d[2])+'.'+d[1]+(n?', '+n+(n===1?' danie':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' dania':' dań'):'')+')':'')+'</button>'}
 function propose(){
