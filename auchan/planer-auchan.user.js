@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Planer → koszyk Auchan
 // @description  Przenosi listę zakupów z Planera do koszyka na zakupy.auchan.pl. Nie zamawia, nie płaci, nie omija zabezpieczeń.
-// @version      0.2.0
+// @version      0.2.1
 // @match        https://zakupy.auchan.pl/*
 // @updateURL    https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js
 // @downloadURL  https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js
@@ -12,7 +12,7 @@
 (function(){
 'use strict';
 var old=document.getElementById('planer-auchan');if(old){old.dispatchEvent(new Event('planer-open'));return}
-var KL='planer.lista',KW='planer.wybory',D={jajka:'jaja z wolnego wybiegu',filet:'filet z piersi kurczaka',ogorek:'ogórek długi',ser_zolty:'ser gouda',mleko_owsiane:'napój owsiany',fasola:'fasola czerwona',wanilia:'cukier waniliowy',makaron_uszka:'makaron uszka'};
+var KL='planer.lista',KW='planer.wybory',D={jajka:'jaja z wolnego wybiegu',filet:'filet z piersi kurczaka',ogorek:'ogórek długi',ser_zolty:'ser gouda',mleko_owsiane:'napój owsiany',fasola:'fasola czerwona',wanilia:'cukier waniliowy',makaron_uszka:'makaron uszka',platki_chili:'chili kruszone',cukier_brazowy:'cukier trzcinowy',pestki:'słonecznik łuskany',curry_proszek:'curry mieszanka przyprawowa',kret:'kret żel do rur'};
 var ls={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function nrm(s){return String(s||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
 function txt(e){return e?(e.textContent||'').replace(/\s+/g,' ').trim():''}
@@ -44,7 +44,7 @@ function incB(c){var b=btns(c).filter(function(x){return /^Zwiększ/i.test(lab(x
 function login(){return [].some.call(document.querySelectorAll('[role=dialog] h1,[role=dialog] h2'),function(h){return /Twój adres|Zaloguj/i.test(txt(h))})}
 /* sklep renderuje tylko widoczne karty, więc zbieram je przewijając */
 async function gather(first){var m={},out=[],add=function(l){l.forEach(function(c){if(!m[c.id]){m[c.id]=1;out.push(c)}})};add(first);for(var i=0;i<4&&out.length<16;i++){var b=window.scrollY;window.scrollTo(0,b+Math.round(window.innerHeight*.75));await wait(280);add(cards());if(window.scrollY===b)break}window.scrollTo(0,0);await wait(120);return out}
-async function reach(c){if(find(c.id))return true;window.scrollTo(0,c.y||0);return !!await until(function(){return find(c.id)},2500)}
+async function reach(c){if(find(c.id))return true;window.scrollTo(0,c.y||0);if(await until(function(){return find(c.id)},2500))return true;for(var i=0;i<14;i++){window.scrollTo(0,Math.round(i*window.innerHeight*.6));await wait(220);if(find(c.id))return true}return false}
 async function search(q){
   var nq=nrm(q),prev=cards().map(function(c){return c.id}).join();if(curQ()===nq&&prev)return cards();
   var inp=await until(sinput,9000);if(!inp)throw 'blok';
@@ -70,13 +70,15 @@ function mass(u){return u==='g'||u==='ml'}
 function want(it,z){if(!z||!(it.need>0))return 0;if(z.u===it.u||(mass(z.u)&&mass(it.u)))return it.need;if(piece(it)&&mass(z.u))return it.need*wg(it);return 0}
 function packs(it,c){var w=W[it.k],z=size(c.n),t=want(it,z);if(w&&w.id===c.id&&w.r&&it.need>0)return cl(it.need*w.r);if(t)return cl(t/z.v);if(piece(it)&&z&&mass(z.u)||bag(it,c))return 1;return it.p}
 /* ile zaproponować w panelu: to, czego jeszcze brakuje w koszyku */
-function prop(it,c){var g=packs(it,c);return V.swap&&V.swap.k===it.k?g:Math.max(1,g-Math.max(0,(c.q||0)-taken(c.id,it)))}
+function prop(it,c){var g=packs(it,c);return V.swap&&V.swap.k===it.k&&V.swap.id?g:Math.max(1,g-Math.max(0,(c.q||0)-taken(c.id,it)))}
 /* sztuki tego produktu, które już poszły na poczet innych pozycji listy */
 function taken(id,it){var n=0;L.i.forEach(function(x){var z=L.res[x.k];if(x!==it&&z&&z.id===id)n+=z.g||0});return n}
 /* w sztukach, a w nazwie tylko „siatka”, „tacka”: nie wiadomo, ile w środku */
 function bag(it,c){return piece(it)&&!size(c.n)&&/siatk|opakow|tack|work|worecz|paczk/.test(nrm(c.n))}
 function cl(x){return Math.min(30,Math.max(1,Math.ceil(x-0.1)))}
 function words(s){return nrm(s).split(/[^a-z0-9]+/).filter(function(w){return (w.length>2||/^\d\d$/.test(w))&&!/^(dla|typu|oraz|bez|lub)$/.test(w)})}
+/* marki środków czystości: w sklepie nazwa zaczyna się od „Płyn…”, „Żel…”, a marka jest na końcu */
+var BR=/^(kret|domestos|pronto)$/;
 /* „Czosnek” to nie „Czosnek granulowany”: takie trafienia nigdy nie idą automatem */
 var PRZ=/^(prazon|granul|susz|marynow|mroz|chips|sos$|przypraw|smak|napoj|prosz|krem(y|u)?$|zup|baton|ciast|herbat|sok$|konserw|kiszon|pasteryz|wedzon|sterylizow|karm|szampon|plyn|przecier|konfitur|dzem|deser|danie|salatk)/;
 /* inna postać tego samego: nie zamieniam na nią sam, nawet gdy tańsza */
@@ -85,12 +87,15 @@ var FORM=/^(lekk|tart|wiork|instant|laktoz|sztuczn|platk|slupk|pepper|bukiet|mie
 var QR=[{t:/^jaj/,no:/sciolk|klatk/,yes:/wolnego wybiegu|wolnym wybiegu|ekolog|\bbio\b/},{t:/kurcza|podudzi|udk/,no:/\bmap\b|\bluz/,yes:/grzed|zagrod|bez antybiotyk/}],NOQ=/seropodob|czekoladopodob|masloplod|miks tluszcz|mix tluszcz|produkt do smarow|o smaku|imitacj|wyrob garmaz/;
 function rule(it){var n=nrm(it.n);return QR.filter(function(x){return x.t.test(n)||x.t.test(n.split(' ').pop())})[0]}
 function pct(s){var m=/(\d+(?:[.,]\d+)?) ?%/.exec(s);return m?parseFloat(m[1].replace(',','.')):null}
-function score(q,it,c,ix){var a=words(q),b=words(c.n),md=function(w){var k=/^\d/.test(w)?w:w.slice(0,Math.max(4,w.length-2));return function(x){return x.indexOf(k)===0&&(w.length>4||x.length<=w.length+2)&&(!/ow(y|a|e|ego|ej|ych)$/.test(x)||/ow/.test(w))}},mt=function(w){return b.some(md(w))},hit=a.filter(mt).length/(a.length||1),s=hit*3-ix*.06,nn=nrm(c.n);
+/* „bez soli” i „bez dodatku soli” to niesolone, a „solone” to przeciwieństwo; tak samo z cukrem */
+function syn(s){s=nrm(s);if(/pomid/.test(s)&&!/koktajl/.test(s))s=s.replace('cherry','koktajlowe');return s.replace(/bez (dodatku )?soli/g,'niesolone').replace(/bez (dodatku )?cukru|niesl?odzon\w*/g,'nieslodzone')}
+function anti(a,b){a=syn(a);b=syn(b);return /niesol/.test(a)&&!/niesol/.test(b)&&/\bsolon|\bslon[aey]|z sola\b/.test(b)||/\bsolon/.test(a)&&/niesol/.test(b)||/nieslodz/.test(a)&&!/nieslodz/.test(b)&&/\bslodzon/.test(b)}
+function score(q,it,c,ix){var a=words(syn(q)),b=words(syn(c.n)),md=function(w){var k=/^\d/.test(w)?w:w.slice(0,Math.max(4,w.length-2));return function(x){return x.indexOf(k)===0&&!(w==='sezam'&&/^sezamk/.test(x))&&(w.length>4||x.length<=w.length+2)&&(!/ow(y|a|e|ego|ej|ych)$/.test(x)||/ow/.test(w))}},mt=function(w){return b.some(md(w))},hit=a.filter(mt).length/(a.length||1),s=hit*3-ix*.06,nn=nrm(c.n);
   if(a[0]&&b[0]&&b[0].indexOf(a[0].slice(0,4))===0)s+=.5;var z=size(c.n);if(z&&it.pk&&(z.u===it.u||mass(z.u)&&mass(it.u)))s+=.6*Math.min(z.v,it.pk)/Math.max(z.v,it.pk);if(/^bio\b| bio /.test(nn))s-=.3;
-  var ps=b.some(function(x){return PRZ.test(x)&&!(/^prazon/.test(x)&&/orze|pistacj|migdal|nerkow/.test(nrm(it.n)))&&!(/^konserw/.test(x)&&/puszk/.test(nrm(it.n)))&&!a.some(function(w){return w.slice(0,4)===x.slice(0,4)})})||c.mr&&!/mroz/.test(nrm(it.n)),p0=pct(it.n),p1=pct(c.n),ru=rule(it);if(p0!=null&&p1!=null&&p0!==p1)ps=true;
-  var bf=words(nn.split(/ (?:z|ze|w|o|na bazie|do) /)[0]);if(a[0]&&mt(a[0])&&!bf.some(md(a[0])))ps=true; /* „Serek ze szczypiorkiem” to nie szczypiorek */
-  var fr=it.c==='warz'||/swiez/.test(nrm(it.n)),fg=/warzywa|owoce|swiez|na wage|pewni dobrego|grzyb|pecz|donicz|ziola|sztuka$|\d szt/.test(nn);if((fr||it.u==='pęcz.')&&z&&mass(z.u)&&z.v<=(fr?50:20)&&!fg)ps=true;if(NOQ.test(nn)||ru&&ru.no.test(nn))ps=true;if(ps)s-=1;
-  return {s:s,hit:hit,ms:a.filter(function(w){return !mt(w)}),bo:/^bio\b| bio /.test(nn),ps:ps,hd:!!a[0]&&mt(a[0]),gd:!!(ru?ru.yes.test(nn):it.c==='warz'&&fg),nf:it.c==='warz'&&!fg,fm:(it.c==='dom'?[]:b).filter(function(x){return FORM.test(x)&&!a.some(function(w){return w.slice(0,4)===x.slice(0,4)})}).map(function(x){return x.slice(0,5)}).concat(/^smietan[aey]?$/.test(a[0]||'')&&b.some(function(x){return /^smietank/.test(x)})?['smietanka']:[]),hf:!!a[0]&&!!b[0]&&md(a[0])(b[0]),ly:+((/(\d) ?-?warstw/.exec(nn)||[])[1]||0)}}
+  var br=it.c==='dom'&&BR.test(a[0]||''),ps=b.some(function(x){return PRZ.test(x)&&!(br&&/^plyn/.test(x))&&!(/przypraw/.test(q)&&/^susz/.test(x))&&!(/^prazon/.test(x)&&/orze|pistacj|migdal|nerkow/.test(nrm(it.n)))&&!(/^konserw/.test(x)&&/puszk/.test(nrm(it.n)))&&!a.some(function(w){return w.slice(0,4)===x.slice(0,4)})})||c.mr&&!/mroz/.test(nrm(it.n+' '+q)),p0=pct(it.n),p1=pct(c.n),ru=rule(it);if(p0!=null&&p1!=null&&p0!==p1||anti(it.n,c.n))ps=true;
+  var bf=words(nn.split(/ (?:z|ze|w|o|na bazie|do) /)[0]);if(!br&&a[0]&&mt(a[0])&&!bf.some(md(a[0])))ps=true; /* „Serek ze szczypiorkiem” to nie szczypiorek */
+  if(it.c==='warz'&&/\b(jogurt|skyr|serek|kefir|mus|shake|maslank)/.test(nn))ps=true;var fr=it.c==='warz'||/swiez/.test(nrm(it.n)),fg=/warzywa|owoce|swiez|na wage|pewni dobrego|grzyb|pecz|donicz|ziola|sztuka$|\d szt/.test(nn);if((fr||it.u==='pęcz.')&&z&&mass(z.u)&&z.v<=(fr?50:20)&&!fg)ps=true;if(NOQ.test(nn)||ru&&ru.no.test(nn))ps=true;if(ps)s-=1;
+  return {s:s,hit:hit,ms:a.filter(function(w){return !mt(w)}),bo:/^bio\b| bio /.test(nn),ps:ps,hd:!!a[0]&&mt(a[0]),gd:!!(ru?ru.yes.test(nn):it.c==='warz'&&fg),nf:it.c==='warz'&&!fg,fm:(it.c==='dom'?[]:b).filter(function(x){return (FORM.test(x)||(/^jalap/.test(x)||/^czarn/.test(x)&&a[0]==='sezam'))&&!a.some(function(w){return w.slice(0,4)===x.slice(0,4)})}).map(function(x){return x.slice(0,5)}).concat(/^smietan[aey]?$/.test(a[0]||'')&&b.some(function(x){return /^smietank/.test(x)})?['smietanka']:[]),hf:!!a[0]&&!!b[0]&&md(a[0])(b[0]),ly:+((/(\d) ?-?warstw/.exec(nn)||[])[1]||0)}}
 function zl(s){return s?parseFloat(s.replace(/\s/g,'').replace(',','.')):0}
 function rank(it,q,cs){var w=W[it.k];cs=cs.map(function(c,i){var r=score(q,it,c,i);for(var k in r)c[k]=r[k];c.s-=.7*Math.min(2,c.fm.length);c.mine=!!(w&&w.id===c.id);if(c.mine)c.s+=10;c.kp=packs(it,c);c.ct=zl(c.pr)*c.kp;return c}).filter(function(c){return c.ok}).sort(function(a,b){return b.s-a.s});
   /* najtańszy koszt całej potrzeby wśród równorzędnych: te same słowa, ta sama postać, spełnione zasady jakości, bez BIO, chyba że wyjdzie najtaniej */
@@ -99,32 +104,35 @@ function rank(it,q,cs){var w=W[it.k];cs=cs.map(function(c,i){var r=score(q,it,c,
   if(/^(mieso|got)$/.test(it.c)){var up=function(c){var z=size(c.n);return z?zl(c.pr)/z.v:c.ct},pc=eq.map(up).sort(function(a,b){return a-b}),md0=pc[pc.length>>1],e2=eq.filter(function(c){return up(c)>=md0*.58});if(e2.length)eq=e2}
   var mn=Math.min.apply(null,eq.map(function(c){return c.ct})),un=function(c){var z=size(c.n);return z?zl(c.pr)/z.v:c.ct},near=eq.filter(function(c){return c.ct<=mn*1.05}).sort(function(a,b){return un(a)-un(b)}),b=near[0];b.best=true;b.lone=eq.every(function(c){return c.bo})&&b.bo;b.chp=/^(mieso|got)$/.test(it.c)&&b!==top&&b.ct<top.ct*.7;if(b!==top){if(top.ct>b.ct+.005&&(!gd.length||top.gd))b.sv=Math.round((top.ct-b.ct)*100)/100;cs=[b].concat(cs.filter(function(c){return c!==b}))}return cs}
 /* brakujące słowo może być tylko określeniem; gdy zmienia rodzaj (owsiane, sojowe, migdałowa, lasagne), to inny produkt */
-var SOFT=/^(korzen|mrozon|luskan|niesol|swiez|zwykl|kidney|kartonik|rybki|dymk)/;
+var SOFT=/^(korzen|mrozon|luskan|swiez|zwykl|kidney|kartonik|rybki|dymk)/;
 /* 2 = pewne, 1 = dodaję i proszę o sprawdzenie, 0 = nie dodaję */
-function sure(it,c){if(!c)return 0;if(c.mine)return 2;if(c.ps||rule(it)&&!c.gd)return 0;var z=size(c.n);if(c.nf)return c.hf&&c.hit>=.99?1:0;if(c.hit>=.99)return c.fm.length||bag(it,c)||c.lone||c.chp?1:/puszk/.test(nrm(it.n))&&!/puszk|konserw|zalew/.test(nrm(c.n))?1:piece(it)&&z&&mass(z.u)&&!wg(it)?1:2;return c.hd&&c.hit>=.5&&c.ms.every(function(w){return SOFT.test(w)})?1:0}
+function sure(it,c){if(!c)return 0;if(c.mine)return 2;if(/ dla [A-ZŁŚŻŹĆ]/.test(it.n))return 0;if(c.ps||rule(it)&&!c.gd)return 0;var z=size(c.n);if(c.nf)return c.hf&&c.hit>=.99?1:0;if(c.hit>=.99)return c.fm.length||bag(it,c)||c.lone||c.chp?1:/puszk/.test(nrm(it.n))&&!/puszk|konserw|zalew/.test(nrm(c.n))?1:piece(it)&&z&&mass(z.u)&&!wg(it)?1:2;return c.hd&&c.hit>=.5&&c.ms.every(function(w){return SOFT.test(w)})?1:0}
 function why(it,c){var z=size(c.n);return c.hit<.99?'nazwa pasuje tylko częściowo':c.nf?'sprawdź, czy świeże':c.fm.length?'sprawdź rodzaj':c.lone?'widzę tylko BIO':c.chp?'dużo tańszy, zerknij na skład':bag(it,c)?'sprawdź ilość':/puszk/.test(nrm(it.n))&&!/puszk|konserw|zalew/.test(nrm(c.n))?'sprawdź, czy z puszki':piece(it)&&z&&mass(z.u)&&!wg(it)?'sprawdź ilość':''}
-function phrase(it){return (W[it.k]&&W[it.k].q)||D[it.k.replace(/^p_/,'')]||it.n.replace(/\(.*?\)/g,' ').split('/')[0].replace(/ (śwież\S*|suszon\S* na wagę|z puszki|w kartoniku|w plastrach)(?= |$)/gi,' ').replace(/\s+/g,' ').trim()}
+function phrase(it){var dk=it.k.replace(/^p_/,'');return (W[it.k]&&W[it.k].q)||(dk==='kret'&&!/zel/.test(nrm(it.n))?'':D[dk])||(/^bob(u)?$/.test(nrm(it.n).trim())?'bób mrożony':'')||it.n.replace(/ dla [A-ZŁŚŻŹĆ]\S*/g,' ').replace(/\(.*?\)/g,' ').split('/')[0].replace(/ (śwież\S*|suszon\S* na wagę|z puszki|w kartoniku|w plastrach)(?= |$)/gi,' ').replace(/\s+/g,' ').trim()}
 /* ---- przebieg ---- */
 function item(){return L&&L.i[L.at]}
 function left(){return L?L.i.filter(function(x){return !L.res[x.k]}).length:0}
 function gone(r){return !r||r.s==='skip'||r.s==='brak'}
 function next(){var i=L.at;for(var n=1;n<=L.i.length;n++){var j=(i+n)%L.i.length;if(!L.res[L.i[j].k]){L.at=j;save();return true}}L.at=L.i.length;save();return false}
 function fail(e){V.busy=false;V.mode='';V.msg=e==='blok'?'Nie widzę wyszukiwarki Auchan. Jeśli sklep prosi o potwierdzenie albo logowanie, zrób to i dotknij „Szukaj”.':'Coś poszło nie tak. Dotknij „Szukaj”, żeby spróbować ponownie.';draw()}
+/* pełna nazwa, a gdy nic pewnego nie da: krótsza; ocena zawsze według pełnej. my = numer przebiegu, null = przerwany */
+async function look(it,q,my){var cs=rank(it,q,await gather(await search(q)));if(my!==run)return null;if(sure(it,cs[0]))return cs;var a=words(q),q2=a.length>2?a.slice(0,2).join(' '):a.length>1?a[0]:'';if(!q2)return cs;
+  var c2=rank(it,q,await gather(await search(q2)));if(my!==run)return null;return sure(it,c2[0])>0||!cs.length?c2:cs}
 async function show(q){var it=item();if(!it){draw();return}var my=++run;V.q=q||phrase(it);V.cards=null;V.busy=true;V.msg='';V.n=0;V.sel='';draw();
-  try{var c=await gather(await search(V.q));if(my!==run)return;V.cards=rank(it,V.q,c);V.busy=false;draw()}catch(e){if(my===run)fail(e)}}
-function alts(cs,c){return cs.filter(function(x){return x.id!==c.id&&!x.ps&&x.hit>=.5}).slice(0,3).map(function(x){return {n:x.n,pr:x.pr}})}
+  try{var c=q?rank(it,q,await gather(await search(q))):await look(it,V.q,my);if(!c||my!==run)return;V.cards=c;V.busy=false;draw()}catch(e){if(my===run)fail(e)}}
+/* podpowiedzi: najpierw to, co naprawdę jest tym produktem, także mrożone; dopiero potem reszta */
+function alts(cs,c){var l=cs.filter(function(x){return x.id!==c.id&&x.hit>=.5&&(!x.ps||x.mr&&x.hf)}),h=l.filter(function(x){return x.hf});return (h.length?h:l).slice(0,3).map(function(x){return {n:x.n,pr:x.pr}})}
 function done(it,c,q,goal,g,x){L.res[it.k]=Object.assign({g:g,s:q>=goal?'ok':'mniej',id:c.id,n:c.n,q:q,pr:c.pr,pm:c.pm||'',sv:c.sv||0},x||{});save()}
 async function pick(id){var it=item(),c=(V.cards||[]).filter(function(x){return x.id===id})[0];if(!it||!c||V.busy)return;var n=V.sel===id&&V.n?V.n:prop(it,c),my=++run,old=V.swap&&V.swap.k===it.k&&V.swap.id?V.swap:null;V.busy=true;V.msg='';draw();
   await reach(c);var b0=find(id)?qty(find(id)):c.q;if(old&&old.id===id)b0=Math.max(0,b0-old.g);var q;if(old&&old.id===id&&b0+n<qty(find(id)||document.body))q=await drop(id,b0+n);else q=await put(id,b0+n);if(my!==run)return;if(q<b0+n&&q<=b0){V.busy=false;V.msg=login()?'Auchan pyta o adres lub logowanie. Zaloguj się, potem dotknij „Szukaj”.':'Auchan nie potwierdził dodania. Sprawdź koszyk i spróbuj jeszcze raz.';draw();return}
-  var nt='';if(old&&old.id!==id){var oc=(V.cards||[]).filter(function(x){return x.id===old.id})[0],lf=-1;if(oc&&await reach(oc)){var oq=qty(find(old.id));lf=await drop(old.id,Math.max(0,oq-old.g));if(lf>Math.max(0,oq-old.g))lf=-1}if(my!==run)return;if(lf<0)nt='Nowy produkt dodany. Usuń w koszyku poprzedni: '+old.n+'.'}
+  var nt='';if(old&&old.id!==id){var oc=(V.cards||[]).filter(function(x){return x.id===old.id})[0],lf=-1;/* poprzedniego nie ma w tych wynikach: szukam go po nazwie, żeby nie został w koszyku */if(!oc&&old.n){try{oc=(await gather(await search(old.n))).filter(function(x){return x.id===old.id})[0]}catch(e){}if(my!==run)return}if(oc&&await reach(oc)){var oq=qty(find(old.id));lf=await drop(old.id,Math.max(0,oq-old.g));if(lf>Math.max(0,oq-old.g))lf=-1}if(my!==run)return;if(lf<0)nt='Nowy produkt dodany. Usuń w koszyku poprzedni: '+old.n+'.'}
   V.busy=false;V.swap=null;V.note=nt;W[it.k]={id:c.id,n:c.n};if(it.need>0&&piece(it))W[it.k].r=n/it.need;if(nrm(V.q)!==nrm(it.n))W[it.k].q=V.q;ls.set(KW,W);done(it,c,q,b0+n,n,{o:n});if(!old&&next())show();else{L.at=L.i.length;save();V.cards=null;draw()}}
-async function auto(){if(V.busy)return;var my=++run,todo=L.i.filter(function(x){return !L.res[x.k]||L.res[x.k].s==='brak'});V.mode='auto';V.busy=true;V.msg='';V.note='';V.swap=null;
-  try{for(var t=0;t<todo.length;t++){var it=todo[t];L.at=L.i.indexOf(it);save();V.q=phrase(it);V.cards=null;draw();var cs=rank(it,V.q,await gather(await search(V.q)));if(my!==run)return;var c=cs[0];
-    /* pełna nazwa nic nie dała: próbuję krócej, ale oceniam nadal według pełnej */
-    if(!sure(it,c)){var a=words(V.q),q2=a.length>2?a.slice(0,2).join(' '):a.length>1?a[0]:'';if(q2){var full=V.q,c2=rank(it,full,await gather(await search(q2)));if(my!==run)return;if(sure(it,c2[0])>0||!cs.length){cs=c2;c=cs[0]}}}
+async function auto(){if(V.busy)return;var my=++run,todo=L.i.filter(function(x){return !L.res[x.k]||L.res[x.k].s==='brak'});V.mode='auto';V.busy=true;V.msg='';V.note='';V.swap=null;var tn=todo.length,was0={};
+  try{for(var t=0;t<todo.length;t++){var it=todo[t],again=t>=tn;L.at=L.i.indexOf(it);save();V.q=phrase(it);V.cards=null;draw();var cs=await look(it,V.q,my);if(!cs||my!==run)return;var c=cs[0];
     var lv=sure(it,c);if(!lv){L.res[it.k]={s:'brak',al:alts(cs,{id:''})};save();continue}
-    var g=packs(it,c),w0=taken(c.id,it);await reach(c);var q0=find(c.id)?qty(find(c.id)):0,q=await put(c.id,w0+g);if(my!==run)return;
-    if(q<1){if(login()||t===0||V.miss){V.mode='';V.busy=false;V.cards=cs;V.miss=0;V.msg=login()?'Auchan pyta o adres lub logowanie. Zaloguj się i uruchom automat ponownie.':'Auchan nie potwierdził dodania. Zatrzymałem automat.';draw();return}V.miss=1;L.res[it.k]={s:'brak',al:alts(cs,{id:''})};save();continue}
+    var g=packs(it,c),w0=taken(c.id,it);await reach(c);var q0=find(c.id)?qty(find(c.id)):0;if(again&&was0[it.k]&&was0[it.k].id===c.id)q0=Math.min(q0,was0[it.k].q);else was0[it.k]={id:c.id,q:q0};var q=await put(c.id,w0+g);if(my!==run)return;
+    /* sklep nie potwierdził kliknięcia (słaby zasięg, przeładowana karta): próbuję jeszcze raz na końcu listy */
+    if(q<1){if(login()||!again&&(t===0||V.miss)){V.mode='';V.busy=false;V.cards=cs;V.miss=0;V.msg=login()?'Auchan pyta o adres lub logowanie. Zaloguj się i uruchom automat ponownie.':'Auchan nie potwierdził dodania. Zatrzymałem automat.';draw();return}V.miss=1;L.res[it.k]={s:'brak',nd:1,al:alts(cs,{id:''})};if(!again)todo.push(it);save();continue}
     V.miss=0;done(it,c,q,w0+g,g,{o:Math.max(0,Math.min(g,q-q0)),al:alts(cs,c),spr:lv<2?why(it,c):''});await wait(700+Math.random()*600)}}
   catch(e){if(my===run)fail(e);return}
   if(my!==run)return;V.mode='';V.busy=false;V.cards=null;L.at=L.i.length;save();draw()}
@@ -145,7 +153,7 @@ function draw(){var h,it=item(),tot=L?L.i.length:0,dn=L?Object.keys(L.res).lengt
     h+='</div></div>'}
   R.innerHTML='<style>'+CSS+'</style><div class="w">'+h+'</div>';if(sm){var b=R.querySelector('.b');if(b)b.scrollTop=y}}
 function summary(){var A={spr:[],brak:[],ok:[]},sv=0;L.i.forEach(function(x){var z=L.res[x.k];if(z&&!gone(z))sv+=z.sv||0;(gone(z)?A.brak:z.spr||z.s==='mniej'?A.spr:A.ok).push([x,z||{}])});
-  var li=function(z,b){var x=z[0],y=z[1],i=L.i.indexOf(x);return '<li><div><b>'+esc(x.n)+'</b>'+(y.n?'<small>'+esc(y.n)+'<br>w koszyku: '+y.q+(y.pr?' · '+esc(y.pr)+' zł':'')+(y.pm?' · '+esc(y.pm):'')+(y.s==='mniej'?' · mniej niż na liście':'')+(y.spr?' · '+esc(y.spr):'')+'</small>':'<small>'+(y.s==='skip'?'pominięte':'nie mam pewnego trafienia')+(x.l?' · '+esc(x.l):'')+'</small>')+(y.al&&y.al.length&&b!=='ok'?'<small>Inne: '+y.al.map(function(q){return esc(q.n)+(q.pr?' ('+esc(q.pr)+' zł)':'')}).join('; ')+'</small>':'')+'</div><button class="l" data-a="swap" data-i="'+i+'">'+(y.n?'Zamień':'Wybierz')+'</button></li>'},
+  var li=function(z,b){var x=z[0],y=z[1],i=L.i.indexOf(x);return '<li><div><b>'+esc(x.n)+'</b>'+(y.n?'<small>'+esc(y.n)+'<br>w koszyku: '+y.q+(y.pr?' · '+esc(y.pr)+' zł':'')+(y.pm?' · '+esc(y.pm):'')+(y.s==='mniej'?' · mniej niż na liście':'')+(y.spr?' · '+esc(y.spr):'')+'</small>':'<small>'+(y.s==='skip'?'pominięte':y.nd?'sklep nie potwierdził dodania, wybierz jeszcze raz':'nie mam pewnego trafienia')+(x.l?' · '+esc(x.l):'')+'</small>')+(y.al&&y.al.length&&b!=='ok'?'<small>Inne: '+y.al.map(function(q){return esc(q.n)+(q.pr?' ('+esc(q.pr)+' zł)':'')}).join('; ')+'</small>':'')+'</div><button class="l" data-a="swap" data-i="'+i+'">'+(y.n?'Zamień':'Wybierz')+'</button></li>'},
   sec=function(t,l,k){return l.length?'<h4>'+t+' ('+l.length+')</h4><ul>'+l.map(function(z){return li(z,k)}).join('')+'</ul>':''};
   return '<div class="n">Dodane: '+(A.spr.length+A.ok.length)+' z '+L.i.length+'</div><p class="m">'+(sv>=1?'Równorzędne tańsze produkty: ok. '+sv.toFixed(2).replace('.',',')+' zł mniej niż pierwsze trafienia. ':'')+'Sprawdź koszyk przed zamówieniem.</p>'+(V.note?'<div class="e">'+esc(V.note)+'</div>':'')+'<div class="a" style="margin:0 0 6px"><a class="g" href="/basket">Zobacz koszyk</a></div>'+sec('Zerknij',A.spr,'spr')+sec('Do wybrania',A.brak,'brak')+(A.ok.length?'<details><summary>Pewne trafienia ('+A.ok.length+')</summary><ul>'+A.ok.map(function(z){return li(z,'ok')}).join('')+'</ul></details>':'')}
 R.addEventListener('submit',function(e){e.preventDefault();var v=e.target.querySelector('input').value.trim();if(v)show(v)});
