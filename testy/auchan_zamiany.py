@@ -104,6 +104,10 @@ try:
   # podgląd przy widocznych wynikach: po powrocie ta sama pozycja i jej własne produkty (recenzent: mleczko lądowało jako śmietanka)
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00670209"]').wait_for(timeout=20000);Q(g,'[data-a=sum]').click();Q(g,'[data-a=unsum]').click();x=Q(g,'.b > .n').inner_text();ok('podgląd i powrót: ta sama pozycja','Mleczko' in x and Q(g,'[data-a=pick][data-i="00670209"]').count()==1,x);Q(g,'[data-a=pick][data-i="00670209"]').click();g.wait_for_timeout(3500);W=json.loads(g.evaluate("localStorage['planer.wybory']"));ok('  zapamiętany przy właściwej pozycji',list(W)==['p_mleczko_kok'],W)
   Q(g,'[data-a=sum]').click();g.evaluate("h=>{location.hash=h}",kod([IT[3]],'9'));g.wait_for_timeout(600);ok('  nowa lista zamyka podgląd','Cebula' in tx(g) or Q(g,'[data-a=auto]').count()==1,tx(g)[:200])
+  # raport odróżnia produkt niedostępny od braku wyników i podaje wersję skryptu
+  import re
+  wer=re.search(r'@version +(\S+)',J0).group(1);ok('wersja w raporcie taka jak w nagłówku',"VER='"+wer+"'" in J0,wer)
+  g=sklep({'brakuje':'cebul'});g.context.grant_permissions(['clipboard-read','clipboard-write'],origin='https://zakupy.auchan.pl');g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);x=tx(g);Q(g,'[data-a=rep]').click();g.wait_for_timeout(400);y=g.evaluate('navigator.clipboard.readText()');z=[l for l in y.split('\n') if 'Cebula [' in l][0];ok('niedostępny produkt nazwany po imieniu','teraz niedostępne: Cebula' in x and 'BRAK, wyników: ' in z and 'niedostępne: Cebula' in z and y.startswith('Planer → Auchan '+wer),(x[:300],y))
   b.close()
 finally:srv.terminate()
 print('BAD',bad)
