@@ -50,7 +50,7 @@ try:
   g.click('[data-act=lgseg][data-v=quick]');E(g,"localStorage.off='1'");g.fill('#qn','Znicze');g.click('[data-act=qaddgo]');g.wait_for_timeout(200);go(g);ok('quick offline persists',g.locator('text=Znicze').count()>=1)
   E(g,"localStorage.off='0'");go(g);ok('sent at next start',qn(g)==0)
   # logout
-  g.wait_for_timeout(500);g.click('.acct-fab');g.wait_for_timeout(200);g.click('#out');g.wait_for_timeout(2000);ok('logout clears',E(g,"Object.keys(localStorage).filter(k=>k.startsWith('planer.')).length")==0 and g.locator('#em').count()==1)
+  g.wait_for_timeout(500);g.click('.acct-fab');g.wait_for_timeout(200);g.click('[data-tb=konto]');g.click('#out');g.wait_for_timeout(2000);ok('logout clears',E(g,"Object.keys(localStorage).filter(k=>k.startsWith('planer.')).length")==0 and g.locator('#em').count()==1)
   # first start offline without copy
   g=new();E(g,"Object.keys(localStorage).filter(k=>k.startsWith('planer.c')).forEach(k=>localStorage.removeItem(k));localStorage.off='1'");go(g);ok('no copy: no onboarding',g.locator('text=Utwórz').count()==0,g.inner_text('#auth').replace('\n',' | '));g.screenshot(path=O+'/n3.png')
   # removed from household

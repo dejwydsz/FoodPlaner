@@ -1,0 +1,20 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atrapa sklepu</title>
+<!-- Atrapa: układ i podpisy jak na zakupy.auchan.pl 23.12.2026 (wyszukiwanie bez przeładowania, „Dodaj”, licznik na karcie). -->
+<body style="font:16px sans-serif;margin:0"><header role="banner"><div role="search"><form><input role="combobox"><button type="submit"><span>Wyszukaj produkt</span></button></form></div><div id="kosz"></div></header><main id="main"></main><div id="dlg"></div>
+<script>
+const P=[['00034041','Banany Premium Owoce Auchan na wagę kiść 4-6 szt ok. 1 kg','6,98','6,98 zł/kg'],['00262893','BIO Banany Owoce Auchan na wagę kiść 4-6 szt ok. 1,2 kg','11,98','9,98 zł/kg'],['00993795','Chipsy bananowe Auchan 150 g','4,69','31,27 zł/kg'],
+['00706845','Jaja z wolnego wybiegu rozmiar M Auchan 10 sztuk','9,95','1,00 zł/szt.'],['00413858','Jaja z wolnego wybiegu rozmiar M Auchan 20 sztuk','25,49','1,27 zł/szt.'],['00111111','Jaja ściółkowe L 10 sztuk','8,00','0,80 zł/szt.'],
+['00670209','Mleczko kokosowe Auchan 400 ml','4,99','12,48 zł/l'],['00845431','Mleko kokosowe House of Asia 400 ml','6,08','15,20 zł/l'],['00529177','Mąka pszenna  Gdańskie Młyny 1 kg','3,99','3,99 zł/kg'],['00777777','Jogurt grecki Auchan 400 g','5,49','13,72 zł/kg',1],['00888888','Czosnek granulowany Prymat 20 g','2,19','109,50 zł/kg'],['00555555','Cebula żółta na wagę','2,99','2,99 zł/kg'],['00777778','Jogurt typu greckiego Bakoma 380 g','4,49','11,80 zł/kg']];
+const n=s=>s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+let B=JSON.parse(sessionStorage.b||'{}'),st='',max=+(sessionStorage.max||99),slow=+(sessionStorage.slow||150);window.klik=[];
+const inp=document.querySelector('input');inp.addEventListener('input',e=>st=e.target.value);
+document.querySelector('form').onsubmit=e=>{e.preventDefault();history.pushState({},'','/search?q='+encodeURIComponent(st));setTimeout(draw,slow)};
+function draw(){const q=new URLSearchParams(location.search).get('q')||'';inp.value=q;st=q;window.szukano=(window.szukano||0)+1;if(sessionStorage.captcha&&window.szukano>=+sessionStorage.captcha){document.body.innerHTML='<h1>Potwierdź, że jesteś człowiekiem</h1>';return}
+ const w=n(q).split(' ').filter(x=>x.length>2).map(x=>x.slice(0,4)),r=q?P.filter(p=>w.some(x=>n(p[1]).includes(x))):[];
+ main.innerHTML='<h1>'+q+'</h1>'+r.map(card).join('')+'<ul><li>'+'<span>To jest polecany produkt</span>'+card(['00635271','Woda gazowana 6 x 1,5 l','14,88','1,65 zł/l'])+'</li></ul>';kosz.textContent='Łączna liczba pozycji w koszyku: '+Object.keys(B).length}
+function card(p){const u='/products/x-'+p[0]+'/'+p[0];return `<div class="k" data-id="${p[0]}"><div><a href="${u}"><span>${p[1]}</span></a></div><div><a href="${u}"><h3>${p[1]}</h3></a><span>(${p[3]})</span><div>9,99 zł - cena przed obniżką</div><span>Cena</span><span>${p[2]} zł</span><div class="z">${ctl(p)}</div></div></div>`}
+function ctl(p){if(p[4])return '<span>Niedostępne</span>';const q=B[p[0]];return q?`<span role="status">W Twoim koszyku znajduje się następująca ilość tej pozycji: ${q}</span><button aria-label="Zmniejsz ilość ${p[1]} w koszyku">-</button><input role="spinbutton" value="${q}"><button aria-label="Zwiększ ilość ${p[1]} w koszyku">+</button>`:`<span role="status"></span><button aria-label="Dodaj produkt ${p[1]} do koszyka">Dodaj</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest('.z button');if(!b)return;const k=b.closest('.k').dataset.id,l=b.getAttribute('aria-label');klik.push(l);if(sessionStorage.login){dlg.innerHTML='<div role="dialog"><h1>Sprawdź, czy dostarczamy pod Twój adres</h1></div>';return}
+ setTimeout(()=>{if(l.startsWith('Zmniejsz'))B[k]--;else if((B[k]||0)<max)B[k]=(B[k]||0)+1;sessionStorage.b=JSON.stringify(B);document.querySelectorAll('.k').forEach(x=>{const p=P.find(p=>p[0]===x.dataset.id);if(p)x.querySelector('.z').innerHTML=ctl(p)})},slow)});
+if(location.search)draw();
+</script>

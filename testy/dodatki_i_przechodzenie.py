@@ -17,7 +17,7 @@ try:
   E("__inny('plan/current',{})");buy=lambda:E("document.querySelector('.lgprog b').textContent");row=lambda n:E("n=>{const r=[...document.querySelectorAll('.row')].find(r=>r.querySelector('.nm')&&r.querySelector('.nm').textContent===n);return r?r.innerText.replace(/\\n/g,' | '):null}",n)
   maka=E("__srv('catalog/products').items.maka.n");m0=row(maka);jog=E("__srv('catalog/products').items.jogurt_grecki.n");print('  przed:',m0,'//',row(jog))
   tab('tydzien');g.click('.cell[data-m=obiad][data-d="3"]');W();ok('naan nie na liście dań',g.locator('.ri[data-act=setcell][data-r=naan]').count()==0)
-  g.click('[data-act=adpick]');S(1);ok('dodatki pierwsze',g.locator('ul.rl').first.locator('.rt b').first.inner_text()=='Chlebek naan');g.fill('#cellq','naan');W();ok('szukanie',g.locator('.ri:visible').count()==1);g.click('.ri[data-a=naan]');W();S(2)
+  g.click('[data-act=adpick]');S(1);ok('dodatki pierwsze',g.locator('ul.rl').first.locator('.rt b').first.inner_text()=='Chlebek naan');H=g.locator('.rlh').all_inner_texts();ok('kolejność działów',[x.lower() for x in H]==['dodatki','przekąski','pozostałe przepisy'],H);g.fill('#cellq','naan');W();ok('szukanie',g.locator('.ri:visible').count()==1);g.click('.ri[data-a=naan]');W();S(2)
   ok('wrócił do kratki z dodatkiem',g.locator('.adr').count()==1);P=lambda:E("__srv('plan/current')");ad=lambda k:[x.get('ad') for x in P()[k] if x['r']=='kofty'][0]
   ok('plan i lista',ad('picks')==[{'r':'naan','m':1}] and ad('lk')==[{'r':'naan','m':1}])
   g.click('.adr [data-d="1"]');W();ok('×1,25',ad('lk')[0]['m']==1.25,g.inner_text('.adr .num'));g.click('.adr [data-d="-1"]');W();g.click('[data-act=closebtn]');W()
@@ -60,7 +60,7 @@ try:
   g.click('.acct-fab');W(500);g.click('#carry');W();g.click('[data-act=carry0]');W();g.click('[data-act=closebtn]');W()
   x=wstaw('gotob','obiad');ok('po przywróceniu jak domyślnie',x==['obiad_0','obiad_1','obiad_2'],x)
   tab('baza');ok('sekcja Dodatki',g.locator('h2:has-text("Dodatki")').count()==1)
-  g.click('[data-act=openr][data-r=naan]');W();ok('widok dodatku','Dodatek' in g.inner_text('.rvm') and 'starcza' not in g.inner_text('.rvm'));g.click('[data-act=editr]');W();ok('edycja typ',g.input_value('#sr-meal')=='dodatek')
+  g.click('[data-act=openr][data-r=naan]');W();ok('widok dodatku','Dodatek' in g.inner_text('.mealr') and 'starcza' not in g.inner_text('.rvm'));g.click('[data-act=mealopen]');W();S(7);g.click('[data-act=mealset][data-v=przekaska]');W();ok('zmiana rodzaju z widoku',E("__srv('catalog/recipes').items.naan.meal")=='przekaska' and 'Przekąska' in g.inner_text('.mealr'));g.click('[data-act=undo]');W();ok('  cofnięcie',E("__srv('catalog/recipes').items.naan.meal")=='dodatek');g.click('[data-act=editr]');W();ok('edycja typ',g.input_value('#sr-meal')=='dodatek')
   b.close()
 finally:srv.terminate()
 print('BAD',bad)
