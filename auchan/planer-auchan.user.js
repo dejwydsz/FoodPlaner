@@ -165,9 +165,9 @@ async function scan(from){if(V.busy)return;var todo=L.i.filter(function(x){retur
   if(my!==run)return;L.sc=1;endScan('')}
 /* koniec albo przerwanie sprawdzania: wracam do podsumowania z tym, co już znalazłem */
 function endScan(m){run++;delete L.sn;V.scan=null;V.mode='';V.busy=false;V.cards=null;V.msg=m;L.at=L.i.length;save();draw()}
-async function auto(){if(V.busy)return;V.scan=null;delete L.sc;delete L.sn;delete L.go;V.beat=Date.now();var my=++run,todo=L.i.filter(function(x){return !L.res[x.k]||L.res[x.k].s==='brak'});V.mode='auto';V.busy=true;V.msg='';V.note='';V.swap=null;var tn=todo.length,was0=L.w0||(L.w0={});
+async function auto(){if(V.busy)return;V.scan=null;delete L.sc;delete L.sn;delete L.go;V.beat=Date.now();var my=++run,todo=L.i.filter(function(x){return !L.res[x.k]}).concat(L.i.filter(function(x){return (L.res[x.k]||{}).s==='brak'}));V.mode='auto';V.busy=true;V.msg='';V.note='';V.swap=null;var tn=todo.length,was0=L.w0||(L.w0={});
   try{for(var t=0;t<todo.length;t++){var it=todo[t],again=t>=tn;L.at=L.i.indexOf(it);save();V.q=phrase(it);V.cards=null;V.beat=Date.now();draw();var cs=await look(it,V.q,my);if(!cs||my!==run)return;var c=cs[0];
-    var lv=sure(it,c);if(!lv){L.res[it.k]={s:'brak',al:alts(cs,{id:''})};save();continue}
+    var lv=sure(it,c);if(!lv){L.res[it.k]={s:'brak',al:alts(cs,{id:''})};/* zupełnie pusto: to może być zasięg, próbuję jeszcze raz na końcu */if(!cs.length&&!again)todo.push(it);save();continue}
     var g=packs(it,c),w0=taken(c.id,it);await reach(c);if(my!==run)return;var q0=find(c.id)?qty(find(c.id)):0;if(was0[it.k]&&was0[it.k].id===c.id)q0=Math.min(q0,was0[it.k].q);else was0[it.k]={id:c.id,q:q0};save();var q=await put(c.id,w0+g);if(my!==run)return;
     /* sklep nie potwierdził kliknięcia (słaby zasięg, przeładowana karta): próbuję jeszcze raz na końcu listy */
     if(q<1){if(login()||!again&&(t===0||V.miss)){V.mode='';V.busy=false;V.cards=cs;V.miss=0;V.msg=login()?'Auchan pyta o adres lub logowanie. Zaloguj się i uruchom automat ponownie.':'Auchan nie potwierdził dodania. Zatrzymałem automat.';draw();return}V.miss=1;L.res[it.k]={s:'brak',nd:1,al:alts(cs,{id:''})};if(!again)todo.push(it);save();continue}

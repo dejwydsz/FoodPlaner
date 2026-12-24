@@ -73,6 +73,8 @@ try:
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([KR]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);Q(g,'[data-a=scan]').click();got(g);a='Nie widzę tańszej' in tx(g) and Q(g,'[data-a=scan]').count()==1;Q(g,'summary').click();Q(g,'[data-a=swap]').first.click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();got(g);x=tx(g);ok('ręczna zamiana po sprawdzeniu: bez fałszywego komunikatu',a and 'Nie widzę tańszej' not in x and 'Poszukaj tańszych' in x,(a,x[:300]))
   # ekran nie gaśnie w trakcie pracy, a potem blokada znika
   g=sklep();g.add_init_script("window.__on=0;window.__ile=0;Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{__on++;__ile++;return {released:false,release:async function(){this.released=true;__on--}}}}})");g.goto('https://zakupy.auchan.pl/#'+kod([KR,IT[2]]));g.wait_for_timeout(300);a=g.evaluate('__on');Q(g,'[data-a=auto]').click();g.wait_for_timeout(1500);w=g.evaluate('__on');got(g);g.wait_for_timeout(200);z=g.evaluate('[__on,__ile]');ok('ekran świeci tylko podczas pracy',a==0 and w==1 and z==[0,1],(a,w,z))
+  # słaby zasięg: przy pierwszym szukaniu sklep nic nie pokazał (obie frazy), na końcu druga próba
+  g=sklep({'pusto':'mlecz','pustych':2});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);ok('puste wyniki: druga próba na końcu',kos(g)=={'00670209':2,'00606871':1,'00297778':1},(kos(g),tx(g)[:200]))
   b.close()
 finally:srv.terminate()
 print('BAD',bad)
