@@ -70,7 +70,7 @@ async function search(q){V.beat=Date.now();
   if(!await until(function(){return curQ()===nq},6000)){if(!sinput())throw 'blok';if(V.mode==='auto'&&!V.scan)L.go=Date.now();V.beat=T.ls=Date.now();tz();save();location.assign('/search?q='+encodeURIComponent(q));await wait(20000);throw 'blok'}
   var t0=Date.now(),last='',since=0;
   var r=await until(function(){var c=cards(),k=c.map(function(x){return x.id}).join();if(k!==last){last=k;since=Date.now();return null}if(!k)return Date.now()-t0>5000?[]:null;if(k===prev&&Date.now()-t0<2500)return null;return Date.now()-since>450?c:null},12000);
-  if(!r&&!sinput())throw 'blok';try{inp.blur()}catch(e){}V.em=r&&r.length?0:(V.em||0)+1;if(V.em>=5&&V.mode==='auto')throw 'pusto';return r||[]}
+  if(!(r&&r.length)&&!sinput())throw 'blok';try{inp.blur()}catch(e){}V.em=r&&r.length?0:(V.em||0)+1;if(V.em>=5&&V.mode==='auto')throw 'pusto';return r||[]}
 function decB(c){return btns(c).filter(function(x){return /^(Zmniejsz|Usuń)/i.test(lab(x))})[0]||null}
 async function drop(id,goal){var my=run,c=find(id);if(!c)return -1;var q=qty(c),g=0;while(my===run&&q>goal&&g++<40){c=find(id);var b=c&&decB(c);if(!b)break;b.click();var was=q,nq=await until(function(){var x=find(id);if(!x)return null;var v=qty(x);return v<was?{v:v}:null},8000);if(!nq)break;q=nq.v;await wait(350)}return q}
 /* dokłada do docelowej ilości i sprawdza stan koszyka na karcie po każdym kliknięciu */
@@ -221,7 +221,7 @@ function draw(){awake();var h,it=item(),tot=L?L.i.length:0,dn=L?Object.keys(L.re
   if(V.mode==='czeka'){R.innerHTML='<style>'+CSS+'</style><div class="p tp" role="status"><button data-a="stop">Zatrzymaj</button><span>Planer czeka na potwierdzenie · '+dn+' z '+tot+'</span></div>';return}
   if(!V.open){h='<button class="f" data-a="open" aria-label="Otwórz panel Planera'+(L?', '+dn+' z '+tot:'')+'"><span>Planer'+(L?' '+dn+'/'+tot:'')+'</span></button>'}
   else{h='<div class="p" role="region" aria-label="Planer"><div class="h"><b>'+(L?'Z Planera: '+dn+' z '+tot:'Planer')+'</b><button class="x" data-a="min" aria-label="Zwiń do boku"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button></div>'+(L?'<div class="bar"><i style="width:'+(tot?dn/tot*100:0)+'%"></i></div>':'')+'<div class="b">'+(V.msg?'<div class="e" role="status">'+esc(V.msg)+'</div>':'');
-    if(blocked()){}
+    if(blocked()){if(!V.msg)h+='<div class="e" role="status">'+esc(BL)+'</div>'}
     else if(!L)h+='<p class="m">Nie mam jeszcze listy. Otwórz Auchan przyciskiem w Planerze albo wklej listę, którą Planer skopiował.</p><button class="g" data-a="paste">Wklej listę</button>';
     else if(V.mode==='auto')h+='<div class="n">'+esc(it?it.n:'')+'</div><p class="m">'+(V.scan?'Szukam tańszych zamian. Koszyka nie zmieniam.':'Szukam i dodaję… Zostań na tej stronie.')+'</p><div class="a"><button class="l" data-a="peek">Zasłoń sklep</button><button class="l" data-a="stop">Zatrzymaj</button></div>';
     else if(!V.cards&&!V.busy&&!V.msg&&left()&&!V.started)h+='<p class="m">Zaloguj się w Auchan, zanim zaczniesz. Automat doda całą listę i wybierze tańszy z równorzędnych produktów. Na końcu pokaże, co warto sprawdzić. Zamówienie i płatność robisz Ty.</p><div class="a"><button class="g" data-a="auto">Dodaj automatycznie</button><button class="l" data-a="hand">Wybieram sam</button></div>';
