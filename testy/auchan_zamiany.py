@@ -54,9 +54,25 @@ try:
 
   # „Poszukaj tańszych”: gotowy koszyk, droga pozycja wybrana ręcznie; samo sprawdzenie nic nie zmienia
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_krem_pist','Krem pistacjowy',0,'szt.',1,'1 × słoik',1,'sniad'],['p_feta','Feta',30,'g',1,'1 × kostka 200 g',200,'nab'],IT[2]]));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();Q(g,'[data-a=pick][data-i="00088692"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00088692"]').click();g.wait_for_timeout(3500);Q(g,'[data-a=auto]').click();got(g);k0=kos(g);ok('przycisk „Poszukaj tańszych”',Q(g,'[data-a=scan]').count()==1,tx(g)[:300])
-  Q(g,'[data-a=scan]').click();g.wait_for_timeout(1200);ok('  zasłona mówi, że szuka tańszych','tańszych zamian' in Q(g,'.z').inner_text() or 'Do zyskania' in Q(g,'.z').inner_text(),Q(g,'.w').inner_text()[:200]);g.screenshot(path=O+'/au_szuka.png');got(g);x=tx(g);ok('  koszyk bez zmian, dwie propozycje',kos(g)==k0 and 'Możesz taniej (2)' in x and '12,10 zł' in x and '12,11 zł' in x,(kos(g),k0,x[:700]));g.screenshot(path=O+'/au_szuka2.png')
-  Q(g,'li:has-text("12,10") [data-a=tan]').click();got(g);ok('  zamiana jednym dotknięciem',kos(g).get('00950009')==1 and '00950003' not in kos(g),kos(g))
+  Q(g,'[data-a=scan]').click();g.wait_for_timeout(1200);ok('  zasłona mówi, że szuka tańszych','tańszych zamian' in Q(g,'.z').inner_text() or 'Do zyskania' in Q(g,'.z').inner_text(),Q(g,'.w').inner_text()[:200]);g.screenshot(path=O+'/au_szuka.png');got(g);x=tx(g);ok('  koszyk bez zmian, dwie propozycje',kos(g)==k0 and 'Możesz taniej (2)' in x and '13,10 zł' in x and '12,11 zł' in x,(kos(g),k0,x[:700]));g.screenshot(path=O+'/au_szuka2.png')
+  Q(g,'li:has-text("13,10") [data-a=tan]').click();got(g);ok('  zamiana jednym dotknięciem',kos(g).get('00950009')==1 and '00950003' not in kos(g),kos(g))
   Q(g,'[data-a=scan]').click();g.wait_for_timeout(1000);Q(g,'[data-a=stop]').click();g.wait_for_timeout(600);k0=kos(g);ok('  „Zatrzymaj” wraca do podsumowania','Dodane: 3 z 3' in tx(g),tx(g)[:200]);g.wait_for_timeout(3000);ok('  i nic nie rusza',kos(g)==k0)
+  # trzy sztuki wybrane ręcznie: porównuję trzy z trzema, nie z jedną
+  KR=['p_krem_pist','Krem pistacjowy',0,'szt.',1,'1 × słoik',1,'sniad']
+  def reczny(ss,n=1,wiecej=[]):
+    g=sklep(ss);g.goto('https://zakupy.auchan.pl/#'+kod([KR]+wiecej));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000)
+    for _ in range(n-1):Q(g,'[data-a=more][data-i="00950003"]').click()
+    Q(g,'[data-a=pick][data-i="00950003"]').click();g.wait_for_timeout(2500)
+    if wiecej:Q(g,'[data-a=auto]').click()
+    got(g);return g
+  g=reczny({},3);k=kos(g);Q(g,'[data-a=scan]').click();got(g);x=tx(g);ok('trzy sztuki: trzy za trzy, uczciwa kwota',k=={'00950003':3} and '3 × Krem pistacjowy Emporio' in x and 'taniej o 39,30 zł' in x,(k,x[:500]));W0=g.evaluate("localStorage['planer.wybory']")
+  ok('  zapamiętany wybór nietknięty','00950003' in W0,W0);Q(g,'[data-a=tan]').first.click();got(g);ok('  po zamianie nadal trzy',kos(g)=={'00950009':3},kos(g))
+  # przeładowanie w połowie sprawdzania: rusza dalej samo, koszyk i wybory bez zmian
+  g=reczny({},1,[IT[2],IT[6]]);k=kos(g);W0=g.evaluate("localStorage['planer.wybory']");Q(g,'[data-a=scan]').click();g.wait_for_function("(JSON.parse(localStorage['planer.lista']).sn||{}).n>=1",timeout=30000);g.reload();got(g);x=tx(g);ok('przeładowanie w trakcie sprawdzania: kończy samo',kos(g)==k and 'taniej o 13,10' in x and 'Poszukaj jeszcze raz' in x and g.evaluate("localStorage['planer.wybory']")==W0,(kos(g),x[:400]))
+  # po sprawdzeniu bez wyników ręczna zamiana na droższy: komunikat znika, przycisk jest
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([KR]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);Q(g,'[data-a=scan]').click();got(g);a='Nie widzę tańszej' in tx(g) and Q(g,'[data-a=scan]').count()==1;Q(g,'summary').click();Q(g,'[data-a=swap]').first.click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();got(g);x=tx(g);ok('ręczna zamiana po sprawdzeniu: bez fałszywego komunikatu',a and 'Nie widzę tańszej' not in x and 'Poszukaj tańszych' in x,(a,x[:300]))
+  # ekran nie gaśnie w trakcie pracy, a potem blokada znika
+  g=sklep();g.add_init_script("window.__on=0;window.__ile=0;Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{__on++;__ile++;return {released:false,release:async function(){this.released=true;__on--}}}}})");g.goto('https://zakupy.auchan.pl/#'+kod([KR,IT[2]]));g.wait_for_timeout(300);a=g.evaluate('__on');Q(g,'[data-a=auto]').click();g.wait_for_timeout(1500);w=g.evaluate('__on');got(g);g.wait_for_timeout(200);z=g.evaluate('[__on,__ile]');ok('ekran świeci tylko podczas pracy',a==0 and w==1 and z==[0,1],(a,w,z))
   b.close()
 finally:srv.terminate()
 print('BAD',bad)
