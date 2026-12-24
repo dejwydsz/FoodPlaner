@@ -3,7 +3,7 @@ import os,json,base64,subprocess,time
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=os.environ.get('WYNIKI','/tmp')
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-I','-m','http.server','8141','--bind','127.0.0.1','-d',R],stderr=subprocess.DEVNULL);time.sleep(1)
-bad=0;JS=open(R+'/auchan/planer-auchan.user.js').read();SK=open(T+'/sklep.html').read()
+bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000;','var GAP=0;');assert JS!=J0;SK=open(T+'/sklep.html').read()
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,x)
 def kod(it,t='1'):return 'planer='+base64.urlsafe_b64encode(json.dumps({'v':1,'t':t,'i':it}).encode()).decode().rstrip('=')
