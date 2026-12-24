@@ -561,9 +561,9 @@ function viewWeek(){
   var ws=pk.length?(S.wseg||'plan'):'plan';
   if(pk.length)h+='<div class="lgseg" data-id="week" role="group" aria-label="Widok tygodnia"><span class="knob"></span><button data-act="wseg" data-v="plan" aria-pressed="'+(ws==='plan')+'">Plan</button><button data-act="wseg" data-v="porcje" aria-pressed="'+(ws==='porcje')+'">Porcje i dodatki <span class="num">'+pk.length+'</span></button></div>';
   if(ws==='plan'){
-  h+='<div class="acts"><button class="btn pri" data-act="propose">Zaproponuj tydzień</button><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Wyczyści listę':'Nowy tydzień')+'</button></div>'+
+  h+='<div class="acts wka"><button class="btn pri" data-act="propose">Zaproponuj tydzień</button><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Wyczyści listę':'Nowy tydzień')+'</button>'+(S.confirmNew?'':weekBackBtn())+'</div>'+
     '<label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="norep"'+(S.norep?' checked':'')+'><span>Nie powtarzaj dań z zeszłego tygodnia</span></label>';
-  h+=weekBackBtn()+genBar();
+  h+=genBar();
     var slW=slotsEff(),Lo=layout('obiad'),Ls=layout('sniadanie'),Lk=layout('kolacja'),Lp=layout('przekaska'),sn=true,tdw=dayDiff(startStr(),today());
   h+='<div class="wk'+(sn?' w5':'')+'"><div class="wkh"><span></span><span>Śniadanie</span><span>Obiad</span><span>Kolacja</span>'+(sn?'<span>Przekąska</span>':'')+'</div>'+WD.map(function(n0,k){var di=dayInfo(k);
     var nOn=['sniadanie','obiad','kolacja'].filter(function(m){return cd(m).indexOf(k)>=0}).length,ds=nOn===3?'on':nOn?'part':'off';
@@ -1114,7 +1114,7 @@ var UW=['start','slots','picks','cs','co','ck','cx','bs','bo','bk','bx','lk','la
 function weekCopy(){var pl=S.plan||{},o={};UW.forEach(function(k){if(pl[k]!==undefined)o[k]=pl[k]});return o}
 function weekOf(j){try{var o=JSON.parse(j||'');return o&&Array.isArray(o.picks)&&(o.picks.length||(o.lk||[]).length)?o:null}catch(e){return null}}
 function weekKeep(){var pl=S.plan||{},has=!pl.example&&((pl.picks||[]).length||(pl.lk||[]).length);var u=weekOf(pl.undo);/* nowa lista od czasu kopii = to już inny tydzień, nawet gdy plan potem poprawiono */return has&&(listSync()==='ok'||!u||(pl.lat&&pl.lat!==u.lat)||(u.full&&JSON.stringify(normPk(u.picks))!==JSON.stringify(normPk(u.lk))))?JSON.stringify(weekCopy()):pl.undo||''}
-function weekBack(){if(needNet())return;var o=weekOf(S.plan.undo),c=S.plan||{};if(!o)return;var last=o.last||{},cl={},ro={};delete o.last;
+function weekBack(){if(needNet())return;S.ubAt=0;var o=weekOf(S.plan.undo),c=S.plan||{};if(!o)return;var last=o.last||{},cl={},ro={};delete o.last;
   Object.keys(last).forEach(function(id){if(S.recipes[id]){cl[id]=S.recipes[id].last||null;ro[id]={last:last[id]}}});
   var me=weekCopy();me.last=cl;me.full=1;var full=o.full,dd={example:false};
   UW.forEach(function(k){if(UM[k])return;dd[k]=o[k]===undefined?null:o[k]});
@@ -1124,7 +1124,9 @@ function weekBack(){if(needNet())return;var o=weekOf(S.plan.undo),c=S.plan||{};i
     if(full)Object.keys(b).forEach(function(i){if(!(i in a))x[i]=UM[k]()});dd[k]=x});
   dd.undo=(me.picks||[]).length||(me.lk||[]).length?JSON.stringify(me):'';plan(dd);if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});S.confirmGen=S.confirmNew=false;o.undo=dd.undo;
   toast('Przywrócono poprzedni tydzień.',o.undo?weekBack:null)}
-function weekBackBtn(){var o=weekOf(S.plan.undo);if(!o)return '';var n=(o.picks||[]).length,d=o.start?o.start.split('-'):null;return '<button type="button" class="btn sm ghost" style="margin:-2px 0 10px" data-act="weekback">\u21A9 Przywróć poprzedni tydzień'+(d?' (od '+(+d[2])+'.'+d[1]+(n?', '+n+(n===1?' danie':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' dania':' dań'):'')+')':'')+'</button>'}
+/* ikonka cofania: 20 sekund po zmianie tygodnia, tylko na telefonie, na którym ją zrobiono */
+var UB=20000;function weekMark(){S.ubAt=Date.now();clearTimeout(S.ubT);S.ubT=setTimeout(function(){S.ubAt=0;render()},UB+100)}
+function weekBackBtn(){var left=S.ubAt?UB-(Date.now()-S.ubAt):0;if(left<=0||!weekOf(S.plan.undo))return '';return '<button type="button" class="ubk" data-act="weekback" aria-label="Cofnij do poprzedniego tygodnia"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/><circle class="rg" cx="22" cy="22" r="20" pathLength="100" style="animation-delay:-'+((UB-left)/1000).toFixed(2)+'s"/><path d="M18 15l-5 5 5 5M13 20h11a6 6 0 0 1 0 12h-3"/></svg></button>'}
 function propose(){
   var rs=Object.keys(S.recipes).map(function(id){return Object.assign({id:id},S.recipes[id])});
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -1139,11 +1141,11 @@ function propose(){
   }
   run('obiad',Infinity);run('kolacja',Infinity);run('sniadanie',Infinity);run('przekaska',Infinity);
   var td=today();
-  var ud=weekKeep();plan(Object.assign({slots:JSON.stringify(sl),picks:derive(sl,[]),example:false,start:startStr(),undo:ud},xFields(X),bFields(B0)));if(weekOf(ud))toast('Nowy tydzień ułożony.',weekBack);
+  var ud=weekKeep();plan(Object.assign({slots:JSON.stringify(sl),picks:derive(sl,[]),example:false,start:startStr(),undo:ud},xFields(X),bFields(B0)));if(weekOf(ud))weekMark();
 }
 function newWeek(){
   var ud=weekKeep();setDoc('plan/current',{undo:ud,start:today(),picks:[],slots:'{}',cs:bd('sniadanie'),co:bd('obiad'),ck:bd('kolacja'),cx:[],bs:bd('sniadanie'),bo:bd('obiad'),bk:bd('kolacja'),bx:[],lk:[],lat:'',state:{},extras:{},example:false});
-  S.confirmNew=false;if(weekOf(ud))toast('Zaczęto nowy tydzień.',weekBack);
+  S.confirmNew=false;if(weekOf(ud))weekMark();
 }
 
 document.addEventListener('click',function(e){
@@ -1534,7 +1536,7 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
 .rvp{aspect-ratio:16/10;border-radius:20px;margin:0 0 14px}
 .rvh{display:flex;align-items:flex-start;gap:10px}.rvh h3{flex:1;font-size:23px;line-height:1.2;letter-spacing:-.02em;margin:0}
 .hrt2{flex:none;width:44px;height:44px;margin:-8px -6px 0 0;border:0;background:none;font-size:25px;line-height:1;color:var(--muted)}.hrt2.on{color:#e5484d}
-.auo,.auq{width:100%;min-height:48px;margin:0 0 10px}.autg{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15.5px}.autg span{flex:1}.autg input{width:24px;height:24px;accent-color:var(--accent)}.aus{display:block;margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--muted)}.auh{margin:18px 0 8px;font-size:17px}.aud{margin:12px 0 0}.aud summary{min-height:44px;display:flex;align-items:center;color:var(--accent);cursor:pointer}.aud p{margin:0 0 10px}#sr-txt{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.45;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);resize:vertical}.rvm{margin:6px 0 0}.mealr{margin:8px 0 0}.mealr .chip{min-height:44px}.mealr .chips2{margin:8px 0 0}.rvi{display:flex;align-items:center;justify-content:space-between;margin:18px 0 4px}
+.wka:has(.ubk){flex-wrap:nowrap;gap:6px}.wka:has(.ubk) .btn{white-space:nowrap;min-width:0;padding-left:12px;padding-right:12px;font-size:clamp(12.5px,3.9vw,16px)}@media(max-width:345px){.wka:has(.ubk) .btn{padding-left:8px;padding-right:8px}}.ubk{flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:var(--accent)}.ubk svg{display:block;width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ubk circle{stroke:var(--border)}.ubk .rg{stroke:var(--accent);stroke-dasharray:100;transform:rotate(-90deg);transform-origin:center;animation:ubr 20s linear forwards}@keyframes ubr{to{stroke-dashoffset:100}}.auo,.auq{width:100%;min-height:48px;margin:0 0 10px}.autg{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15.5px}.autg span{flex:1}.autg input{width:24px;height:24px;accent-color:var(--accent)}.aus{display:block;margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--muted)}.auh{margin:18px 0 8px;font-size:17px}.aud{margin:12px 0 0}.aud summary{min-height:44px;display:flex;align-items:center;color:var(--accent);cursor:pointer}.aud p{margin:0 0 10px}#sr-txt{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.45;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);resize:vertical}.rvm{margin:6px 0 0}.mealr{margin:8px 0 0}.mealr .chip{min-height:44px}.mealr .chips2{margin:8px 0 0}.rvi{display:flex;align-items:center;justify-content:space-between;margin:18px 0 4px}
 .rvi .step{border:0;background:rgba(127,135,150,.16);border-radius:999px}.rvi .step button{width:44px;height:40px}
 .rvl{list-style:none;margin:0;padding:0}.rvl li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--border);font-size:16px}.rvl li:first-child{border-top:0}.rvl b{font-weight:600;white-space:nowrap}.rvl small{color:var(--muted)}
 .rvs{list-style:none;counter-reset:s;margin:0;padding:0}.rvs li{counter-increment:s;display:flex;gap:12px;padding:8px 0;font-size:16px;line-height:1.5}.rvs li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent-tint);color:var(--accent);font:700 13px var(--f-b)}
