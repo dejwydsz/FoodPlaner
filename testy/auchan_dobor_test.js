@@ -35,4 +35,14 @@ for(const [n,x] of [['Marchew','Marchewka Warzywa Auchan 1 kg'],['Rzodkiew','Rzo
 T('siatka bez wagi: jedna, do zerknięcia',{k:'p_cebula',n:'Cebula',need:6,u:'szt.',p:6,l:'6 szt.',pk:1,c:'warz'},[['1','Cebula żółta Warzywa Auchan 1 siatka','4,00','4,00 zł/szt.',0,'',0]],['1'],1,1);
 T('bez laktozy nie wygrywa ceną',{k:'p_mleko',n:'Mleko',need:1000,u:'ml',p:1,l:'',pk:1000,c:'nab'},[['1','Mleko UHT 3,2% Auchan 1 l','3,00','',0,'',0],['2','Mleko UHT 1,5% bez laktozy Auchan 1 l','2,00','',0,'',0]],['1'],1,2);
 T('śmietanka to nie śmietana',{k:'p_smietana18',n:'Śmietana 18%',need:200,u:'g',p:1,l:'',pk:200,c:'nab'},[['1','Śmietana 18% Auchan 200 g','3,00','',0,'',0],['2','Śmietanka UHT 18% Auchan 200 ml','2,00','',0,'',0]],['1'],1,2);
+// wybory z 30 losowych tygodni (24.12), przejrzane ręcznie: zmiana reguł nie może ich zepsuć po cichu
+{const Rl=Object.fromEntries(Object.entries(R).map(([k,v])=>[k.toLowerCase(),v])),Z=JSON.parse(require('fs').readFileSync(__dirname+'/auchan_zatwierdzone.json'));let zl=0;for(const [x,id,g,lv] of Z){const r=D.wybierz(x,Rl),k=r&&r.lv===lv&&(!lv||r.c.id===id&&r.g===g);if(!k){zl++;console.log('FAIL zatwierdzone:',x[1],x[2]+x[3],'=>',r&&r.lv?r.g+' × '+r.c.n:'do wybrania')}}bad+=zl;console.log(zl?'FAIL':'OK ','zatwierdzone wybory:',Z.length)}
+// propozycje oszczędności
+{const pr=(it,rows)=>D.pick(it,rows).tn,ok2=(n,c,x)=>{bad+=!c;console.log(c?'OK ':'FAIL',n,c?'':JSON.stringify(x))};
+let x=pr({k:'p_filet',n:'Filet z kurczaka',need:1100,u:'g',p:3,l:'',pk:500,c:'mieso'},R['filet z piersi kurczaka']);ok2('taniej: 2 tacki zamiast 3, brak ok. 100 g',x.length===1&&x[0].g===2&&x[0].sv===18.49&&/100 g/.test(x[0].w),x);
+x=pr({k:'p_filet',n:'Filet z kurczaka',need:1300,u:'g',p:3,l:'',pk:500,c:'mieso'},R['filet z piersi kurczaka']);ok2('  brakowałoby za dużo: bez propozycji',!x.length,x);
+x=pr({k:'p_feta',n:'Feta',need:30,u:'g',p:1,l:'',pk:200,c:'nab'},R['feta']);ok2('taniej: Favita jako propozycja, nie automatem',x.length===1&&/Favita/.test(x[0].n)&&x[0].sv===12.11,x);
+x=pr({k:'p_maslo',n:'Masło',need:200,u:'g',p:1,l:'',pk:200,c:'nab'},R['masło']);ok2('na zapas: masło 2+1',x.length===1&&x[0].y==='z'&&x[0].g===3&&Math.abs(x[0].t-11.77)<.01,x);
+x=pr({k:'p_jogurt',n:'Jogurt naturalny',need:180,u:'g',p:1,l:'',pk:180,c:'nab'},R['jogurt naturalny']);ok2('  jogurtu na zapas nie proponuje',!x.some(y=>y.y==='z'),x);
+const m=D.multi;ok2('promocje: przeliczanie',Math.abs(m('2+1 za grosz',5).t-10.01)<.001&&m('Drugi 50% taniej',8).t===12&&m('2 za 11,30 zł',7).t===11.3&&Math.abs(m('Trzeci za 1 gr',2).t-4.01)<.001&&m('22% taniej',5)===null,m('2+1 za grosz',5))}
 console.log('BAD',bad);
