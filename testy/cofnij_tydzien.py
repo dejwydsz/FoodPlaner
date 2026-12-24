@@ -30,6 +30,7 @@ try:
     g=start();g.click('[data-act=propose]');W(g);gen(g);pk=srvp(g)['picks'];pk[0]['m']=3;g.evaluate("p=>__inny('plan/current',{picks:p})",pk);W(g);tB=tyg(srvp(g));g.click('.acts [data-act='+jak+']');W(g,250)
     if jak=='newweek':g.click('.acts [data-act=newweek]');W(g)
     W(g);g.click('[data-act=weekback]');W(g);ok('po poprawce porcji i „'+jak+'” wraca ostatni tydzień',tyg(srvp(g))==tB,(tyg(srvp(g)),tB))
+  g=start();g.click('[data-act=propose]');W(g);g.click('[data-act=weekback]');W(g);pk=srvp(g)['picks'];pk[0]['m']=3;g.evaluate("p=>__inny('plan/current',{picks:p})",pk);W(g);tA=tyg(srvp(g));g.click('[data-act=propose]');W(g);g.click('[data-act=weekback]');W(g);ok('cofnięty i poprawiony tydzień nie ginie przy kolejnym losowaniu',tyg(srvp(g))==tA,(tyg(srvp(g)),tA))
   # powrót do nowego tygodnia nie przenosi starych odhaczeń ani dopisków
   g=start();g.evaluate("__inny('plan/current',{extras:{stara:{n:'Stara rzecz'}},state:{p_czosnek:'got',p_cebula:'got'}})");W(g);g.click('.acts [data-act=newweek]');W(g,250);g.click('.acts [data-act=newweek]');W(g);g.click('[data-act=propose]');W(g);gen(g);g.evaluate("__inny('plan/current',{extras:{nowa:{n:'Nowa rzecz'}},state:{p_jajka:'got'}})");W(g)
   g.click('[data-act=weekback]');W(g);x=srvp(g);ok('cofnięcie po „Nowy tydzień”: stare odhaczenia wracają, nowe zostają',x['state'].get('p_czosnek')=='got' and x['state'].get('p_jajka')=='got' and not x['extras']['stara'].get('del'),x['state'])

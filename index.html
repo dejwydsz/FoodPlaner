@@ -1113,7 +1113,7 @@ function setStatus(key,val,extra){
 var UW=['start','slots','picks','cs','co','ck','cx','bs','bo','bk','bx','lk','lat','state','extras','ovr','gat'],UM={state:function(){return null},extras:function(){return {del:true}},ovr:function(){return {q:0,at:'',wk:''}},gat:function(){return null}};
 function weekCopy(){var pl=S.plan||{},o={};UW.forEach(function(k){if(pl[k]!==undefined)o[k]=pl[k]});return o}
 function weekOf(j){try{var o=JSON.parse(j||'');return o&&Array.isArray(o.picks)&&(o.picks.length||(o.lk||[]).length)?o:null}catch(e){return null}}
-function weekKeep(){var pl=S.plan||{},has=!pl.example&&((pl.picks||[]).length||(pl.lk||[]).length);var u=weekOf(pl.undo);/* nowa lista od czasu kopii = to już inny tydzień, nawet gdy plan potem poprawiono */return has&&(listSync()==='ok'||!u||(pl.lat&&pl.lat!==u.lat))?JSON.stringify(weekCopy()):pl.undo||''}
+function weekKeep(){var pl=S.plan||{},has=!pl.example&&((pl.picks||[]).length||(pl.lk||[]).length);var u=weekOf(pl.undo);/* nowa lista od czasu kopii = to już inny tydzień, nawet gdy plan potem poprawiono */return has&&(listSync()==='ok'||!u||(pl.lat&&pl.lat!==u.lat)||(u.full&&JSON.stringify(normPk(u.picks))!==JSON.stringify(normPk(u.lk))))?JSON.stringify(weekCopy()):pl.undo||''}
 function weekBack(){if(needNet())return;var o=weekOf(S.plan.undo),c=S.plan||{};if(!o)return;var last=o.last||{},cl={},ro={};delete o.last;
   Object.keys(last).forEach(function(id){if(S.recipes[id]){cl[id]=S.recipes[id].last||null;ro[id]={last:last[id]}}});
   var me=weekCopy();me.last=cl;me.full=1;var full=o.full,dd={example:false};
