@@ -45,7 +45,7 @@ try:
   # wyszukiwarka bez przejścia: awaryjne wczytanie strony i automat jedzie dalej sam
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT[:2]));g.wait_for_timeout(300);g.evaluate("()=>{document.querySelector('form').onsubmit=e=>e.preventDefault()}");Q(g,'[data-a=auto]').click();got(g);ok('awaryjne wczytanie strony: automat wznawia',kos(g)=={'00399564':1,'00706845':2},kos(g))
   # bezpiecznik: gdy sklep stoi, zasłona nie zostaje
-  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT[:3]));g.wait_for_timeout(300);g.evaluate("()=>{const o=Date.now;let s=0;window.__skok=()=>{s=40000};Date.now=()=>o()+s}");Q(g,'[data-a=auto]').click();g.wait_for_timeout(700);g.evaluate("()=>{window.setTimeout=()=>0}");g.wait_for_timeout(700);g.evaluate("()=>window.__skok()");g.wait_for_selector('#planer-auchan .e',timeout=8000);ok('zacięcie: zasłona znika z wyjaśnieniem',Q(g,'.z').count()==0 and 'Automat stanął' in tx(g),tx(g)[:200])
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT[:3]));g.wait_for_timeout(300);g.evaluate("()=>{const o=Date.now;let s=0;window.__skok=()=>{setInterval(()=>{s+=1500},200)};Date.now=()=>o()+s}");Q(g,'[data-a=auto]').click();g.wait_for_timeout(700);g.evaluate("()=>{window.setTimeout=()=>0}");g.wait_for_timeout(700);g.evaluate("()=>window.__skok()");g.wait_for_selector('#planer-auchan .e',timeout=15000);ok('zacięcie: zasłona znika z wyjaśnieniem',Q(g,'.z').count()==0 and 'Automat stanął' in tx(g),tx(g)[:200])
   # sklep nie pozwala na więcej sztuk
   g=sklep({'max':1});g.goto('https://zakupy.auchan.pl/#'+kod([IT[2]]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);ok('mniej niż na liście jest zaznaczone','mniej niż na liście' in tx(g))
   # zatrzymanie i jasny motyw
