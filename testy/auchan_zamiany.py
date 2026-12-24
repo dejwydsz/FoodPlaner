@@ -3,7 +3,7 @@ import os,json,base64,subprocess,time
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=os.environ.get('WYNIKI','/tmp')
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-I','-m','http.server','8143','--bind','127.0.0.1','-d',R],stderr=subprocess.DEVNULL);time.sleep(1)
-bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000;','var GAP=0;');assert JS!=J0;SK=open(T+'/sklep.html').read()
+bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read()
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,x)
 def kod(it,t='1'):return 'planer='+base64.urlsafe_b64encode(json.dumps({'v':1,'t':t,'i':it}).encode()).decode().rstrip('=')
@@ -81,14 +81,22 @@ try:
   # trzy fety wybrane ręcznie: zamiennik też w trzech sztukach
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_feta','Feta',30,'g',1,'1 × kostka 200 g',200,'nab']]));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00088692"]').wait_for(timeout=20000)
   for _ in range(2):Q(g,'[data-a=more][data-i="00088692"]').click()
-  Q(g,'[data-a=pick][data-i="00088692"]').click();g.wait_for_timeout(2500);got(g);Q(g,'[data-a=scan]').click();got(g);x=tx(g);ok('trzy fety: zamiennik nie w jednej sztuce','1 × Ser Favita' not in x and '× Ser Favita' in x,x[:400])
+  Q(g,'[data-a=pick][data-i="00088692"]').click();g.wait_for_timeout(2500);got(g);Q(g,'[data-a=scan]').click();got(g);x=tx(g);ok('trzy fety: zamiennik nie w jednej sztuce','3 × Ser Favita' in x and 'taniej o 36,33 zł' in x,x[:400])
   # Auchan blokuje (24.12, 403): koniec od razu, zero ponowień, postęp zostaje, po przeładowaniu nic samo nie rusza
   g=sklep({'blok403':2});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .e',timeout=20000);n=g.evaluate('szukano');x=tx(g);g.wait_for_timeout(6000);ok('blokada 403: komunikat i cisza','wstrzymał na jakiś czas' in x and g.evaluate('szukano')==n and Q(g,'.z').count()==0 and Q(g,'[data-a=auto]').count()==0 and kos(g)=={'00670209':2},(x,n,kos(g)));g.screenshot(path=O+'/za5.png')
   g.evaluate("sessionStorage.removeItem('blok403')");g.reload();g.wait_for_timeout(4000);ok('  po przeładowaniu nie rusza sam',kos(g)=={'00670209':2} and Q(g,'.z').count()==0,kos(g));Q(g,'[data-a=open]').click();ok('  i radzi poczekać','poczekaj' in tx(g),tx(g)[:200]);Q(g,'[data-a=auto]').first.click();got(g);ok('  a na życzenie kończy resztę',kos(g)=={'00670209':2,'00606871':1,'00297778':1},kos(g))
   # trzy puste wyniki z rzędu: przerywa zamiast szukać dalej
-  g=sklep({'pusto':'','pustych':99});g.evaluate("0");g.goto('https://zakupy.auchan.pl/#'+kod(IT[:6]));g.wait_for_timeout(300);g.evaluate("sessionStorage.pusto=' ';sessionStorage.wsz=1");Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .e',timeout=90000);ok('trzy puste z rzędu: przerywa','trzy razy z rzędu' in tx(g) and '2 z 6' in tx(g),tx(g)[:200])
+  g=sklep({'pusto':'','pustych':99});g.evaluate("0");g.goto('https://zakupy.auchan.pl/#'+kod(IT[:6]));g.wait_for_timeout(300);g.evaluate("sessionStorage.pusto=' ';sessionStorage.wsz=1");Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .e',timeout=90000);ok('trzy puste z rzędu: przerywa','kilka razy z rzędu' in tx(g) and '2 z 6' in tx(g),tx(g)[:200])
   # odstęp między wyszukiwaniami na prawdziwym ustawieniu
   g=b.new_context(viewport={'width':393,'height':852},service_workers='block').new_page();g.route('https://zakupy.auchan.pl/**',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=SK));g.add_init_script('document.addEventListener("DOMContentLoaded",()=>{window.__t=[];document.querySelector("form").addEventListener("submit",()=>__t.push(Date.now()));'+J0+'\n})');g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);tt=g.evaluate('__t');rz=[y-x for x,y in zip(tt,tt[1:])];ok('co najmniej 4 s między wyszukiwaniami',len(tt)>=3 and min(rz)>=3900,rz)
+  # blokada 403 w trybie ręcznym też kończy się jasnym komunikatem
+  g=sklep({'blok403':2});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick]').first.wait_for(timeout=20000);Q(g,'form input').fill('jogurt');Q(g,'form button').click();g.wait_for_selector('#planer-auchan .e',timeout=30000);ok('blokada 403 w trybie ręcznym','wstrzymał na jakiś czas' in tx(g),tx(g)[:200])
+  # nowa lista po blokadzie: ostrzeżenie zostaje
+  g.evaluate("sessionStorage.removeItem('blok403')");g.goto('https://zakupy.auchan.pl/?x=1#'+kod(TRZ,'2'));g.wait_for_timeout(500);ok('  nowa lista nie kasuje ostrzeżenia','poczekaj' in tx(g),tx(g)[:200])
+  # druga captcha: po potwierdzeniu nie rusza sam
+  g=sklep({'captcha':2,'nakl':1});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.evaluate("localStorage['planer.tempo']=JSON.stringify({cap:1,ca:Date.now()})");g.reload();g.wait_for_timeout(300);Q(g,'[data-a=open]').click() if Q(g,'[data-a=open]').count() else 0;Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .tp',timeout=30000);k=kos(g);g.click('button:has-text("Człowiek")');g.wait_for_selector('#planer-auchan .e',timeout=20000);g.wait_for_timeout(2500);ok('druga captcha: przerwa zamiast dalszego szukania','drugi raz' in tx(g) and kos(g)==k,(tx(g)[:200],kos(g)))
+  # po 30 wyszukiwaniach minuta przerwy, potem dalej sam
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.evaluate("localStorage['planer.tempo']=JSON.stringify({n:29,ls:Date.now()})");g.reload();g.wait_for_timeout(300);Q(g,'[data-a=open]').click() if Q(g,'[data-a=open]').count() else 0;Q(g,'[data-a=auto]').click();Q(g,'.z .m:has-text("Minuta przerwy")').wait_for(timeout=20000);got(g);ok('przerwa po 30 wyszukiwaniach i dalej sam',kos(g)=={'00670209':2,'00606871':1,'00297778':1},kos(g))
   b.close()
 finally:srv.terminate()
 print('BAD',bad)
