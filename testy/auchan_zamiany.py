@@ -3,7 +3,7 @@ import os,json,base64,subprocess,time
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=os.environ.get('WYNIKI','/tmp')
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-I','-m','http.server','8143','--bind','127.0.0.1','-d',R],stderr=subprocess.DEVNULL);time.sleep(1)
-bad=0;JS=open(R+'/auchan/planer-auchan.user.js').read();SK=open(T+'/sklep.html').read()
+bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read()
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,x)
 def kod(it,t='1'):return 'planer='+base64.urlsafe_b64encode(json.dumps({'v':1,'t':t,'i':it}).encode()).decode().rstrip('=')
@@ -52,6 +52,55 @@ try:
   # ręczny wybór drogiego: nie twierdzi, że taniej się nie da
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_krem_pist','Krem pistacjowy',0,'szt.',1,'1 × słoik',1,'sniad']]));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();got(g);ok('ręczny drogi wybór: bez „nie widzę tańszej”','Nie widzę już' not in tx(g),tx(g)[:200])
 
+  # „Poszukaj tańszych”: gotowy koszyk, droga pozycja wybrana ręcznie; samo sprawdzenie nic nie zmienia
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_krem_pist','Krem pistacjowy',0,'szt.',1,'1 × słoik',1,'sniad'],['p_feta','Feta',30,'g',1,'1 × kostka 200 g',200,'nab'],IT[2]]));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();Q(g,'[data-a=pick][data-i="00088692"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00088692"]').click();g.wait_for_timeout(3500);Q(g,'[data-a=auto]').click();got(g);k0=kos(g);ok('przycisk „Poszukaj tańszych”',Q(g,'[data-a=scan]').count()==1,tx(g)[:300])
+  Q(g,'[data-a=scan]').click();g.wait_for_timeout(1200);ok('  zasłona mówi, że szuka tańszych','tańszych zamian' in Q(g,'.z').inner_text() or 'Do zyskania' in Q(g,'.z').inner_text(),Q(g,'.w').inner_text()[:200]);g.screenshot(path=O+'/au_szuka.png');got(g);x=tx(g);ok('  koszyk bez zmian, dwie propozycje',kos(g)==k0 and 'Możesz taniej (2)' in x and '13,10 zł' in x and '12,11 zł' in x,(kos(g),k0,x[:700]));g.screenshot(path=O+'/au_szuka2.png')
+  Q(g,'li:has-text("13,10") [data-a=tan]').click();got(g);ok('  zamiana jednym dotknięciem',kos(g).get('00950009')==1 and '00950003' not in kos(g),kos(g))
+  ok('  wszystko porównane: bez przycisku, żeby nie męczyć sklepu',Q(g,'[data-a=scan]').count()==0,tx(g)[:300])
+  # trzy sztuki wybrane ręcznie: porównuję trzy z trzema, nie z jedną
+  KR=['p_krem_pist','Krem pistacjowy',0,'szt.',1,'1 × słoik',1,'sniad']
+  def reczny(ss,n=1,wiecej=[]):
+    g=sklep(ss);g.goto('https://zakupy.auchan.pl/#'+kod([KR]+wiecej));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000)
+    for _ in range(n-1):Q(g,'[data-a=more][data-i="00950003"]').click()
+    Q(g,'[data-a=pick][data-i="00950003"]').click();g.wait_for_timeout(2500)
+    if wiecej:Q(g,'[data-a=auto]').click()
+    got(g);return g
+  g=reczny({},3);k=kos(g);Q(g,'[data-a=scan]').click();got(g);x=tx(g);ok('trzy sztuki: trzy za trzy, uczciwa kwota',k=={'00950003':3} and '3 × Krem pistacjowy Emporio' in x and 'taniej o 39,30 zł' in x,(k,x[:500]));W0=g.evaluate("localStorage['planer.wybory']")
+  ok('  zapamiętany wybór nietknięty','00950003' in W0,W0);Q(g,'[data-a=tan]').first.click();got(g);ok('  po zamianie nadal trzy',kos(g)=={'00950009':3},kos(g))
+  # przeładowanie w połowie sprawdzania: rusza dalej samo, koszyk i wybory bez zmian
+  g=reczny({},1,[IT[2],IT[6]]);k=kos(g);W0=g.evaluate("localStorage['planer.wybory']");Q(g,'[data-a=scan]').click();g.wait_for_function("!!JSON.parse(localStorage['planer.lista']).sn",timeout=30000);g.reload();got(g);x=tx(g);ok('przeładowanie w trakcie sprawdzania: kończy samo',kos(g)==k and 'taniej o 13,10' in x and Q(g,'[data-a=scan]').count()==0 and g.evaluate("localStorage['planer.wybory']")==W0,(kos(g),x[:400]))
+  # po sprawdzeniu bez wyników ręczna zamiana na droższy: komunikat znika, przycisk jest
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([KR]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);a='Nie widzę tańszej' in tx(g) and Q(g,'[data-a=scan]').count()==0;Q(g,'summary').click();Q(g,'[data-a=swap]').first.click();Q(g,'[data-a=pick][data-i="00950003"]').wait_for(timeout=20000);Q(g,'[data-a=pick][data-i="00950003"]').click();got(g);x=tx(g);ok('ręczna zamiana po sprawdzeniu: bez fałszywego komunikatu',a and 'Nie widzę tańszej' not in x and 'Poszukaj tańszych' in x,(a,x[:300]))
+  # ekran nie gaśnie w trakcie pracy, a potem blokada znika
+  g=sklep();g.add_init_script("window.__on=0;window.__ile=0;Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{__on++;__ile++;return {released:false,release:async function(){this.released=true;__on--}}}}})");g.goto('https://zakupy.auchan.pl/#'+kod([KR,IT[2]]));g.wait_for_timeout(300);a=g.evaluate('__on');Q(g,'[data-a=auto]').click();g.wait_for_timeout(1500);w=g.evaluate('__on');got(g);g.wait_for_timeout(200);z=g.evaluate('[__on,__ile]');ok('ekran świeci tylko podczas pracy',a==0 and w==1 and z==[0,1],(a,w,z))
+  # słaby zasięg: przy pierwszym szukaniu sklep nic nie pokazał (obie frazy), na końcu druga próba
+  g=sklep({'pusto':'mlecz','pustych':2});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);ok('puste wyniki: druga próba na końcu',kos(g)=={'00670209':2,'00606871':1,'00297778':1},(kos(g),tx(g)[:200]))
+  # wartość tego, co dodane: suma z promocją na kilka sztuk, w trakcie i na końcu
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_feta','Feta',30,'g',1,'1 × kostka 200 g',200,'nab'],['p_filet','Filet z kurczaka',1100,'g',3,'3 × tacka ok. 500 g',500,'mieso']]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();Q(g,'.z .m:has-text("Dodane za ok. 17,39 zł")').wait_for(timeout=30000);got(g);ok('wartość koszyka',kos(g)=={'00088692':1,'00371015':3} and 'ok. 72,86 zł' in tx(g),tx(g)[:120])
+  g=reczny({});k0=kos(g);Q(g,'[data-a=scan]').click();g.wait_for_timeout(500);Q(g,'[data-a=stop]').click();g.wait_for_timeout(600);ok('„Zatrzymaj” w trakcie sprawdzania wraca do podsumowania','Dodane: 1 z 1' in tx(g) and Q(g,'[data-a=scan]').count()==1,tx(g)[:200]);g.wait_for_timeout(3000);ok('  i nic nie rusza',kos(g)==k0)
+  # trzy fety wybrane ręcznie: zamiennik też w trzech sztukach
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod([['p_feta','Feta',30,'g',1,'1 × kostka 200 g',200,'nab']]));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00088692"]').wait_for(timeout=20000)
+  for _ in range(2):Q(g,'[data-a=more][data-i="00088692"]').click()
+  Q(g,'[data-a=pick][data-i="00088692"]').click();g.wait_for_timeout(2500);got(g);Q(g,'[data-a=scan]').click();got(g);x=tx(g);ok('trzy fety po 150 g: zamiennik 2 × 270 g, nie jedna sztuka','2 × Ser Favita' in x and 'taniej o 41,61 zł' in x,x[:400])
+  # Auchan blokuje (24.12, 403): koniec od razu, zero ponowień, postęp zostaje, po przeładowaniu nic samo nie rusza
+  g=sklep({'blok403':2});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .e',timeout=20000);n=g.evaluate('szukano');x=tx(g);g.wait_for_timeout(6000);ok('blokada 403: komunikat i cisza','wstrzymał na jakiś czas' in x and g.evaluate('szukano')==n and Q(g,'.z').count()==0 and Q(g,'[data-a=auto]').count()==0 and kos(g)=={'00670209':2},(x,n,kos(g)));g.screenshot(path=O+'/za5.png')
+  g.evaluate("sessionStorage.removeItem('blok403')");g.reload();g.wait_for_timeout(4000);ok('  po przeładowaniu nie rusza sam',kos(g)=={'00670209':2} and Q(g,'.z').count()==0,kos(g));Q(g,'[data-a=open]').click();ok('  i radzi poczekać','poczekaj' in tx(g),tx(g)[:200]);Q(g,'[data-a=auto]').first.click();got(g);ok('  a na życzenie kończy resztę',kos(g)=={'00670209':2,'00606871':1,'00297778':1},kos(g))
+  # trzy puste wyniki z rzędu: przerywa zamiast szukać dalej
+  g=sklep({'pusto':'','pustych':99});g.evaluate("0");g.goto('https://zakupy.auchan.pl/#'+kod(IT[:6]));g.wait_for_timeout(300);g.evaluate("sessionStorage.pusto=' ';sessionStorage.wsz=1");Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .e',timeout=90000);ok('puste wyniki raz za razem: przerywa','kilka razy z rzędu' in tx(g) and '2 z 6' in tx(g),tx(g)[:200])
+  # odstęp między wyszukiwaniami na prawdziwym ustawieniu
+  g=b.new_context(viewport={'width':393,'height':852},service_workers='block').new_page();g.route('https://zakupy.auchan.pl/**',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=SK));g.add_init_script('document.addEventListener("DOMContentLoaded",()=>{window.__t=[];document.querySelector("form").addEventListener("submit",()=>__t.push(Date.now()));'+J0+'\n})');g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);tt=g.evaluate('__t');rz=[y-x for x,y in zip(tt,tt[1:])];ok('co najmniej 4 s między wyszukiwaniami',len(tt)>=3 and min(rz)>=3900,rz)
+  # blokada 403 w trybie ręcznym też kończy się jasnym komunikatem
+  g=sklep({'blok403':2});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick]').first.wait_for(timeout=20000);Q(g,'form input').fill('jogurt');Q(g,'form button').click();g.wait_for_selector('#planer-auchan .e',timeout=30000);ok('blokada 403 w trybie ręcznym','wstrzymał na jakiś czas' in tx(g),tx(g)[:200])
+  # nowa lista po blokadzie: ostrzeżenie zostaje
+  g.evaluate("sessionStorage.removeItem('blok403')");g.goto('https://zakupy.auchan.pl/?x=1#'+kod(TRZ,'2'));g.wait_for_timeout(500);ok('  nowa lista nie kasuje ostrzeżenia','poczekaj' in tx(g),tx(g)[:200])
+  # druga captcha: po potwierdzeniu nie rusza sam
+  g=sklep({'captcha':2,'nakl':1});g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.evaluate("localStorage['planer.tempo']=JSON.stringify({cap:1,ca:Date.now()})");g.reload();g.wait_for_timeout(300);Q(g,'[data-a=open]').click() if Q(g,'[data-a=open]').count() else 0;Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .tp',timeout=30000);k=kos(g);g.click('button:has-text("Człowiek")');g.wait_for_selector('#planer-auchan .e',timeout=20000);g.wait_for_timeout(2500);ok('druga captcha: przerwa zamiast dalszego szukania','drugi raz' in tx(g) and kos(g)==k,(tx(g)[:200],kos(g)))
+  # po 30 wyszukiwaniach minuta przerwy, potem dalej sam
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.evaluate("localStorage['planer.tempo']=JSON.stringify({n:29,ls:Date.now()})");g.reload();g.wait_for_timeout(300);Q(g,'[data-a=open]').click() if Q(g,'[data-a=open]').count() else 0;Q(g,'[data-a=auto]').click();Q(g,'.z .m:has-text("Minuta przerwy")').wait_for(timeout=20000);got(g);ok('przerwa po 30 wyszukiwaniach i dalej sam',kos(g)=={'00670209':2,'00606871':1,'00297778':1},kos(g))
+  # podgląd w trakcie i raport: co weszło, czego brak i dlaczego, bez żadnego wyszukiwania
+  g=sklep();g.context.grant_permissions(['clipboard-read','clipboard-write'],origin='https://zakupy.auchan.pl');g.goto('https://zakupy.auchan.pl/#'+kod(TRZ+[IT[8]]));g.evaluate("()=>{const l=JSON.parse(localStorage['planer.lista']);l.res={p_mleczko_kok:{g:2,q:2,s:'ok',id:'00670209',n:'Mleczko',pr:'5,00',tn:[]},p_ramb:{s:'brak',al:[]}};localStorage['planer.lista']=JSON.stringify(l)}");g.reload();g.wait_for_timeout(400);Q(g,'[data-a=open]').click();n=g.evaluate('window.szukano||0');Q(g,'[data-a=sum]').click();x=tx(g);Q(g,'[data-a=rep]').click();g.wait_for_timeout(400);y=g.evaluate('navigator.clipboard.readText()')
+  ok('raport w połowie listy','Dodane: 1 z 4' in x and 'Mleczko ×2 (5,00 zł)' in y and 'Rambutan' in y and 'BRAK' in y and y.count('jeszcze nie szukane')==2 and 'Raport skopiowany' in tx(g) and g.evaluate('window.szukano||0')==n,(x[:300],y));g.screenshot(path=O+'/au_rap.png')
+  ok('  koszyk ze starszej wersji: bez zbędnego sprawdzania wszystkiego',Q(g,'[data-a=scan]').count()==0);Q(g,'[data-a=unsum]').click();ok('  powrót do listy',Q(g,'form').count()==1 and 'Śmietanka' in tx(g) and g.evaluate('window.szukano||0')==n,tx(g)[:200])
   b.close()
 finally:srv.terminate()
 print('BAD',bad)

@@ -3,7 +3,7 @@ import os,json,base64,subprocess,time
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=os.environ.get('WYNIKI','/tmp')
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-I','-m','http.server','8141','--bind','127.0.0.1','-d',R],stderr=subprocess.DEVNULL);time.sleep(1)
-bad=0;JS=open(R+'/auchan/planer-auchan.user.js').read();SK=open(T+'/sklep.html').read()
+bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read()
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,x)
 def kod(it,t='1'):return 'planer='+base64.urlsafe_b64encode(json.dumps({'v':1,'t':t,'i':it}).encode()).decode().rstrip('=')
@@ -22,7 +22,7 @@ try:
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT));g.wait_for_timeout(300);ok('lista odebrana, adres czysty','0 z 12' in tx(g) and '#' not in g.url,g.url);g.screenshot(path=O+'/au1.png')
   got=lambda g,t=120000:g.wait_for_selector('#planer-auchan >> text=Zobacz koszyk',timeout=t)
   t0=time.time();Q(g,'[data-a=auto]').click();got(g);k=kos(g);print('   czas',round(time.time()-t0,1),'s na',len(IT));ok('automat: dobry produkt i ilość',k==OCZ,{x:(k.get(x),OCZ.get(x)) for x in set(k)|set(OCZ) if k.get(x)!=OCZ.get(x)})
-  TX=tx(g);ok('podsumowanie','Dodane: 10 z 12' in TX and 'Zerknij (2)' in TX and 'Do wybrania (2)' in TX,TX[:400]);ok('  oszczędność podana','zł mniej niż pierwsze trafienia' in TX,TX[:200]);ok('  bez wstrzyknięcia HTML','Świeczki <b>x</b>' in TX);g.screenshot(path=O+'/au2.png')
+  TX=tx(g);ok('podsumowanie','Dodane: 10 z 12' in TX and 'Zerknij (2)' in TX and 'Do wybrania (2)' in TX,TX[:400]);ok('  bez mylącej kwoty oszczędności (prośba z 24.12)','zł mniej' not in TX and 'Równorzędne' not in TX,TX[:200]);ok('  bez wstrzyknięcia HTML','Świeczki <b>x</b>' in TX);g.screenshot(path=O+'/au2.png')
   ok('nie klika niczego poza dodawaniem',all(x.startswith(('Dodaj','Zwiększ')) for x in g.evaluate('klik')))
   # zamiana jednym dotknięciem: nowy wchodzi, stary wychodzi
   Q(g,'summary').click();Q(g,'li:has-text("Śmietanka 30%") [data-a=swap]').click();Q(g,'form').wait_for();g.wait_for_timeout(3500);ok('zamiana: widać obecny','Teraz w koszyku' in tx(g),tx(g)[:300]);g.screenshot(path=O+'/au3.png');Q(g,'[data-a=pick][data-i="00522523"]').click();got(g);k=kos(g);ok('  stary znika, nowy jest','00606871' not in k and k.get('00522523')==1,k)
@@ -38,11 +38,14 @@ try:
   # captcha: odsłania, niczego nie klika, po człowieku rusza sam (strona przeładowana albo okienko nad stroną)
   for wa in({},{'nakl':1}):
     g=sklep({'captcha':2,**wa},'light' if wa else 'dark');g.goto('https://zakupy.auchan.pl/#'+kod(IT[:3]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .tp, #planer-auchan .bt',timeout=30000);n1=len(g.evaluate('klik'));ok('captcha: sklep odsłonięty'+(' (okienko)' if wa else ''),Q(g,'.z').count()==0 and 'potwierdzenie' in tx(g) and '1 z 3' in tx(g),tx(g)[:160]);g.screenshot(path=O+('/za3.png' if wa else '/za2.png'));g.wait_for_timeout(4000);ok('  czeka i niczego nie klika',g.locator('#planer-auchan .tp, #planer-auchan .bt').count()==1 and len(g.evaluate('klik'))==n1 and '1 z 3' in tx(g));g.click('button:has-text("Człowiek")');got(g);ok('  potem kończy sam, bez dublowania',kos(g)=={k:OCZ[k] for k in ('00399564','00706845','00670209')},kos(g))
+  # okno sprawdzenia na prawie cały ekran (24.12: pasek zasłonił przycisk zatwierdzania): żaden punkt okna nie jest zasłonięty
+  g=sklep({'captcha':2,'duza':1});g.set_viewport_size({'width':393,'height':635});g.goto('https://zakupy.auchan.pl/#'+kod(IT[:3]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .tp',timeout=30000);g.wait_for_timeout(700)
+  zs=g.evaluate("()=>{let n=0;for(let x=6;x<388;x+=8)for(let y=21;y<582;y+=6)if(document.elementFromPoint(x,y).id==='planer-auchan')n++;return n}");ok('duża captcha: okno w całości wolne',zs==0,zs);g.screenshot(path=O+'/za4.png');g.click('button:has-text("Człowiek")');got(g);ok('  po zatwierdzeniu kończy sam',kos(g)=={k:OCZ[k] for k in ('00399564','00706845','00670209')},kos(g))
   g=sklep({'captcha':2});g.goto('https://zakupy.auchan.pl/#'+kod(IT[:3]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan .tp, #planer-auchan .bt',timeout=30000);Q(g,'[data-a=stop]').click();g.click('button:has-text("Człowiek")');g.wait_for_timeout(4500);ok('zatrzymany przy captchy nie rusza po niej',len(kos(g))==1 and Q(g,'.z').count()==0,kos(g))
   # wyszukiwarka bez przejścia: awaryjne wczytanie strony i automat jedzie dalej sam
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT[:2]));g.wait_for_timeout(300);g.evaluate("()=>{document.querySelector('form').onsubmit=e=>e.preventDefault()}");Q(g,'[data-a=auto]').click();got(g);ok('awaryjne wczytanie strony: automat wznawia',kos(g)=={'00399564':1,'00706845':2},kos(g))
   # bezpiecznik: gdy sklep stoi, zasłona nie zostaje
-  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT[:3]));g.wait_for_timeout(300);g.evaluate("()=>{const o=Date.now;let s=0;window.__skok=()=>{s=40000};Date.now=()=>o()+s}");Q(g,'[data-a=auto]').click();g.wait_for_timeout(700);g.evaluate("()=>{window.setTimeout=()=>0}");g.wait_for_timeout(700);g.evaluate("()=>window.__skok()");g.wait_for_selector('#planer-auchan .e',timeout=8000);ok('zacięcie: zasłona znika z wyjaśnieniem',Q(g,'.z').count()==0 and 'Automat stanął' in tx(g),tx(g)[:200])
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(IT[:3]));g.wait_for_timeout(300);g.evaluate("()=>{const o=Date.now;let s=0;window.__skok=()=>{setInterval(()=>{s+=1500},200)};Date.now=()=>o()+s}");Q(g,'[data-a=auto]').click();g.wait_for_timeout(700);g.evaluate("()=>{window.setTimeout=()=>0}");g.wait_for_timeout(700);g.evaluate("()=>window.__skok()");g.wait_for_selector('#planer-auchan .e',timeout=15000);ok('zacięcie: zasłona znika z wyjaśnieniem',Q(g,'.z').count()==0 and 'Automat stanął' in tx(g),tx(g)[:200])
   # sklep nie pozwala na więcej sztuk
   g=sklep({'max':1});g.goto('https://zakupy.auchan.pl/#'+kod([IT[2]]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();got(g);ok('mniej niż na liście jest zaznaczone','mniej niż na liście' in tx(g))
   # zatrzymanie i jasny motyw

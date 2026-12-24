@@ -18,6 +18,10 @@ for(const [q,k,n,need,u,p,l,pk,c,ids,g,lv] of E)T(n,{k,n,need,u,p,l,pk,c},R[q],i
 const inne=(n,rows)=>T(n+' to nie to samo',{k:'p_z',n,need:1000,u:'g',p:1,l:'',pk:1000,c:'sucho'},rows.map((x,i)=>[''+i,x,'3,00','',0,'',0]),[],0,0);
 inne('Herbata zielona',['Herbata czarna Lipton 100 g']);inne('Oliwki zielone',['Oliwki czarne Auchan 300 g']);inne('Jogurt naturalny',['Jogurt pitny Auchan 250 g']);inne('Pieprz ziarnisty',['Pieprz czarny mielony Prymat 20 g']);
 inne('Mleko owsiane',['Mleko UHT 1,5% Auchan 1 l']);inne('Mleko sojowe',['Mleko UHT 3,2% Łaciate 1 l']);inne('Mąka migdałowa',['Mąka pszenna Auchan 1 kg']);inne('Makaron lasagne',['Makaron świderki Auchan 500 g']);inne('Makaron bezglutenowy',['Makaron penne Auchan 500 g']);
+// koszyk z 24.12 (73 pozycje): gdy świeżych nie widać, nie biorę smażonej cebulki ani pomidorków z puszki
+T('smażona cebulka to nie cebula',{k:'p_cebula',n:'Cebula',need:2,u:'szt.',p:2,l:'2 szt.',pk:1,c:'warz'},[['1','Cebulka smażona Makar 500 g','15,85','31,70 zł/kg',0,'',0]],[],0,0);
+T('pomidorki z puszki to nie świeże',{k:'p_pomkokt',n:'Pomidory koktajlowe',need:300,u:'g',p:2,l:'2 × opak. 250 g',pk:250,c:'warz'},[['1','Pomidorki koktajlowe Cirio 400 g','8,19','20,48 zł/kg',0,'',0]],[],0,0);
+T('smażona, gdy taka ma być',{k:'p_cebsm',n:'Cebulka smażona',need:100,u:'g',p:1,l:'',pk:100,c:'sucho'},[['1','Cebulka smażona Makar 500 g','15,85','31,70 zł/kg',0,'',0]],['1'],1,2);
 // reguły jakości i ilości na przypadkach, które zgłosił recenzent
 const kur={k:'p_podudzia',n:'Podudzia z kurczaka',need:1000,u:'g',p:1,l:'1 × tacka',pk:1000,c:'mieso'};T('kurczak bez zagrodowego w sklepie: nie dodaję sam',kur,R['podudzia z kurczaka'].filter(r=>!/grzędy|zagrod|antybiot/.test(r[1])),[],0,0);
 T('filet bez deklaracji też nie',{k:'p_filet',n:'Filet z kurczaka',need:500,u:'g',p:1,l:'',pk:500,c:'mieso'},[['1','Filet z piersi kurczaka Auchan 500 g','12,00','24,00 zł/kg',0,'',0]],[],0,0);
