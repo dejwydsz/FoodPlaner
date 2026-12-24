@@ -292,7 +292,7 @@ function sheetAltInfo(rid,aid){var r=S.recipes[rid],al=((r&&r.alt)||[]).filter(f
   var li=function(t,a){return a.length?'<p style="margin:10px 0 4px"><b>'+t+'</b></p><ul style="margin:0;padding-left:20px">'+a.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':''};
   openSheet('<h2 style="margin:0 0 4px">'+esc(al.n)+'</h2><p class="hint" style="font-size:14px;margin:0">'+esc(r.t)+' · na 1 porcję przepisu (×porcje liczą się automatycznie)</p>'+li('Dochodzi',add)+li('Odpada',gone)+li('Mniej',less)+'<div class="sheetbar"><button class="btn" data-act="alts">Wróć</button><button class="btn" data-act="closebtn">Zamknij</button></div>')}
 function needNet(){if(!S.off&&navigator.onLine!==false)return false;toast('Plan i listę zmienisz, gdy wróci internet.');return true}
-function genList(){if(needNet())return;S.confirmGen=false;var lk=normPk(S.plan.picks),ro={},st0=startStr();lk.forEach(function(p){if(S.recipes[p.r])ro[p.r]={last:st0}});plan({lk:lk,lat:new Date().toISOString()});if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});toast('Lista zakupów zaktualizowana z planu.')}
+function genList(){if(needNet())return;S.confirmGen=false;var lk=normPk(S.plan.picks),ro={},st0=startStr();lk.forEach(function(p){if(S.recipes[p.r])ro[p.r]={last:st0}});var uw=weekOf(S.plan.undo),pu={lk:lk,lat:new Date().toISOString()};if(uw){uw.last=uw.last||{};Object.keys(ro).forEach(function(k){if(!(k in uw.last))uw.last[k]=S.recipes[k].last||null});pu.undo=JSON.stringify(uw)}plan(pu);if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});toast('Lista zakupów zaktualizowana z planu.')}
 function genBar(){var pl=S.plan,pk=pl.picks||[];if(pl.example||!pk.length)return '';var sy=listSync(),lat=pl.lat,has=Array.isArray(pl.lk)&&pl.lk.length;
   var when=lat?'Lista z '+fmtDT(lat):(has||sy==='ok'?'Lista bez daty':'Lista jeszcze niewygenerowana');
   if(sy==='ok')return '<div class="gen ok"><div><b>'+IC_OK+' Lista zakupów zgodna z planem</b><small>'+when+'</small></div><button class="btn" data-act="tab" data-v="lista">Pokaż listę</button></div>';
@@ -563,7 +563,7 @@ function viewWeek(){
   if(ws==='plan'){
   h+='<div class="acts"><button class="btn pri" data-act="propose">Zaproponuj tydzień</button><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Wyczyści listę':'Nowy tydzień')+'</button></div>'+
     '<label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="norep"'+(S.norep?' checked':'')+'><span>Nie powtarzaj dań z zeszłego tygodnia</span></label>';
-  h+=genBar();
+  h+=weekBackBtn()+genBar();
     var slW=slotsEff(),Lo=layout('obiad'),Ls=layout('sniadanie'),Lk=layout('kolacja'),Lp=layout('przekaska'),sn=true,tdw=dayDiff(startStr(),today());
   h+='<div class="wk'+(sn?' w5':'')+'"><div class="wkh"><span></span><span>Śniadanie</span><span>Obiad</span><span>Kolacja</span>'+(sn?'<span>Przekąska</span>':'')+'</div>'+WD.map(function(n0,k){var di=dayInfo(k);
     var nOn=['sniadanie','obiad','kolacja'].filter(function(m){return cd(m).indexOf(k)>=0}).length,ds=nOn===3?'on':nOn?'part':'off';
@@ -1109,6 +1109,19 @@ function setStatus(key,val,extra){
     }}
   return Promise.all(jobs);
 }
+/* Cofnięcie tygodnia: plan trzyma jedną kopię ostatniego tygodnia, z którego była lista. Kilka losowań z rzędu jej nie nadpisuje. */
+var UW=['start','slots','picks','cs','co','ck','cx','bs','bo','bk','bx','lk','lat','state','extras','ovr'];
+function weekCopy(){var pl=S.plan||{},o={};UW.forEach(function(k){if(pl[k]!==undefined)o[k]=pl[k]});return o}
+function weekOf(j){try{var o=JSON.parse(j||'');return o&&Array.isArray(o.picks)&&(o.picks.length||(o.lk||[]).length)?o:null}catch(e){return null}}
+function weekKeep(){var pl=S.plan||{},has=!pl.example&&((pl.picks||[]).length||(pl.lk||[]).length);return has&&(listSync()==='ok'||!weekOf(pl.undo))?JSON.stringify(weekCopy()):pl.undo||''}
+function weekBack(){if(needNet())return;var o=weekOf(S.plan.undo),c=S.plan||{};if(!o)return;var last=o.last||{},cl={},ro={};delete o.last;
+  Object.keys(last).forEach(function(id){if(S.recipes[id]){cl[id]=S.recipes[id].last||null;ro[id]={last:last[id]}}});
+  var me=weekCopy();me.last=cl;
+  /* odhaczenia i rzeczy dopisane od tamtej pory zostają */
+  ['state','extras','ovr'].forEach(function(k){o[k]=Object.assign({},o[k]||{},c[k]||{})});
+  o.example=false;o.undo=(me.picks||[]).length||(me.lk||[]).length?JSON.stringify(me):'';setDoc('plan/current',o);if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});S.confirmGen=S.confirmNew=false;
+  toast('Przywrócono poprzedni tydzień.',o.undo?weekBack:null)}
+function weekBackBtn(){var o=weekOf(S.plan.undo);if(!o)return '';var n=(o.picks||[]).length,d=o.start?o.start.split('-'):null;return '<button type="button" class="btn sm ghost" style="margin:-2px 0 10px" data-act="weekback">\u21A9 Przywróć poprzedni tydzień'+(d?' (od '+(+d[2])+'.'+d[1]+(n?', '+n+(n===1?' danie':n%10>1&&n%10<5&&(n%100<10||n%100>20)?' dania':' dań'):'')+')':'')+'</button>'}
 function propose(){
   var rs=Object.keys(S.recipes).map(function(id){return Object.assign({id:id},S.recipes[id])});
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -1123,11 +1136,11 @@ function propose(){
   }
   run('obiad',Infinity);run('kolacja',Infinity);run('sniadanie',Infinity);run('przekaska',Infinity);
   var td=today();
-  plan(Object.assign({slots:JSON.stringify(sl),picks:derive(sl,[]),example:false,start:startStr()},xFields(X),bFields(B0)));
+  var ud=weekKeep();plan(Object.assign({slots:JSON.stringify(sl),picks:derive(sl,[]),example:false,start:startStr(),undo:ud},xFields(X),bFields(B0)));if(weekOf(ud))toast('Nowy tydzień ułożony.',weekBack);
 }
 function newWeek(){
-  setDoc('plan/current',{start:today(),picks:[],slots:'{}',cs:bd('sniadanie'),co:bd('obiad'),ck:bd('kolacja'),cx:[],bs:bd('sniadanie'),bo:bd('obiad'),bk:bd('kolacja'),bx:[],lk:[],lat:'',state:{},extras:{},example:false});
-  S.confirmNew=false;
+  var ud=weekKeep();setDoc('plan/current',{undo:ud,start:today(),picks:[],slots:'{}',cs:bd('sniadanie'),co:bd('obiad'),ck:bd('kolacja'),cx:[],bs:bd('sniadanie'),bo:bd('obiad'),bk:bd('kolacja'),bx:[],lk:[],lat:'',state:{},extras:{},example:false});
+  S.confirmNew=false;if(weekOf(ud))toast('Zaczęto nowy tydzień.',weekBack);
 }
 
 document.addEventListener('click',function(e){
@@ -1199,6 +1212,7 @@ document.addEventListener('click',function(e){
   if(a==='delp'){var id=S.sheet.id;prod(id,{del:true});closeSheet();return}
   if(a==='moveplace'){var p=S.products[d.p];if(p)prod(d.p,{pl:p.pl==='o'?'s':'o'});return}
   if(a==='delx'){var o={},xn=((S.plan.extras||{})[d.id]||{}).n||'';o[d.id]={del:true};plan({extras:o});toast('Usunięto: '+xn,function(){var z={};z[d.id]={del:false};plan({extras:z})});return}
+  if(a==='weekback'){weekBack();return}
   if(a==='propose'){propose();return}
   if(a==='newweek'){if(S.confirmNew){newWeek();if(S.sheet&&S.sheet.type==='wset')closeSheet()}else{S.confirmNew=true;render(true);setTimeout(function(){if(S.confirmNew){S.confirmNew=false;render()}},4000)}return}
   if(a==='alts'){sheetAlts();return}
