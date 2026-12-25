@@ -405,7 +405,7 @@ function rowHtml(i){
   var tags='';
   if(i.cyc)tags+='<span class="tag cyc">↻ cyklicznie</span>';
   if(i.warn)tags+='<span class="tag warn">✏️ dolicz ilość</span>';else if(i.ovr)tags+='<span class="tag warn">✏️ ręcznie</span>';
-  if(i.au==='b')tags+='<span class="tag warn">'+(i.auN?'niedostępne w Auchan':'nie znaleziono w Auchan')+'</span>';
+  if(i.au==='b')tags+='<span class="tag warn">'+(i.auN==='usunięte'?'usunięte z koszyka Auchan':i.auN?'niedostępne w Auchan':'nie znaleziono w Auchan')+'</span>';
   if(i.sugOnly)tags+='<span class="tag sug">propozycja: '+esc(srcShort(i.sugFor))+'</span>';
   var mt=[i.need,srcShort(i.srcs)].filter(Boolean).join(' · ');
   if(i.pl==='o'&&i.sub)mt+=(mt?' · ':'')+'bez zamówienia: '+i.sub;
