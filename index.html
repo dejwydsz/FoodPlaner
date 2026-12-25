@@ -524,36 +524,43 @@ function auMark(i){var a=((S.plan||{}).au||{})[i.key];return a&&a.wk===startStr(
 /* której listy dotyczy wynik: początek tygodnia i chwila pobrania listy z planu */
 function auW(){return startStr()+'|'+((S.plan||{}).lat||'')}
 function auCart(){return compute().filter(function(i){return i.au==='k'})}
-function auClear(ks){var o={};ks.forEach(function(k){o[k]={s:''}});return o}
+/* r = chwila oddania na listę: zmienia numer listy, więc skrypt zaczyna od nowa, zamiast odesłać stary wynik */
+function auClear(ks){var o={};ks.forEach(function(k){o[k]={s:'',r:Date.now()}});return o}
 /* wynik ze skryptu: tekst ze schowka, więc biorę tylko znane pozycje i krótkie napisy */
 function auRead(t){var m=/planerwynik=([\w-]+)/.exec(String(t||''));if(!m)return null;try{var b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var j=JSON.parse(new TextDecoder().decode(a));return j&&Array.isArray(j.r)?j:null}catch(e){return null}}
 function auTake(j){var I={},o={},was={},c={k:0,b:0,z:0,w:j.w!==auW()},cur=(S.plan.au||{});/* wynik innego tygodnia albo ze starej karty sklepu: ilości bywają takie same, więc samo porównanie nie wystarczy */if(c.w)return c;compute().forEach(function(i){I[i.key]=i});
   j.r.slice(0,300).forEach(function(x){if(!Array.isArray(x)||(x[1]!=='k'&&x[1]!=='b'))return;var i=Object.prototype.hasOwnProperty.call(I,x[0])?I[x[0]]:null;if(!i||i.status!=='buy')return;if(x[1]==='k'&&String(x[2])!==auL(i)){c.z++;return}
     o[i.key]={s:x[1],l:auL(i),wk:startStr(),n:String(x[3]||'').slice(0,140),q:x[1]==='k'?Math.min(99,Math.max(1,+x[4]||1)):0,id:/^\d{6,10}$/.test(x[5])?String(x[5]):''};was[i.key]=Object.assign({s:'',l:'',wk:'',n:'',q:0,id:''},cur[i.key]||{});c[x[1]]++});
-  if(!c.k&&!c.b)return c;plan({au:o});c.undo=function(){plan({au:was})};return c}
+  c.o=o;if(!c.k&&!c.b)return c;plan({au:o});c.undo=function(){Object.keys(was).forEach(function(q){if(!was[q].s)was[q].r=Date.now()});plan({au:was})};return c}
 /* wynik przez serwer, bez schowka: Planer zawczasu zakłada jednorazowy kod, skrypt kładzie pod nim wynik, Planer go odbiera po powrocie.
    planer.aukod: {n:następny kod, na:kiedy założony, c:kod w sklepie, ca:kiedy otwarto, v:odebrana wersja, w:tydzień, m:{klucz:ostatnio odebrany wpis}} */
-function auKod(x){try{if(x)localStorage.setItem('planer.aukod',JSON.stringify(x));else return JSON.parse(localStorage.getItem('planer.aukod'))||{}}catch(e){}return x||{}}
-function auSb(n,a){var s=window.__sb;if(!s||!s.rpc)return Promise.resolve(null);return Promise.resolve(s.rpc(n,a)).then(function(o){return o&&!o.error?o.data:null},function(){return null})}
+function auUid(){try{for(var i=0;i<localStorage.length;i++){var q=localStorage.key(i);if(/^sb-.*-auth-token$/.test(q))return ((JSON.parse(localStorage.getItem(q))||{}).user||{}).id||''}}catch(e){}return ''}
+function auKod(x){try{if(x){x.u=auUid();localStorage.setItem('planer.aukod',JSON.stringify(x))}else{var z=JSON.parse(localStorage.getItem('planer.aukod'))||{};return z.u===auUid()?z:{}/* kod innego konta na tym telefonie */}}catch(e){}return x||{}}
+function auSb(n,a){var s=window.__sb;if(!s||!s.rpc)return Promise.resolve(null);return Promise.race([Promise.resolve(s.rpc(n,a)),new Promise(function(z){setTimeout(z,10000)})]).then(function(o){return o&&!o.error?o.data:null},function(){return null})}
 var auNB=0,auOB=0;
 function auNext(){var k=auKod(),use=lsAu();try{use=use||localStorage.getItem('planer.auuzyte')==='1'}catch(e){}if(auNB||!use||S.canWrite===false||k.n&&Date.now()-k.na<4*864e5||navigator.onLine===false)return;var a=new Uint8Array(24),n;crypto.getRandomValues(a);n=btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_');auNB=1;
   auSb('przekaz_otworz',{p_kod:n}).then(function(ok){auNB=0;if(ok===true){k=auKod();k.n=n;k.na=Date.now();auKod(k)}})}
 /* kod dla właśnie otwieranej listy; bez zasięgu nowego nie ma, więc najwyżej używam tego sprzed chwili, a gdy i jego brak, zostaje schowek */
 function auUse(){var k=auKod();if(k.n&&Date.now()-k.na<6*864e5){k={c:k.n,ca:Date.now(),v:0}/* nowe otwarcie: odbieram od zera, bo „Na listę” mogło w międzyczasie cofnąć stare wpisy */}else if(k.c&&Date.now()-k.ca<72e6)k.ca=Date.now();else return '';auKod(k);return k.c}
-/* true = coś nowego weszło na listę. Wpis już raz odebrany pomijam, żeby nie cofać tego, co ktoś potem zmienił w Planerze */
-function auOdb(){var k=auKod();if(auOB||!k.c||Date.now()-k.ca>864e5||!ready()||S.canWrite===false)return Promise.resolve(false);auOB=1;
-  return auSb('przekaz_odbierz',{p_kod:k.c,p_mam:k.v||0}).then(function(d){auOB=0;var z=auKod();if(!d||z.c!==k.c||!(d.wersja>(z.v||0)))return false;var j=d.dane?auRead(d.dane):null;
-    if(j&&j.w!==auW())return false;/* plan może się jeszcze doczytywać */
-    var ch=false;if(j){if(z.w!==j.w){z.w=j.w;z.m={}}z.m=z.m||{};var nw=j.r.filter(function(x){return Array.isArray(x)&&z.m[x[0]]!==JSON.stringify(x)});nw.forEach(function(x){z.m[x[0]]=JSON.stringify(x)});
-      if(nw.length){j.r=nw;var c=auTake(j);if(c.undo){ch=true;/* wynik przychodzi na raty, więc w komunikacie stan całości, a nie ostatnia porcja */c.k=auCart().length;c.b=compute().filter(function(i){return i.status==='buy'&&i.au==='b'}).length;auDone1(c)}}}
-    z.v=d.wersja;auKod(z);if(d.dane)auSb('przekaz_odbierz',{p_kod:z.c,p_mam:z.v});if(j&&!ch){auWait(false);render()}return ch||!!j})}
-function auDone1(c){auWait(false);if(S.sheet&&S.sheet.type==='auchan')closeSheet();render(true);toast((c.k?'W koszyku: '+c.k:'')+(c.b?(c.k?', nie':'Nie')+' znaleziono: '+c.b:'')+(c.z?', zmieniona ilość: '+c.z:'')+'.',c.undo)}
+/* 'ok' = wynik przyjęty, 'inna' = dotyczy innej listy, 'zmiana' = ilości się zmieniły, '' = nic nowego. Wpis już raz odebrany pomijam, żeby nie cofać tego, co ktoś potem zmienił w Planerze */
+function auOdb(){var k=auKod();if(auOB||!k.c||Date.now()-k.ca>864e5||!ready()||S.canWrite===false)return Promise.resolve('');auOB=1;
+  return auSb('przekaz_odbierz',{p_kod:k.c,p_mam:k.v||0}).then(function(d){auOB=0;var z=auKod();if(!d||z.c!==k.c||!(d.wersja>(z.v||0)))return '';var j=d.dane?auRead(d.dane):null,out='';
+    if(j&&j.w!==auW())return 'inna';/* plan może się jeszcze doczytywać, więc niczego nie potwierdzam */
+    if(j){z.m=z.m||{};var A=(S.plan||{}).au||{},nw=j.r.filter(function(x){if(!Array.isArray(x)||z.m[x[0]]===JSON.stringify(x))return false;var a=A[x[0]];return !(a&&a.wk===startStr()&&a.s===x[1]&&a.l===String(x[2])&&(a.n||'')===String(x[3]||'').slice(0,140)&&(x[1]==='b'||a.q===x[4]))}),zm=0;out='ok';
+      if(nw.length){j.r=nw;var c=auTake(j),o=c.o||{};zm=c.z;nw.forEach(function(x){if(o[x[0]])z.m[x[0]]=JSON.stringify(x)});
+        if(c.undo){/* wynik przychodzi na raty, więc w komunikacie stan całości, a nie ostatnia porcja */var B=compute().filter(function(i){return i.status==='buy'}).map(function(i){return o[i.key]?o[i.key].s:i.au});c.k=B.filter(function(q){return q==='k'}).length;c.b=B.filter(function(q){return q==='b'}).length;auDone1(c,!j.f)}
+        else if(zm){out='zmiana';toast('Lista zmieniła się od wysłania. Otwórz Auchan z Planera jeszcze raz.')}}
+      if(out==='ok'&&j.f&&!zm){auWait(false);render()}}
+    z.v=d.wersja;auKod(z);if(d.dane)auSb('przekaz_odbierz',{p_kod:z.c,p_mam:z.v});return out})}
+/* cz = automat jeszcze nie skończył, więc strzałki zostają */
+function auDone1(c,cz){if(!cz)auWait(false);if(S.sheet&&S.sheet.type==='auchan')closeSheet();render(true);toast((c.k?'W koszyku: '+c.k:'')+(c.b?(c.k?', nie':'Nie')+' znaleziono: '+c.b:'')+(c.z?', zmieniona ilość: '+c.z:'')+'.',c.undo)}
 /* po powrocie do Planera próbuję kilka razy, bo wynik mógł wyjść ze sklepu w ostatniej chwili */
 var auTm=[];function auBack(){auTm.forEach(clearTimeout);auTm=[];if(document.visibilityState!=='visible')return;auNext();[300,2500,6000,15000].forEach(function(t){auTm.push(setTimeout(auOdb,t))})}
 document.addEventListener('visibilitychange',auBack);window.addEventListener('online',auBack);
 /* strzałki: najpierw serwer, a schowek dopiero, gdy tam nic nie ma (iPhone daje do niego dostęp tylko zaraz po dotknięciu, więc drugie dotknięcie) */
 function auFetch(){var k=auKod();if(!k.c||Date.now()-k.ca>864e5||S.auSch&&Date.now()-S.auSch<6e4){S.auSch=0;auPaste();return}
-  auOdb().then(function(ok){if(ok)return;S.auSch=Date.now();toast('Nie ma jeszcze wyniku. Sprawdź, czy panel w Auchan pokazuje, że Planer go ma. Masz wynik w schowku? Dotknij jeszcze raz.')})}
+  auOdb().then(function(w){if(w==='ok'){if(!($('#toast')||{}).textContent)toast('Planer ma już najnowszy wynik.');return}if(w==='zmiana')return;if(w==='inna'){toast('Ten wynik dotyczy innej listy. Otwórz Auchan z Planera jeszcze raz.');return}
+    S.auSch=Date.now();toast(k.v?'Nic nowego od ostatniego wyniku. Masz wynik w schowku? Dotknij jeszcze raz.':'Wynik jeszcze nie dotarł. Zajrzyj do panelu w Auchan. Masz go w schowku? Dotknij jeszcze raz.')})}
 function auPaste(){var no=function(){toast('Nie mam dostępu do schowka. Dotknij jeszcze raz i wybierz „Wklej”.')};if(S.canWrite===false){toast('Masz tylko podgląd.');return}if(!navigator.clipboard||!navigator.clipboard.readText){no();return}
   navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast(/planer=/.test(t)?'W schowku jest jeszcze lista, a nie wynik. W Auchan dotknij „Przekaż do Planera”.':'W schowku nie ma wyniku. W Auchan dotknij „Przekaż do Planera”. Nie ma go tam? Zaktualizuj skrypt.');return}
     var c=auTake(j);if(!c.undo){toast(c.w?'To wynik innej listy. Otwórz Auchan z Planera i przekaż jeszcze raz.':c.z?'Lista zmieniła się od wysłania. Otwórz Auchan jeszcze raz.':'Ten wynik nie pasuje do obecnej listy.');return}
@@ -565,7 +572,7 @@ function auDone(){var L=auCart(),st={},ga={},cy={},cy0={},s0={},a0={};if(!L.leng
   plan({state:st,gat:ga,au:auClear(Object.keys(st))});if(Object.keys(cy).length)upd('catalog/products',{items:cy});toast('Kupione: '+L.length+' poz.',function(){plan({state:s0,au:a0});if(Object.keys(cy0).length)upd('catalog/products',{items:cy0})})}
 function auCode(kod){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,auL(i),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,s:AU.v,h:kod||undefined,w:auW(),t:auId(it),i:it,b:auCart().map(function(i){var a=auMark(i);return [a.id,a.q]}).filter(function(x){return x[0]})})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 /* ten sam zestaw tego samego dnia = ta sama lista, więc po powrocie do sklepu postęp zostaje */
-function auId(it){var h=0,s=JSON.stringify(it);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return today()+'.'+(h>>>0).toString(36)}
+function auId(it){var h=0,s=JSON.stringify(it)+it.map(function(x){var a=((S.plan||{}).au||{})[x[0]];return a&&a.s===''&&a.r||''}).join();for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return today()+'.'+(h>>>0).toString(36)}
 function saf(u){return navigator.standalone===true?'x-safari-'+u:u}
 function auCopy(t,m){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){if(m)toast(m)}).catch(function(){if(m)toast('Nie udało się skopiować.')})}
 function auGet(){if(!AU.code)fetch(AU.f).then(function(r){return r.ok?r.text():''}).then(function(t){AU.code=t}).catch(function(){})}
