@@ -510,7 +510,7 @@ function sheetCarry(refresh){
   S.sheet={type:'carry'};openSheet(h);
 }
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
-var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.3.8',code:''};
+var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.3.9',code:''};
 /* od 0.3.6 skrypt sam mówi o nowszej wersji (dostaje jej numer z listą); starsze tego nie umieją, więc raz przypomina Planer */
 /* „Zamknij” chowa na stałe, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
 function auOld(){try{var z=localStorage.getItem('planer.auskrypt');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&z!=='1'&&z!==today()}catch(e){return false}}
@@ -554,6 +554,7 @@ function sheetAuchan(){var n=auItems().length,nt=navigator.standalone===true?'':
     '<button type="button" class="btn auo" data-act="auget">Wczytaj wynik z Auchan</button>'+
     '<label class="autg"><span>Pokazuj ten przycisk na liście zakupów</span><input type="checkbox" id="au-on"'+(lsAu()?' checked':'')+'></label>'+
     '<p class="mt" style="margin:0 0 14px">Masz już skrypt? Najnowsza wersja to '+AU.v+'. <a class="auup" href="'+auSrc()+'>Zaktualizuj</a></p>'+
+    '<button type="button" class="btn auo" data-act="autut">Jak zrobić zakupy krok po kroku</button>'+
     '<h2 class="auh">Pierwsze uruchomienie na iPhonie</h2><p class="mt" style="margin:0 0 10px">Robisz to raz. Każdy krok zaczyna się od miejsca, w którym masz być.</p><ol class="rvs">'+
     '<li><span><b>App Store:</b> zainstaluj darmową aplikację <a href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">Userscripts</a> i raz ją otwórz.</span></li>'+
     '<li><span><b>Strona Auchan:</b> <a href="'+esc(saf(AU.u))+'"'+nt+'>otwórz zakupy.auchan.pl w Safari</a> i zaloguj się. Dotknij ikony obok adresu, a potem Userscripts. Gdy Safari zapyta o dostęp, wybierz „Zawsze pozwalaj”, potem „w tej witrynie”.<small class="aus">Nie widzisz Userscripts? W tym samym menu dotknij „Zarządzaj rozszerzeniami” i włącz je.</small></span></li>'+
@@ -1201,6 +1202,7 @@ document.addEventListener('click',function(e){
   if(a==='lgseg'){var lm=d.v==='quick'?'quick':'plan';if(lm==='plan')S.place=d.v;if(S.lmode!==lm){S.lmode=lm;try{localStorage.setItem('lmode',lm)}catch(e){}S.open=null}render(true);return}
   if(a==='wseg'){S.wseg=d.v;render(true);return}
   if(a==='wset'){sheetWeekSet();return}
+  if(a==='autut'){closeSheet();setTimeout(function(){if(window.PlanerTut)window.PlanerTut('auchan')},120);return}
   if(a==='auget'){auPaste();return}
   if(a==='auopenk'){S.auOpen=!S.auOpen;render(true);return}
   if((a==='audone'||a==='auclr'||a==='auback')&&S.canWrite===false){toast('Masz tylko podgląd.');return}
@@ -1680,19 +1682,24 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
 
   /* poradnik dla nowych: plansze ze zrzutami, raz na start + Konto -> Jak to działa? */
   (function(){
-    var SL=[['1-lista','Lista zakupów','Robi się sama z dań zaplanowanych na tydzień. Dotknij produktu, żeby zmienić ilość, a kółka, gdy go kupisz. Coś spoza planu dopisujesz plusem na dole.'],
+    var SLG=[['1-lista','Lista zakupów','Robi się sama z dań zaplanowanych na tydzień. Dotknij produktu, żeby zmienić ilość, a kółka, gdy go kupisz. Coś spoza planu dopisujesz plusem na dole.'],
       ['6-sprawdz','Rzeczy cykliczne','Mleko, papier czy chemię apka sama dorzuca na listę, gdy zbliża się termin. Na dole listy potwierdzasz, co jeszcze masz w domu.'],
       ['2-tydzien','Plan tygodnia','Dotknij dnia albo kratki, żeby włączyć lub wyłączyć posiłek. „Zaproponuj tydzień” sam dobierze dania z Twoich przepisów.'],
       ['3-wybor','Wybór dania','W kratce wybierasz konkretne danie. ♡ Ulubione zawęża listę. Jedno danie zwykle starcza na 2–3 dni.'],
       ['5-przepis','Nowy przepis','W Bazie dotknij +, wklej link do przepisu i „Pobierz”. Apka sama wpisze składniki i kroki, a czego nie zna, pozwoli dodać. Możesz też wpisać wszystko ręcznie.'],
       ['4-baza','Baza produktów','Tu ustawiasz dział sklepu, opakowanie i co ile kupujesz rzeczy, które się kończą.']];
+    var AUS=[['a1','Zacznij od listy','Dotknij „Auchan” obok paska postępu (włączysz go w Ustawieniach) albo „Otwórz Auchan z listą”. Sklep otworzy się w Safari. Zaloguj się i wybierz adres, zanim ruszysz dalej.'],
+      ['a2','Automat dodaje','Dotknij „Dodaj automatycznie”. Najpierw sprawdzi, co już masz w koszyku, potem poszuka reszty. Zostaw stronę otwartą. Gdy sklep poprosi o potwierdzenie, że jesteś człowiekiem, zrób to sam.'],
+      ['a3','Sprawdź i przekaż','Obejrzyj „Zerknij” i „Do wybrania”: „Zamień” lub „Wybierz” zapamięta Twój wybór na później. Na koniec dotknij „Przekaż do Planera”, także gdy przerwiesz w połowie.'],
+      ['a4','Wczytaj wynik','Wróć do Planera i dotknij strzałek obok paska postępu albo „Wczytaj wynik z Auchan” w Ustawieniach. Telefon może zapytać o wklejenie, wtedy się zgódź.'],
+      ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem dotknij „Zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
     function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
-    function open(){if(document.getElementById('tut'))return;var d=document.createElement('div');d.id='tut';d.setAttribute('role','dialog');d.setAttribute('aria-label','Jak to działa');
-      d.innerHTML='<button class="tt-skip" type="button">Pomiń</button><div class="tt-track">'+SL.map(function(s,i){return '<section class="tt-s"><div class="tt-ph"><img src="tut/'+s[0]+'.webp" alt="" '+(i>1?'loading="lazy"':'')+'></div><h2>'+s[1]+'</h2><p>'+s[2]+(i===SL.length-1?'<br><br><small>Poradnik znajdziesz potem w Ustawieniach (koło zębate u góry).</small>':'')+'</p></section>'}).join('')+'</div><div class="tt-bot"><div class="tt-dots">'+SL.map(function(){return '<i></i>'}).join('')+'</div><button class="btn pri tt-next" type="button">Dalej</button></div>';
+    function open(kt){var SL=kt==='auchan'?AUS:SLG;if(document.getElementById('tut'))return;var d=document.createElement('div');d.id='tut';d.setAttribute('role','dialog');d.setAttribute('aria-label','Jak to działa');
+      d.innerHTML='<button class="tt-skip" type="button">Pomiń</button><div class="tt-track">'+SL.map(function(s,i){return '<section class="tt-s"><div class="tt-ph"><img src="tut/'+s[0]+'.webp" alt="" '+(i>1?'loading="lazy"':'')+'></div><h2>'+s[1]+'</h2><p>'+s[2]+(SL===SLG&&i===SL.length-1?'<br><br><small>Poradnik znajdziesz potem w Ustawieniach (koło zębate u góry).</small>':'')+'</p></section>'}).join('')+'</div><div class="tt-bot"><div class="tt-dots">'+SL.map(function(){return '<i></i>'}).join('')+'</div><button class="btn pri tt-next" type="button">Dalej</button></div>';
       document.body.appendChild(d);document.documentElement.classList.add('lg-lock');
       var tr=d.querySelector('.tt-track'),dots=d.querySelectorAll('.tt-dots i'),nx=d.querySelector('.tt-next');
       function cur(){return Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth))}
-      function upd(){var c=cur();dots.forEach(function(x,i){x.classList.toggle('on',i===c)});nx.textContent=c>=SL.length-1?'Zaczynamy':'Dalej'}
+      function upd(){var c=cur();dots.forEach(function(x,i){x.classList.toggle('on',i===c)});nx.textContent=c>=SL.length-1?(SL===SLG?'Zaczynamy':'Gotowe'):'Dalej'}
       function close(){done();d.remove();if(!document.querySelector('#sheet .panel'))document.documentElement.classList.remove('lg-lock')}
       tr.addEventListener('scroll',function(){requestAnimationFrame(upd)},{passive:true});
       nx.onclick=function(){var c=cur();if(c>=SL.length-1)close();else tr.scrollTo({left:(c+1)*tr.clientWidth,behavior:'smooth'})};
@@ -1708,7 +1715,7 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
       if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(okc,function(){var r=document.createRange();r.selectNodeContents(c);var sl=getSelection();sl.removeAllRanges();sl.addRange(r);document.execCommand('copy');okc()});
       else{var r=document.createRange();r.selectNodeContents(c);var sl=getSelection();sl.removeAllRanges();sl.addRange(r);try{document.execCommand('copy')}catch(x){}okc()}});
     document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('#auth [data-th],#auth #tut-open');if(!t)return;
-      if(t.id==='tut-open'){var a=document.getElementById('auth');if(a)a.remove();setTimeout(open,120);return}
+      if(t.id==='tut-open'){var a=document.getElementById('auth');if(a)a.remove();setTimeout(function(){open()},120);return}
       var v=t.dataset.th,R0=document.documentElement;try{if(v==='auto')localStorage.removeItem('theme');else localStorage.setItem('theme',v)}catch(x){}
       if(v==='auto')R0.setAttribute('data-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');else R0.setAttribute('data-theme',v);thMark()});
   })();
