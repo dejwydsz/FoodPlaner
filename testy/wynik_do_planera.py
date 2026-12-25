@@ -45,7 +45,7 @@ try:
   # nowy tydzień czyści
   X(g,'newWeek();1');W(g);ok('nowy tydzień: czysto',X(g,"Object.keys(S.plan.au||{}).length")==0 or not any(i['au'] for i in IT(g)));g.context.close()
   for w,s in((320,'dark'),(393,'light')):
-    g=planer(w,s);I2=[i for i in IT(g) if i['s']=='buy'];wklej(g,enc({'v':1,'w':dz,'r':[[I2[k]['k'],'k' if k%3 else 'b',I2[k]['l'],'Pomidory krojone w soku pomidorowym Auchan 400 g' if k%3 else '',2,'0011111'+str(k)] for k in range(8)]}));X(g,'auWait(true);S.auOpen=true;render(true);1');W(g,4500);ok('wygląd '+str(w),g.evaluate('document.documentElement.scrollWidth<=innerWidth'));g.screenshot(path=O+'/wk_'+str(w)+'.png',full_page=True);g.locator('.aukr').first.evaluate('e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-300)');W(g);g.screenshot(path=O+'/wg_'+str(w)+'.png');g.context.close()
+    g=planer(w,s);dz=X(g,'auW()');I2=[i for i in IT(g) if i['s']=='buy'];wklej(g,enc({'v':1,'w':dz,'r':[[I2[k]['k'],'k' if k%3 else 'b',I2[k]['l'],'Pomidory krojone w soku pomidorowym Auchan 400 g' if k%3 else '',2,'0011111'+str(k)] for k in range(8)]}));X(g,'auWait(true);S.auOpen=true;render(true);1');W(g,4500);ok('wygląd '+str(w),g.evaluate('document.documentElement.scrollWidth<=innerWidth'));g.screenshot(path=O+'/wk_'+str(w)+'.png',full_page=True);g.locator('.aukr').first.evaluate('e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-300)');W(g);g.screenshot(path=O+'/wg_'+str(w)+'.png');g.context.close()
   if os.environ.get("KROTKO"):raise SystemExit(print("BAD",bad))
   # cała droga: Planer, sklep, Planer
   def stan(h):# koniec pracy albo przerwanie po kilku pustych wynikach (atrapa sklepu nie ma wszystkiego): wtedy „Co już mam”
