@@ -23,6 +23,8 @@ T('smażona cebulka to nie cebula',{k:'p_cebula',n:'Cebula',need:2,u:'szt.',p:2,
 T('pomidorki z puszki to nie świeże',{k:'p_pomkokt',n:'Pomidory koktajlowe',need:300,u:'g',p:2,l:'2 × opak. 250 g',pk:250,c:'warz'},[['1','Pomidorki koktajlowe Cirio 400 g','8,19','20,48 zł/kg',0,'',0]],[],0,0);
 // koszyk z 25.12: gdy świeżej marchwi nie ma, mieszanka z groszkiem jej nie zastępuje; salami z indykiem tylko do zerknięcia
 T('marchew z groszkiem to nie marchewka',{k:'p_marchew',n:'Marchewka',need:3,u:'szt.',p:3,l:'3 szt.',pk:1,c:'warz'},[['1','Marchew z groszkiem Auchan 500 g','4,99','9,98 zł/kg',0,'',0]],[],0,0);
+T('marchew i groszek to nie marchewka',{k:'p_marchew',n:'Marchewka',need:3,u:'szt.',p:3,l:'3 szt.',pk:1,c:'warz'},[['1','Marchew, groszek Auchan 400 g','3,99','9,98 zł/kg',0,'',0]],[],0,0);
+T('groszek, gdy ma być groszek',{k:'p_groszek',n:'Groszek zielony',need:400,u:'g',p:1,l:'1 × puszka',pk:400,c:'warz'},[['1','Groszek zielony łuskany Auchan 400 g','3,99','9,98 zł/kg',0,'',0]],['1'],1,1);
 T('salami z indykiem: zerknij',{k:'p_salami',n:'Salami w plastrach',need:120,u:'g',p:2,l:'',pk:100,c:'got'},[['1','Salami z indykiem Astro 150 g','5,99','39,93 zł/kg',0,'',0]],['1'],1,1);
 T('zwykłe salami wygrywa z indykiem',{k:'p_salami',n:'Salami w plastrach',need:120,u:'g',p:2,l:'',pk:100,c:'got'},[['1','Salami z indykiem Astro 150 g','5,99','39,93 zł/kg',0,'',0],['2','Salami plastry Auchan 150 g','7,49','49,93 zł/kg',0,'',0]],['2'],1,2);
 T('smażona, gdy taka ma być',{k:'p_cebsm',n:'Cebulka smażona',need:100,u:'g',p:1,l:'',pk:100,c:'sucho'},[['1','Cebulka smażona Makar 500 g','15,85','31,70 zł/kg',0,'',0]],['1'],1,2);

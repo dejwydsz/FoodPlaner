@@ -1688,10 +1688,10 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
       ['3-wybor','Wybór dania','W kratce wybierasz konkretne danie. ♡ Ulubione zawęża listę. Jedno danie zwykle starcza na 2–3 dni.'],
       ['5-przepis','Nowy przepis','W Bazie dotknij +, wklej link do przepisu i „Pobierz”. Apka sama wpisze składniki i kroki, a czego nie zna, pozwoli dodać. Możesz też wpisać wszystko ręcznie.'],
       ['4-baza','Baza produktów','Tu ustawiasz dział sklepu, opakowanie i co ile kupujesz rzeczy, które się kończą.']];
-    var AUS=[['a1','Zacznij od listy','Dotknij „Auchan” obok paska postępu. Sklep otworzy się w Safari z panelem Planera. Zaloguj się i wybierz adres, zanim ruszysz dalej.'],
+    var AUS=[['a1','Zacznij od listy','Dotknij „Auchan” obok paska postępu (włączysz go w Ustawieniach) albo „Otwórz Auchan z listą”. Sklep otworzy się w Safari. Zaloguj się i wybierz adres, zanim ruszysz dalej.'],
       ['a2','Automat dodaje','Dotknij „Dodaj automatycznie”. Najpierw sprawdzi, co już masz w koszyku, potem poszuka reszty. Zostaw stronę otwartą. Gdy sklep poprosi o potwierdzenie, że jesteś człowiekiem, zrób to sam.'],
       ['a3','Sprawdź i przekaż','Obejrzyj „Zerknij” i „Do wybrania”: „Zamień” lub „Wybierz” zapamięta Twój wybór na później. Na koniec dotknij „Przekaż do Planera”, także gdy przerwiesz w połowie.'],
-      ['a4','Wczytaj wynik','Wróć do Planera i dotknij strzałek obok koszyka. Telefon może zapytać o wklejenie, wtedy się zgódź.'],
+      ['a4','Wczytaj wynik','Wróć do Planera i dotknij strzałek obok paska postępu albo „Wczytaj wynik z Auchan” w Ustawieniach. Telefon może zapytać o wklejenie, wtedy się zgódź.'],
       ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem dotknij „Zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
     function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
     function open(kt){var SL=kt==='auchan'?AUS:SLG;if(document.getElementById('tut'))return;var d=document.createElement('div');d.id='tut';d.setAttribute('role','dialog');d.setAttribute('aria-label','Jak to działa');

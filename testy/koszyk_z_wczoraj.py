@@ -18,7 +18,10 @@ with sync_playwright() as p:
   def start(kosz,lista,ss={}):
     g=sklep(kosz,ss);g.goto('https://zakupy.auchan.pl/#'+kod(lista,'dzis'));g.wait_for_timeout(400);return g
   # część listy leży w koszyku od wczoraj
-  g=start({'00670209':2,'00606871':1},[MK,SM,CE]);ok('mówi, że coś już jest w koszyku','W koszyku coś już jest' in tx(g),tx(g));g.screenshot(path=O+'/kw1.png');Q(g,'[data-a=auto]').click();got(g);x=tx(g)
+  g=start({'00670209':2,'00606871':1},[MK,SM,CE]);ok('mówi, że coś już jest w koszyku','W koszyku coś już jest' in tx(g),tx(g));g.screenshot(path=O+'/kw1.png')
+  g.add_init_script("document.addEventListener('DOMContentLoaded',()=>setInterval(()=>{const h=document.getElementById('planer-auchan'),m=h&&h.shadowRoot&&h.shadowRoot.querySelector('.z .m');if(!m)return;const l=JSON.parse(sessionStorage.napisy||'[]'),t=m.textContent;if(!l.some(q=>q[0]===t)){l.push([t,Math.round(m.getBoundingClientRect().height)]);sessionStorage.napisy=JSON.stringify(l)}},20))")
+  Q(g,'[data-a=auto]').click();got(g);x=tx(g);nap=json.loads(g.evaluate("sessionStorage.napisy||'[]'"));i=[k for k,q in enumerate(nap) if q[0]=='W koszyku było już 2 poz. z listy']
+  ok('na początku mówi, ile już było w koszyku',len(i)==1 and nap[i[0]][1]<30,nap);ok('  nigdy razem z wartością',not any('było' in q[0] and 'zł' in q[0] for q in nap),nap)
   ok('szuka tylko brakującej cebuli, bez dubli',kos(g)=={'00670209':2,'00606871':1,'00297778':1} and sz(g)==1 and wk(g)==1,(kos(g),sz(g),wk(g)));ok('  podsumowanie liczy wszystko','Dodane: 3 z 3' in x and 'było' not in x,x[:200]);g.screenshot(path=O+'/kw2.png')
   # następna lista jest nowa: sprawdza jeszcze raz i niczego nie szuka
   g.goto('about:blank');g.goto('https://zakupy.auchan.pl/#'+kod([MK,SM,CE],'jutro'));g.wait_for_timeout(400);n=sz(g);Q(g,'[data-a=auto]').click();got(g);ok('wszystko już jest: zero wyszukiwań',sz(g)==n and 'Dodane: 3 z 3' in tx(g) and kos(g)=={'00670209':2,'00606871':1,'00297778':1},(sz(g)-n,tx(g)[:150],kos(g)))
