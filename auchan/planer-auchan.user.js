@@ -293,7 +293,7 @@ function sent(){return !!(L&&L.hc&&L.sk&&L.sk===skey())}
 function send(){if(!V.snd)V.sp=send0();return V.sp}
 async function send0(){if(!L||!L.hc)return;var k=skey();if(L.sk===k||!L.sk&&!rows().length){V.dirty=0;return}V.snd=1;V.dirty=0;V.sat=Date.now();var hc=L.hc,ok=null,ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},9000);
   try{var z=await fetch(SB,{method:'POST',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',signal:ac?ac.signal:undefined,headers:{'Content-Type':'application/json',apikey:SBK},body:JSON.stringify({p_kod:hc,p_dane:result()})});if(z.ok)ok=await z.json()}catch(e){}clearTimeout(tm);V.snd=0;
-  if(L.hc===hc){if(ok===true){L.sk=k;V.se=0;ls.set(KL,L);if(/^(Wysyłam|Strona sklepu|Otworzyłem)/.test(V.note||''))V.note='';if(/^Strona sklepu/.test(V.msg||''))V.msg=''}else{V.se=(V.se||0)+1;V.dirty=1}if(!V.busy&&V.mode!=='auto'&&V.mode!=='czeka'&&!(R.activeElement&&R.activeElement.tagName==='INPUT'))draw()}}
+  if(L.hc===hc){if(ok===true){L.sk=k;V.se=0;ls.set(KL,L);if(/^(Wysyłam|Strona sklepu|Otworzyłem)/.test(V.note||''))V.note='';if(/^(Wysyłam|Strona sklepu|Otworzyłem)/.test(V.msg||''))V.msg=''}else{V.se=(V.se||0)+1;V.dirty=1}if(!V.busy&&V.mode!=='auto'&&V.mode!=='czeka'&&!(R.activeElement&&R.activeElement.tagName==='INPUT'))draw()}}
 /* zaraz po skończonej pracy, w trakcie automatu co pół minuty, a po niepowodzeniu coraz rzadziej, najwyżej pięć razy z rzędu */
 setInterval(function(){if(!V.dirty||V.snd||(V.se||0)>=5)return;var d=Date.now()-(V.sat||0);if(V.se?d>8000*V.se:V.busy||V.mode==='auto'?d>30000:d>1500)send()},1000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){if(V.dirty)send()}else V.se=0});
