@@ -91,7 +91,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .empty b{color:var(--ink)}
 .note-bar{background:var(--amber-soft);color:var(--amber);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14px}
 .aunw{background:var(--blue-soft);color:var(--ink);margin:10px 0 12px}.aunw>div{display:flex;gap:8px;margin-top:10px}.aunw .btn{flex:1;justify-content:center;text-align:center;text-decoration:none}
-.row.aukr{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 16px}.aukt{flex:1;min-width:0;min-height:44px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;display:flex;flex-direction:column;justify-content:center}.aukr .btn{flex:none;min-height:40px}.lgrow .lgprog.auq.aui{padding-left:13px;padding-right:13px}
+.row.aukr{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 16px}.aukt{flex:1;min-width:0;min-height:44px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;display:flex;flex-direction:column;justify-content:center}.aukr .btn{flex:none;min-height:40px}.lgrow>.lgprog.au2{padding:0;gap:0;flex:none;overflow:hidden}.au2 button{border:0;background:none;color:inherit;width:54px;align-self:stretch;min-height:44px;display:grid;place-items:center;padding:0;cursor:pointer}.au2 button:active{background:rgba(127,140,170,.18)}.au2 i{width:1px;align-self:stretch;margin:11px 0;background:currentColor;opacity:.25}
 .note-bar.err{background:var(--blue-soft);color:var(--blue)}
 
 /* Tydzień */
@@ -452,8 +452,9 @@ function viewLista(){
   var shown=buy.filter(function(i){return i.au!=='k'});
   var h='<header class="top"><div><h1>Zakupy</h1>'+(buy.length?'':'<p class="sub">Lista jest pusta</p>')+listSrc()+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+(altCount()?'<button class="btn" data-act="alts">Warianty ('+altCount()+')</button>':'')+(listSync()==='ok'?'':'<button class="btn pri" data-act="planshop">Pobierz z planu</button>')+'</div></header>';
   var kosz=buy.filter(function(i){return i.au==='k'}),au1=lsAu()&&buy.length>done+kosz.length,auw=buy.length>0&&auWait();if(buy.length)h+=(au1||auw?'<div class="lgrow">':'')+'<div class="lgprog"><b class="num">'+done+'/'+buy.length+'</b><div class="prog"><i style="width:'+(buy.length?Math.round(done/buy.length*100):0)+'%"></i></div><span>kupione</span></div>';
-  if(au1)h+='<button type="button" class="lgprog auq'+(auw?' aui':'')+'" data-act="auopen" aria-label="Dodaj do koszyka Auchan ('+(buy.length-done-kosz.length)+')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.2l2-8H6.2"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="16.5" cy="19.2" r="1.3"/></svg>'+(auw?'':'Auchan')+'</button>';
-  if(auw)h+='<button type="button" class="lgprog auq" data-act="auget" aria-label="Wczytaj wynik z Auchan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.8 10.2L12 14.4l4.2-4.2M4.5 15.5v2.2a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3v-2.2"/></svg>Wynik</button>';
+  if(au1||auw){var kI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.2l2-8H6.2"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="16.5" cy="19.2" r="1.3"/></svg>',kL='aria-label="Dodaj do koszyka Auchan ('+(buy.length-done-kosz.length)+')"';
+    /* czeka wynik ze sklepu: jedna pigułka z dwoma przyciskami, koszyk i synchronizacja */
+    h+=auw?'<div class="lgprog auq au2">'+(au1?'<button type="button" data-act="auopen" '+kL+'>'+kI+'</button><i></i>':'')+'<button type="button" data-act="auget" aria-label="Wczytaj wynik z Auchan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.4L4 9.2M4 4.6v4.6h4.6M4.5 13.5a7.8 7.8 0 0 0 13.9 3.1l1.6-1.8M20 19.4v-4.6h-4.6"/></svg></button></div>':'<button type="button" class="lgprog auq" data-act="auopen" '+kL+'>'+kI+'Auchan</button>'}
   if(au1||auw)h+='</div>';
   if(auOld())h+='<div class="note-bar aunw"><b>Nowa wersja skryptu Auchan ('+AU.v+').</b> Otworzy się strona z kodem: dotknij ikony obok adresu, potem Userscripts, i zaktualizuj. Masz ją już? Dotknij „Zamknij”.<div><a class="btn pri auup" href="'+auSrc()+'>Zaktualizuj</a><button type="button" class="btn" id="au-no">Zamknij</button></div></div>';
   h+=lgSeg({all:buy.length,s:nS,o:nO});
@@ -524,20 +525,20 @@ function auCart(){return compute().filter(function(i){return i.au==='k'})}
 function auClear(ks){var o={};ks.forEach(function(k){o[k]={s:''}});return o}
 /* wynik ze skryptu: tekst ze schowka, więc biorę tylko znane pozycje i krótkie napisy */
 function auRead(t){var m=/planerwynik=([\w-]+)/.exec(String(t||''));if(!m)return null;try{var b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var j=JSON.parse(new TextDecoder().decode(a));return j&&Array.isArray(j.r)?j:null}catch(e){return null}}
-function auTake(j){var I={},o={},was={},c={k:0,b:0,z:0},cur=(S.plan.au||{});compute().forEach(function(i){I[i.key]=i});
+function auTake(j){var I={},o={},was={},c={k:0,b:0,z:0,w:j.w!==startStr()},cur=(S.plan.au||{});/* wynik innego tygodnia albo ze starej karty sklepu: ilości bywają takie same, więc samo porównanie nie wystarczy */if(c.w)return c;compute().forEach(function(i){I[i.key]=i});
   j.r.slice(0,300).forEach(function(x){if(!Array.isArray(x)||(x[1]!=='k'&&x[1]!=='b'))return;var i=Object.prototype.hasOwnProperty.call(I,x[0])?I[x[0]]:null;if(!i||i.status!=='buy')return;if(x[1]==='k'&&String(x[2])!==auL(i)){c.z++;return}
     o[i.key]={s:x[1],l:auL(i),wk:startStr(),n:String(x[3]||'').slice(0,140),q:x[1]==='k'?Math.min(99,Math.max(1,+x[4]||1)):0,id:/^\d{6,10}$/.test(x[5])?String(x[5]):''};was[i.key]=Object.assign({s:'',l:'',wk:'',n:'',q:0,id:''},cur[i.key]||{});c[x[1]]++});
   if(!c.k&&!c.b)return c;plan({au:o});c.undo=function(){plan({au:was})};return c}
 function auPaste(){var no=function(){toast('Nie mam dostępu do schowka. Dotknij jeszcze raz i wybierz „Wklej”.')};if(S.canWrite===false){toast('Masz tylko podgląd.');return}if(!navigator.clipboard||!navigator.clipboard.readText){no();return}
-  navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast(/planer=/.test(t)?'W schowku jest jeszcze lista, a nie wynik. W Auchan dotknij „Przekaż do Planera”.':'W schowku nie ma wyniku. W Auchan dotknij „Przekaż do Planera”.');return}
-    var c=auTake(j);if(!c.undo){toast(c.z?'Lista zmieniła się od wysłania. Otwórz Auchan jeszcze raz.':'Ten wynik nie pasuje do obecnej listy.');return}
+  navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast(/planer=/.test(t)?'W schowku jest jeszcze lista, a nie wynik. W Auchan dotknij „Przekaż do Planera”.':'W schowku nie ma wyniku. W Auchan dotknij „Przekaż do Planera”. Nie ma go tam? Zaktualizuj skrypt.');return}
+    var c=auTake(j);if(!c.undo){toast(c.w?'To wynik innej listy. Otwórz Auchan z Planera i przekaż jeszcze raz.':c.z?'Lista zmieniła się od wysłania. Otwórz Auchan jeszcze raz.':'Ten wynik nie pasuje do obecnej listy.');return}
     auWait(false);if(S.sheet&&S.sheet.type==='auchan')closeSheet();render(true);toast('W koszyku: '+c.k+(c.b?', nie znaleziono: '+c.b:'')+(c.z?', zmieniona ilość: '+c.z:'')+'.',c.undo)},no)}
 /* po wyjściu do sklepu przypominam o wczytaniu wyniku; tylko na tym telefonie i najwyżej dobę */
 function auWait(v){try{if(v===undefined){var t=+localStorage.getItem('planer.auczeka')||0;return t>0&&Date.now()-t<864e5}localStorage.setItem('planer.auczeka',v?String(Date.now()):'0')}catch(e){}return false}
 /* zamówienie złożone: cała grupa kupiona jednym zapisem, razem z cyklem */
 function auDone(){var L=auCart(),st={},ga={},cy={},cy0={},s0={},a0={};if(!L.length)return;L.forEach(function(i){st[i.key]='got';ga[i.key]=Date.now();s0[i.key]=((S.plan.state||{})[i.key])||'buy';a0[i.key]=Object.assign({},S.plan.au[i.key]);var p=i.p&&S.products[i.p],c=p&&p.cycle;if(c&&c.on){cy[i.p]={cycle:{last:today(),prevLast:c.last||null,snooze:null,force:false,chk:null,init:null}};cy0[i.p]={cycle:{}};['last','prevLast','snooze','force','chk','init'].forEach(function(f){cy0[i.p].cycle[f]=c[f]==null?null:c[f]})}});
   plan({state:st,gat:ga,au:auClear(Object.keys(st))});if(Object.keys(cy).length)upd('catalog/products',{items:cy});toast('Kupione: '+L.length+' poz.',function(){plan({state:s0,au:a0});if(Object.keys(cy0).length)upd('catalog/products',{items:cy0})})}
-function auCode(){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,auL(i),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,s:AU.v,t:auId(it),i:it,b:auCart().map(function(i){var a=auMark(i);return [a.id,a.q]}).filter(function(x){return x[0]})})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function auCode(){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,auL(i),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,s:AU.v,w:startStr(),t:auId(it),i:it,b:auCart().map(function(i){var a=auMark(i);return [a.id,a.q]}).filter(function(x){return x[0]})})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 /* ten sam zestaw tego samego dnia = ta sama lista, więc po powrocie do sklepu postęp zostaje */
 function auId(it){var h=0,s=JSON.stringify(it);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return today()+'.'+(h>>>0).toString(36)}
 function saf(u){return navigator.standalone===true?'x-safari-'+u:u}
@@ -1159,7 +1160,7 @@ function weekBack(){if(needNet())return;S.ubAt=0;var o=weekOf(S.plan.undo),c=S.p
   UW.forEach(function(k){if(UM[k])return;dd[k]=o[k]===undefined?null:o[k]});
   /* Pierwsze cofnięcie: odhaczenia i dopiski od tamtej pory zostają, wraca tylko to, czego teraz nie ma. Powrót (full): dokładnie stan z kopii. */
   Object.keys(UM).forEach(function(k){var a=o[k]||{},b=c[k]||{},x={};
-    Object.keys(a).forEach(function(i){var cur=b[i],stale=k==='ovr'&&cur&&cur.wk&&cur.wk!==o.start;if(full||cur==null||stale)x[i]=k==='extras'?Object.assign({del:false},a[i]):a[i]});
+    Object.keys(a).forEach(function(i){var cur=b[i],stale=(k==='ovr'||k==='au')&&cur&&cur.wk&&cur.wk!==o.start;if(full||cur==null||stale)x[i]=k==='extras'?Object.assign({del:false},a[i]):a[i]});
     if(full)Object.keys(b).forEach(function(i){if(!(i in a))x[i]=UM[k]()});dd[k]=x});
   dd.undo=(me.picks||[]).length||(me.lk||[]).length?JSON.stringify(me):'';plan(dd);if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});S.confirmGen=S.confirmNew=false;o.undo=dd.undo;
   toast('Przywrócono poprzedni tydzień.',o.undo?weekBack:null)}
@@ -1200,6 +1201,7 @@ document.addEventListener('click',function(e){
   if(a==='wset'){sheetWeekSet();return}
   if(a==='auget'){auPaste();return}
   if(a==='auopenk'){S.auOpen=!S.auOpen;render(true);return}
+  if((a==='audone'||a==='auclr'||a==='auback')&&S.canWrite===false){toast('Masz tylko podgląd.');return}
   if(a==='audone'){auDone();return}
   if(a==='auclr'){var ck=auCart(),o0={};ck.forEach(function(i){o0[i.key]=Object.assign({},S.plan.au[i.key])});plan({au:auClear(ck.map(function(i){return i.key}))});toast('Wróciły na listę: '+ck.length+' poz.',function(){plan({au:o0})});return}
   if(a==='auback'){plan({au:auClear([d.key])});return}
