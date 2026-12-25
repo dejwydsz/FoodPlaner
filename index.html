@@ -521,11 +521,13 @@ function auItems(){return compute().filter(function(i){return i.status==='buy'&&
 function auL(i){return i.qty+(i.need?' · '+i.need:'')}
 /* plan.au: {klucz:{s:'k' w koszyku | 'b' nie znaleziono | '' nic, l:ilość z wysyłki, wk:tydzień, n:produkt, q:sztuk, id:id w Auchan}}; „kupione” zostaje osobno, bo koszyk to jeszcze nie zamówienie */
 function auMark(i){var a=((S.plan||{}).au||{})[i.key];return a&&a.wk===startStr()&&(a.s==='b'||a.s==='k'&&a.l===auL(i))?a:null}
+/* której listy dotyczy wynik: początek tygodnia i chwila pobrania listy z planu */
+function auW(){return startStr()+'|'+((S.plan||{}).lat||'')}
 function auCart(){return compute().filter(function(i){return i.au==='k'})}
 function auClear(ks){var o={};ks.forEach(function(k){o[k]={s:''}});return o}
 /* wynik ze skryptu: tekst ze schowka, więc biorę tylko znane pozycje i krótkie napisy */
 function auRead(t){var m=/planerwynik=([\w-]+)/.exec(String(t||''));if(!m)return null;try{var b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var j=JSON.parse(new TextDecoder().decode(a));return j&&Array.isArray(j.r)?j:null}catch(e){return null}}
-function auTake(j){var I={},o={},was={},c={k:0,b:0,z:0,w:j.w!==startStr()},cur=(S.plan.au||{});/* wynik innego tygodnia albo ze starej karty sklepu: ilości bywają takie same, więc samo porównanie nie wystarczy */if(c.w)return c;compute().forEach(function(i){I[i.key]=i});
+function auTake(j){var I={},o={},was={},c={k:0,b:0,z:0,w:j.w!==auW()},cur=(S.plan.au||{});/* wynik innego tygodnia albo ze starej karty sklepu: ilości bywają takie same, więc samo porównanie nie wystarczy */if(c.w)return c;compute().forEach(function(i){I[i.key]=i});
   j.r.slice(0,300).forEach(function(x){if(!Array.isArray(x)||(x[1]!=='k'&&x[1]!=='b'))return;var i=Object.prototype.hasOwnProperty.call(I,x[0])?I[x[0]]:null;if(!i||i.status!=='buy')return;if(x[1]==='k'&&String(x[2])!==auL(i)){c.z++;return}
     o[i.key]={s:x[1],l:auL(i),wk:startStr(),n:String(x[3]||'').slice(0,140),q:x[1]==='k'?Math.min(99,Math.max(1,+x[4]||1)):0,id:/^\d{6,10}$/.test(x[5])?String(x[5]):''};was[i.key]=Object.assign({s:'',l:'',wk:'',n:'',q:0,id:''},cur[i.key]||{});c[x[1]]++});
   if(!c.k&&!c.b)return c;plan({au:o});c.undo=function(){plan({au:was})};return c}
@@ -538,7 +540,7 @@ function auWait(v){try{if(v===undefined){var t=+localStorage.getItem('planer.auc
 /* zamówienie złożone: cała grupa kupiona jednym zapisem, razem z cyklem */
 function auDone(){var L=auCart(),st={},ga={},cy={},cy0={},s0={},a0={};if(!L.length)return;L.forEach(function(i){st[i.key]='got';ga[i.key]=Date.now();s0[i.key]=((S.plan.state||{})[i.key])||'buy';a0[i.key]=Object.assign({},S.plan.au[i.key]);var p=i.p&&S.products[i.p],c=p&&p.cycle;if(c&&c.on){cy[i.p]={cycle:{last:today(),prevLast:c.last||null,snooze:null,force:false,chk:null,init:null}};cy0[i.p]={cycle:{}};['last','prevLast','snooze','force','chk','init'].forEach(function(f){cy0[i.p].cycle[f]=c[f]==null?null:c[f]})}});
   plan({state:st,gat:ga,au:auClear(Object.keys(st))});if(Object.keys(cy).length)upd('catalog/products',{items:cy});toast('Kupione: '+L.length+' poz.',function(){plan({state:s0,au:a0});if(Object.keys(cy0).length)upd('catalog/products',{items:cy0})})}
-function auCode(){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,auL(i),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,s:AU.v,w:startStr(),t:auId(it),i:it,b:auCart().map(function(i){var a=auMark(i);return [a.id,a.q]}).filter(function(x){return x[0]})})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function auCode(){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,auL(i),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,s:AU.v,w:auW(),t:auId(it),i:it,b:auCart().map(function(i){var a=auMark(i);return [a.id,a.q]}).filter(function(x){return x[0]})})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 /* ten sam zestaw tego samego dnia = ta sama lista, więc po powrocie do sklepu postęp zostaje */
 function auId(it){var h=0,s=JSON.stringify(it);for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return today()+'.'+(h>>>0).toString(36)}
 function saf(u){return navigator.standalone===true?'x-safari-'+u:u}

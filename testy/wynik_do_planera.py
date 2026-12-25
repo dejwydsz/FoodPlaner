@@ -16,7 +16,7 @@ try:
     c.grant_permissions(['clipboard-read','clipboard-write'],origin='http://127.0.0.1:8154');g=c.new_page();g.set_default_timeout(6000);g.on('pageerror',lambda e:ok('błąd strony',False,str(e)));g.goto(U);g.wait_for_timeout(2300);return g
   W=lambda g,n=450:g.wait_for_timeout(n);X=lambda g,s:g.evaluate('c=>__x(c)',s);IT=lambda g:X(g,"compute().map(i=>({k:i.key,n:i.name,s:i.status,au:i.au,l:auL(i)}))")
   def wklej(g,t):g.evaluate('t=>navigator.clipboard.writeText(t)',t);X(g,'auWait(true);render(true);1');W(g,200);g.click('[data-act=auget]');W(g)
-  g=planer();dz=X(g,'startStr()');I=[i for i in IT(g) if i['s']=='buy'];n=len(I);ok('na początku nic nie jest w koszyku',n>8 and not any(i['au'] for i in I) and g.locator('[data-act=auopenk]').count()==0)
+  g=planer();dz=X(g,'auW()');I=[i for i in IT(g) if i['s']=='buy'];n=len(I);ok('na początku nic nie jest w koszyku',n>8 and not any(i['au'] for i in I) and g.locator('[data-act=auopenk]').count()==0)
   # przejście do sklepu i powrót
   ok('bez wyjścia do sklepu nie ma zachęty',g.locator('[data-act=auget]').count()==0)
   r=[[I[0]['k'],'k',I[0]['l'],'Produkt pierwszy 1 kg',2,'00111111'],[I[1]['k'],'k',I[1]['l'],'Produkt drugi',1,'00222222'],[I[2]['k'],'b',I[2]['l'],''],[I[3]['k'],'b',I[3]['l'],'Coś niedostępnego'],[I[4]['k'],'k','inna ilość','Nieaktualne',1,'00333333'],['p_nie_ma','k','1','Obce',1,'00444444'],['__proto__','k','1','x',1,'1'],'śmieć']
@@ -39,7 +39,7 @@ try:
   for nz,t,m in(('pusty tekst','cokolwiek','nie ma wyniku'),('lista zamiast wyniku',X(g,'auCode()'),'jeszcze lista'),('uszkodzony','planerwynik=%%%','nie ma wyniku'),('obcy wynik',enc({'v':1,'w':dz,'r':[['p_zzz','k','1','x',1,'1']]}),'nie pasuje')):
     wklej(g,t);q=g.inner_text('#toast');ok('schowek: '+nz,m in q and IT(g)==s0,q)
   wklej(g,enc({'v':1,'w':dz,'r':[[I[5]['k'],'k',I[5]['l'],'<img src=x onerror=window.zle=1>',1,'"><b>']]}));ok('schowek: znaczniki nie działają',not g.evaluate('window.zle') and X(g,"S.plan.au['"+I[5]['k']+"'].id")=='')
-  for nz,w0 in(('wynik z zeszłego tygodnia','2026-01-05'),('wynik bez daty listy',None)):
+  for nz,w0 in(('wynik z zeszłego tygodnia','2026-01-05'),('wynik bez daty listy',None),('ten sam tydzień, ale lista pobrana od nowa',dz.split('|')[0]+'|2026-01-05T10:00:00.000Z')):
     q0=IT(g);wklej(g,enc({'v':1,**({'w':w0} if w0 else {}),'r':[[i['k'],'k',i['l'],'x',1,'00111111'] for i in I]}));ok('schowek: '+nz+' odrzucony','innej listy' in g.inner_text('#toast') and IT(g)==q0,g.inner_text('#toast'))
   X(g,"S.canWrite=false;render(true);1");g.click('[data-act=audone]');W(g);ok('podgląd bez zapisu: „Zamówione” nic nie zmienia','podgląd' in g.inner_text('#toast') and IT(g)==q0);X(g,"S.canWrite=true;render(true);1")
   # nowy tydzień czyści
@@ -52,7 +52,7 @@ try:
     h.wait_for_function("()=>{const r=document.querySelector('#planer-auchan').shadowRoot;return !r.querySelector('.z')&&(r.querySelector('[data-a=give]')||r.querySelector('[data-a=sum]:not([disabled])'))}",timeout=150000);h.wait_for_timeout(300)
     if not h.locator('#planer-auchan [data-a=give]').count():h.locator('#planer-auchan [data-a=sum]').click();h.wait_for_timeout(200)
   g=planer();c=g.context;c.grant_permissions(['clipboard-read','clipboard-write'],origin='https://zakupy.auchan.pl');kod=X(g,'auCode()');h=c.new_page();h.add_init_script("if(location.host==='zakupy.auchan.pl')document.addEventListener('DOMContentLoaded',()=>{"+JS+"\n})");h.goto('https://zakupy.auchan.pl/#'+kod);h.wait_for_timeout(400);h.locator('#planer-auchan [data-a=auto]').click();stan(h);h.locator('#planer-auchan [data-a=give]').click();h.wait_for_timeout(400);ok('sklep: skopiowane','Wróć do Planera' in h.locator('#planer-auchan .p').inner_text());h.screenshot(path=O+'/wk2.png');D=json.loads(h.evaluate("localStorage['planer.lista']"));B=json.loads(h.evaluate("sessionStorage.b||'{}'"));g.bring_to_front();X(g,'auWait(true);render(true);1');g.click('[data-act=auget]');W(g,700)
-  ok('  wynik niesie tydzień listy',D.get('w')==X(g,'startStr()'),D.get('w'))
+  ok('  wynik niesie tydzień listy',D.get('w')==X(g,'auW()'),D.get('w'))
   # to samo po przerwaniu: prosto z ekranu, bez „Co już mam”, i po blokadzie 403
   h3=c.new_page();h3.add_init_script("if(location.host==='zakupy.auchan.pl'){if(!sessionStorage.t){sessionStorage.t=1;localStorage.removeItem('planer.lista')}document.addEventListener('DOMContentLoaded',()=>{"+JS+"\n})}");h3.goto('https://zakupy.auchan.pl/#'+kod);h3.wait_for_timeout(400);h3.evaluate("sessionStorage.blok403=4");h3.locator('#planer-auchan [data-a=auto]').click();h3.wait_for_selector('#planer-auchan >> text=wstrzymał na jakiś czas',timeout=60000);h3.locator('#planer-auchan [data-a=give]').click();h3.wait_for_timeout(400);ok('po blokadzie: przekazuje to, co zdążył','strzałek obok koszyka' in h3.locator('#planer-auchan .p').inner_text() and h3.evaluate('navigator.clipboard.readText()').startswith('planerwynik='));h3.evaluate("sessionStorage.removeItem('blok403')");h3.reload();h3.wait_for_timeout(500);h3.locator('#planer-auchan [data-a=open]').click() if h3.locator('#planer-auchan [data-a=open]').count() else None;h3.evaluate("navigator.clipboard.writeText('x')")
   if not h3.locator('#planer-auchan [data-a=give]').count():h3.locator('#planer-auchan [data-a=sum]').click();h3.wait_for_timeout(200)
