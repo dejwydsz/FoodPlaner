@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>Planer: wynik z Auchan</title>
+<style>:root{--bg:#e7e9ee;--card:#f4f5f8;--text:#161b26;--muted:#5d6676;--accent:#2f6df6}@media(prefers-color-scheme:dark){:root{--bg:#10141c;--card:#1b212d;--text:#eef1f7;--muted:#a2abbb;--accent:#6b9bff}}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--text);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}main{width:min(400px,100%);background:var(--card);border-radius:26px;padding:28px 24px;text-align:center}h1{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}p{margin:0;color:var(--muted)}button{margin-top:18px;min-height:48px;width:100%;border:0;border-radius:14px;background:var(--accent);color:#fff;font:600 17px/1 inherit;font-family:inherit}</style></head>
+<body><main><h1 id="t" role="status">Odbieram wynik…</h1><p id="p">To potrwa chwilę.</p><button id="b" type="button" hidden></button></main>
+<script src="config.js"></script><script>
+/* pośrednik: skrypt w sklepie otwiera tę stronę, gdy Auchan nie pozwala mu wysłać wyniku samemu */
+(function(){var h=location.hash,k=(/[#&]k=([\w-]{32,64})(?:&|$)/.exec(h)||[])[1],d=(/planerwynik=[\w-]+/.exec(h)||[])[0],T=document.getElementById('t'),P=document.getElementById('p'),B=document.getElementById('b'),C=window.PLANER_CONFIG;
+try{history.replaceState(null,'',location.pathname)}catch(e){}
+function say(t,p,b,f){T.textContent=t;P.textContent=p;B.hidden=!b;B.textContent=b||'';B.onclick=f||null}
+function clip(){navigator.clipboard.writeText(d).then(function(){say('Skopiowane','Wróć do Planera i dotknij strzałek obok paska postępu, potem jeszcze raz i „Wklej”.')},function(){say('Nie udało się skopiować','Wróć na stronę Auchan i spróbuj jeszcze raz.')})}
+function go(){say('Odbieram wynik…','To potrwa chwilę.');fetch(C.url+'/rest/v1/rpc/przekaz_wyslij',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.anonKey},body:JSON.stringify({p_kod:k,p_dane:d})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(ok){
+  if(ok===true)say('Planer ma już wynik','Zamknij tę kartę i wróć do aplikacji Planer.');else say('Ta lista wygasła','Otwórz Auchan z Planera jeszcze raz albo skopiuj wynik i wklej go w Planerze.','Skopiuj wynik',clip)}).catch(function(){say('Brak połączenia','Sprawdź internet i spróbuj jeszcze raz.','Spróbuj ponownie',go)})}
+if(!k||!d||!C){say('Nie ma tu wyniku','Ta strona działa tylko po otwarciu z panelu Planera w Auchan.');return}go()})();
+</script></body></html>
