@@ -28,8 +28,10 @@ try:
   def sklep(js=JS):
     c=b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,service_workers='block',color_scheme='dark');c.route('https://zakupy.auchan.pl/**',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=SK));g=c.new_page();g.add_init_script('document.addEventListener("DOMContentLoaded",()=>{'+js+'\n})');return g
   Q=lambda g,s:g.locator('#planer-auchan '+s)
-  for s,jest in((wer,0),('0.3.10',1),('0.4',1),('0.3.5',0),('1.0.0',1),(None,0),('<b>9',0),('9'*50,0)):
-    g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(s));g.wait_for_timeout(400);ok('panel: wersja '+str(s)[:12]+(' = informacja' if jest else ' = cisza'),Q(g,'.nw').count()==jest and Q(g,'[data-a=auto]').count()==1)
+  J9=JS.replace("VER='"+wer+"'","VER='0.3.9'");assert J9.count("VER='0.3.9'")==1  # stały punkt odniesienia dla porównań
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(wer));g.wait_for_timeout(400);ok('panel: bieżąca wersja = cisza',Q(g,'.nw').count()==0 and Q(g,'[data-a=auto]').count()==1)
+  for s,jest in(('0.3.9',0),('0.3.10',1),('0.4',1),('0.3.5',0),('1.0.0',1),(None,0),('<b>9',0),('9'*50,0)):
+    g=sklep(J9);g.goto('https://zakupy.auchan.pl/#'+kod(s));g.wait_for_timeout(400);ok('panel: wersja '+str(s)[:12]+(' = informacja' if jest else ' = cisza'),Q(g,'.nw').count()==jest and Q(g,'[data-a=auto]').count()==1)
   g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod('9.0.0'));g.wait_for_timeout(400);g.screenshot(path=O+'/nw_panel.png');ok('  link do skryptu',Q(g,'.nw a').get_attribute('href')=='https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js')
   Q(g,'[data-a=nonew]').click();ok('„Nie teraz” chowa, lista zostaje',Q(g,'.nw').count()==0 and Q(g,'[data-a=auto]').count()==1);g.reload();g.wait_for_timeout(400);g.goto('https://zakupy.auchan.pl/#'+kod('9.0.0'));g.wait_for_timeout(400);ok('  nie wraca dla tej samej wersji',Q(g,'.nw').count()==0);g.goto('about:blank');g.goto('https://zakupy.auchan.pl/#'+kod('9.0.1'));g.wait_for_timeout(400);ok('  wraca przy następnej',Q(g,'.nw').count()==1)
   Q(g,'[data-a=auto]').click();g.wait_for_timeout(700);ok('  nie przeszkadza w trakcie dodawania',Q(g,'.nw').count()==0)
