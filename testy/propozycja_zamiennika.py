@@ -17,6 +17,9 @@ with sync_playwright() as p:
     if Q('[data-a=sum]').count():Q('[data-a=sum]').first.click()
     x=tx();ok('%d propozycja jest widoczna, koszyk bez zmian'%w,'Propozycja: Śmietanka UHT 30%' in x and 'zwykła zamiast innej' in x and kos()=={'00670209':2},x[:500])
     z=g.evaluate("()=>{const r=document.getElementById('planer-auchan').shadowRoot,b=r.querySelector('[data-j=p]').getBoundingClientRect(),s=b.top;return [b.height,b.right,innerWidth,[...r.querySelectorAll('li')].every(l=>l.scrollWidth<=l.clientWidth+1)]}");ok('  przycisk ma 44 px i nic nie wystaje',z[0]>=44 and z[1]<=z[2] and z[3],z);g.screenshot(path=O+'/zam_%d.png'%w)
-    Q('[data-j=p]').click();g.wait_for_selector('#planer-auchan >> text=Zobacz koszyk',timeout=60000);g.wait_for_timeout(300);r=st()['res'];ok('  po dotknięciu trafia do koszyka i zostaje w podsumowaniu',kos()=={'00670209':2,'00606871':1} and r['p_sm']['s']=='ok' and 'p_cebula' not in r,(kos(),r.get('p_sm')));ok('  nie staje się stałym wyborem',json.loads(g.evaluate("localStorage['planer.wybory']||'{}'"))=={});c.close()
+    if w==393:# sklep najpierw nie potwierdza, człowiek dodaje tę samą propozycję z kart
+      g.evaluate("sessionStorage.gluchy='00606871'");Q('[data-j=p]').click();g.wait_for_selector('#planer-auchan >> text=nie potwierdził dodania',timeout=60000);ok('  brak potwierdzenia: nic nie udaje',kos()=={'00670209':2},kos());g.evaluate("sessionStorage.removeItem('gluchy')");Q('[data-a=pick][data-i="00606871"]').click()
+    else:Q('[data-j=p]').click()
+    g.wait_for_selector('#planer-auchan >> text=Zobacz koszyk',timeout=60000);g.wait_for_timeout(300);r=st()['res'];ok('  po dotknięciu trafia do koszyka i zostaje w podsumowaniu',kos()=={'00670209':2,'00606871':1} and r['p_sm']['s']=='ok' and 'p_cebula' not in r,(kos(),r.get('p_sm')));ok('  nie staje się stałym wyborem',json.loads(g.evaluate("localStorage['planer.wybory']||'{}'"))=={});c.close()
   b.close()
 print('BAD',bad);sys.exit(1 if bad else 0)
