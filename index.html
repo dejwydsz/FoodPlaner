@@ -451,7 +451,7 @@ function viewLista(){
   var nS=buy.filter(function(i){return i.pl==='s'}).length,nO=buy.filter(function(i){return i.pl==='o'}).length;
   var shown=buy.filter(function(i){return i.au!=='k'});
   var h='<header class="top"><div><h1>Zakupy</h1>'+(buy.length?'':'<p class="sub">Lista jest pusta</p>')+listSrc()+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+(altCount()?'<button class="btn" data-act="alts">Warianty ('+altCount()+')</button>':'')+(listSync()==='ok'?'':'<button class="btn pri" data-act="planshop">Pobierz z planu</button>')+'</div></header>';
-  var kosz=buy.filter(function(i){return i.au==='k'}),au1=lsAu()&&buy.length>done+kosz.length,auw=buy.length>0&&auWait();if(buy.length)h+=(au1||auw?'<div class="lgrow">':'')+'<div class="lgprog"><b class="num">'+done+'/'+buy.length+'</b><div class="prog"><i style="width:'+(buy.length?Math.round(done/buy.length*100):0)+'%"></i></div><span>kupione</span></div>';
+  var kosz=buy.filter(function(i){return i.au==='k'}),au1=lsAu()&&buy.length>done+kosz.length,/* wynik wraca sam; strzałki do wklejania tylko wtedy, gdy przy otwieraniu sklepu nie było zasięgu i lista pojechała bez kodu */auw=buy.length>0&&auWait()&&!auKod().c;if(buy.length)h+=(au1||auw?'<div class="lgrow">':'')+'<div class="lgprog"><b class="num">'+done+'/'+buy.length+'</b><div class="prog"><i style="width:'+(buy.length?Math.round(done/buy.length*100):0)+'%"></i></div><span>kupione</span></div>';
   if(au1||auw){var kI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.2l2-8H6.2"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="16.5" cy="19.2" r="1.3"/></svg>',kL='aria-label="Dodaj do koszyka Auchan ('+(buy.length-done-kosz.length)+')"';
     /* czeka wynik ze sklepu: jedna pigułka z dwoma przyciskami, koszyk i synchronizacja */
     h+=auw?'<div class="lgprog auq au2">'+(au1?'<button type="button" data-act="auopen" '+kL+'>'+kI+'</button><i></i>':'')+'<button type="button" data-act="auget" aria-label="Wczytaj wynik z Auchan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.4L4 9.2M4 4.6v4.6h4.6M4.5 13.5a7.8 7.8 0 0 0 13.9 3.1l1.6-1.8M20 19.4v-4.6h-4.6"/></svg></button></div>':'<button type="button" class="lgprog auq" data-act="auopen" '+kL+'>'+kI+'</button>'}
@@ -510,7 +510,7 @@ function sheetCarry(refresh){
   S.sheet={type:'carry'};openSheet(h);
 }
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
-var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.1',code:''};
+var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.2',code:''};
 /* od 0.3.6 skrypt sam mówi o nowszej wersji (dostaje jej numer z listą); starsze tego nie umieją, więc raz przypomina Planer */
 /* „Zamknij” chowa na stałe, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
 function auOld(){try{var z=localStorage.getItem('planer.auskrypt');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&z!=='1'&&z!==today()}catch(e){return false}}
@@ -541,7 +541,7 @@ var auNB=0,auOB=0;
 function auNext(){var k=auKod(),use=lsAu();try{use=use||localStorage.getItem('planer.auuzyte')==='1'}catch(e){}if(auNB||!use||S.canWrite===false||k.n&&Date.now()-k.na<4*864e5||navigator.onLine===false)return;var a=new Uint8Array(24),n;crypto.getRandomValues(a);n=btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,'-').replace(/\//g,'_');auNB=1;
   auSb('przekaz_otworz',{p_kod:n}).then(function(ok){auNB=0;if(ok===true){k=auKod();k.n=n;k.na=Date.now();auKod(k)}})}
 /* kod dla właśnie otwieranej listy; bez zasięgu nowego nie ma, więc najwyżej używam tego sprzed chwili, a gdy i jego brak, zostaje schowek */
-function auUse(){var k=auKod();if(k.n&&Date.now()-k.na<6*864e5){k={c:k.n,ca:Date.now(),v:0}/* nowe otwarcie: odbieram od zera, bo „Na listę” mogło w międzyczasie cofnąć stare wpisy */}else if(k.c&&Date.now()-k.ca<72e6)k.ca=Date.now();else return '';auKod(k);return k.c}
+function auUse(){var k=auKod();if(k.n&&Date.now()-k.na<6*864e5){k={c:k.n,ca:Date.now(),v:0}/* nowe otwarcie: odbieram od zera, bo „Na listę” mogło w międzyczasie cofnąć stare wpisy */}else if(k.c&&Date.now()-k.ca<72e6)k.ca=Date.now();else{if(k.c){delete k.c;auKod(k)}return ''}auKod(k);return k.c}
 /* 'ok' = wynik przyjęty, 'inna' = dotyczy innej listy, 'zmiana' = ilości się zmieniły, '' = nic nowego. Wpis już raz odebrany pomijam, żeby nie cofać tego, co ktoś potem zmienił w Planerze */
 function auOdb(){var k=auKod();if(auOB||!k.c||Date.now()-k.ca>864e5||!ready()||S.canWrite===false)return Promise.resolve('');auOB=1;
   return auSb('przekaz_odbierz',{p_kod:k.c,p_mam:k.v||0}).then(function(d){auOB=0;var z=auKod();if(!d||z.c!==k.c||!(d.wersja>(z.v||0)))return '';var j=d.dane?auRead(d.dane):null,out='';
@@ -552,12 +552,12 @@ function auOdb(){var k=auKod();if(auOB||!k.c||Date.now()-k.ca>864e5||!ready()||S
         else if(zm){out='zmiana';toast('Lista zmieniła się od wysłania. Otwórz Auchan z Planera jeszcze raz.')}}
       if(out==='ok'&&j.f&&!zm){auWait(false);render()}}
     z.v=d.wersja;auKod(z);if(d.dane)auSb('przekaz_odbierz',{p_kod:z.c,p_mam:z.v});return out})}
-/* cz = automat jeszcze nie skończył, więc strzałki zostają */
+/* cz = automat jeszcze nie skończył, więc czekam na dalszy ciąg */
 var auUn=null;function auDone1(c,cz){/* druga porcja, gdy poprzedni komunikat jeszcze wisi: „Cofnij” cofa obie */var el=$('#toast'),pp=el&&el.textContent&&auUn&&toast.u===auUn?auUn:null,c0=c.undo;c.undo=auUn=pp?function(){c0();pp()}:c0;if(!cz)auWait(false);if(S.sheet&&S.sheet.type==='auchan')closeSheet();render(true);toast((c.k?'W koszyku: '+c.k:'')+(c.b?(c.k?', nie':'Nie')+' znaleziono: '+c.b:'')+(c.z?', zmieniona ilość: '+c.z:'')+'.',c.undo)}
 /* po powrocie do Planera próbuję kilka razy, bo wynik mógł wyjść ze sklepu w ostatniej chwili */
 var auTm=[];function auBack(){auTm.forEach(clearTimeout);auTm=[];if(document.visibilityState!=='visible')return;auNext();[300,2500,6000,15000].forEach(function(t){auTm.push(setTimeout(auOdb,t))})}
 document.addEventListener('visibilitychange',auBack);window.addEventListener('online',auBack);
-/* strzałki: najpierw serwer, a schowek dopiero, gdy tam nic nie ma (iPhone daje do niego dostęp tylko zaraz po dotknięciu, więc drugie dotknięcie) */
+/* „Wczytaj wynik”: najpierw serwer, a schowek dopiero, gdy tam nic nie ma (iPhone daje do niego dostęp tylko zaraz po dotknięciu, więc drugie dotknięcie) */
 function auFetch(){var k=auKod();if(!k.c||Date.now()-k.ca>864e5||S.auSch&&Date.now()-S.auSch<6e4){S.auSch=0;auPaste();return}
   auOdb().then(function(w){if(w==='ok'){if(!($('#toast')||{}).textContent)toast('Planer ma już najnowszy wynik.');return}if(w==='zmiana')return;if(w==='inna'){toast('Ten wynik dotyczy innej listy. Otwórz Auchan z Planera jeszcze raz.');return}
     S.auSch=Date.now();toast(k.v?'Nic nowego od ostatniego wyniku. Masz wynik w schowku? Dotknij jeszcze raz.':'Wynik jeszcze nie dotarł. Zajrzyj do panelu w Auchan. Masz go w schowku? Dotknij jeszcze raz.')})}
@@ -1722,7 +1722,7 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
     var AUS=[['a1','Zacznij od listy','Dotknij koszyka obok paska postępu (włączysz go w Ustawieniach) albo „Otwórz Auchan z listą”. Sklep otworzy się w Safari. Zaloguj się i wybierz adres, zanim ruszysz dalej.'],
       ['a2','Automat dodaje','Dotknij „Dodaj automatycznie”. Najpierw sprawdzi, co już masz w koszyku, potem poszuka reszty. Zostaw stronę otwartą. Gdy sklep poprosi o potwierdzenie, że jesteś człowiekiem, zrób to sam.'],
       ['a3','Sprawdź i przekaż','Obejrzyj „Zerknij” i „Do wybrania”. „Zamień” lub „Wybierz” zapamięta Twój wybór, a kosz usuwa nietrafiony produkt. Wynik sam trafia do Planera, także gdy przerwiesz w połowie.'],
-      ['a4','Wróć do Planera','Lista sama się uzupełni: to, co jest w koszyku, znika z działów, a braki dostają znacznik. Gdyby nic się nie zmieniło, dotknij strzałek obok paska postępu.'],
+      ['a4','Wróć do Planera','Lista sama się uzupełni: to, co jest w koszyku, znika z działów, a braki dostają znacznik. Gdyby nic się nie zmieniło, dotknij „Wczytaj wynik z Auchan” w Ustawieniach.'],
       ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem dotknij „Zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
     function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
     function open(kt){var SL=kt==='auchan'?AUS:SLG;if(document.getElementById('tut'))return;var d=document.createElement('div');d.id='tut';d.setAttribute('role','dialog');d.setAttribute('aria-label','Jak to działa');

@@ -7,7 +7,7 @@
 (function(){var h=location.hash,k=(/[#&]k=([\w-]{32,64})(?:&|$)/.exec(h)||[])[1],d=(/planerwynik=[\w-]+/.exec(h)||[])[0],T=document.getElementById('t'),P=document.getElementById('p'),B=document.getElementById('b'),C=window.PLANER_CONFIG;
 try{history.replaceState(null,'',location.pathname)}catch(e){}
 function say(t,p,b,f){T.textContent=t;P.textContent=p;B.hidden=!b;B.textContent=b||'';B.onclick=f||null}
-function clip(){navigator.clipboard.writeText(d).then(function(){say('Skopiowane','Wróć do Planera i dotknij strzałek obok paska postępu, potem jeszcze raz i „Wklej”.')},function(){say('Nie udało się skopiować','Wróć na stronę Auchan i spróbuj jeszcze raz.')})}
+function clip(){navigator.clipboard.writeText(d).then(function(){say('Skopiowane','W Planerze otwórz Ustawienia, Koszyk Auchan i dotknij „Wczytaj wynik”.')},function(){say('Nie udało się skopiować','Wróć na stronę Auchan i spróbuj jeszcze raz.')})}
 function go(){say('Odbieram wynik…','To potrwa chwilę.');fetch(C.url+'/rest/v1/rpc/przekaz_wyslij',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.anonKey},body:JSON.stringify({p_kod:k,p_dane:d})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(ok){
   if(ok===true)say('Planer ma już wynik','Zamknij tę kartę i wróć do aplikacji Planer.');else say('Ta lista wygasła','Otwórz Auchan z Planera jeszcze raz albo skopiuj wynik i wklej go w Planerze.','Skopiuj wynik',clip)}).catch(function(){say('Brak połączenia','Sprawdź internet i spróbuj jeszcze raz.','Spróbuj ponownie',go)})}
 if(!k||!d||!C){say('Nie ma tu wyniku','Ta strona działa tylko po otwarciu z panelu Planera w Auchan.');return}go()})();
