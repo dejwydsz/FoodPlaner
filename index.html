@@ -456,7 +456,7 @@ function viewLista(){
     /* czeka wynik ze sklepu: jedna pigułka z dwoma przyciskami, koszyk i synchronizacja */
     h+=auw?'<div class="lgprog auq au2">'+(au1?'<button type="button" data-act="auopen" '+kL+'>'+kI+'</button><i></i>':'')+'<button type="button" data-act="auget" aria-label="Wczytaj wynik z Auchan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.4L4 9.2M4 4.6v4.6h4.6M4.5 13.5a7.8 7.8 0 0 0 13.9 3.1l1.6-1.8M20 19.4v-4.6h-4.6"/></svg></button></div>':'<button type="button" class="lgprog auq" data-act="auopen" '+kL+'>'+kI+'</button>'}
   if(au1||auw)h+='</div>';
-  if(auOld())h+='<div class="note-bar aunw"><b>Nowa wersja skryptu Auchan ('+AU.v+').</b> Otworzy się strona z kodem: dotknij ikony obok adresu, potem Userscripts, i zaktualizuj. Masz ją już? Dotknij „Zamknij”.<div><a class="btn pri auup" href="'+auSrc()+'>Zaktualizuj</a><button type="button" class="btn" id="au-no">Zamknij</button></div></div>';
+  if(lsAu())h+=auBar();
   h+=lgSeg({all:buy.length,s:nS,o:nO});
   if(buy.length<4)h+='<p class="hint lg-addhint">Coś spoza planu? Dopisz przyciskiem <b>+</b>.</p>';
   if(!buy.length&&!have.length){
@@ -510,12 +510,16 @@ function sheetCarry(refresh){
   S.sheet={type:'carry'};openSheet(h);
 }
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
-var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.2',code:''};
-/* od 0.3.6 skrypt sam mówi o nowszej wersji (dostaje jej numer z listą); starsze tego nie umieją, więc raz przypomina Planer */
-/* „Zamknij” chowa na stałe, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
-function auOld(){try{var z=localStorage.getItem('planer.auskrypt');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&z!=='1'&&z!==today()}catch(e){return false}}
+var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.3',code:''};
+/* panel w sklepie też mówi o nowszej wersji, ale widać go dopiero po wejściu do Auchan, więc przypomina i Planer */
+/* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
+/* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek, albo ta wersja z dniem, w którym dotknął „Zaktualizuj” */
+function auLess(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<4;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d<0}return false}
+/* pasek: na liście tylko u tych, którzy mają tam koszyk Auchan; w Ustawieniach → Koszyk Auchan u każdego, kto z niego korzystał */
+function auBar(){return auOld()?'<div class="note-bar aunw"><b>Nowa wersja skryptu Auchan ('+AU.v+').</b> Otworzy się strona z kodem: dotknij ikony obok adresu, potem Userscripts, i zaktualizuj. Masz ją już? Dotknij „Zamknij”.<div><a class="btn pri auup" href="'+auSrc()+'>Zaktualizuj</a><button type="button" class="btn au-no">Zamknij</button></div></div>':''}
+function auOld(){try{var z=localStorage.getItem('planer.auskrypt'),w=localStorage.getItem('planer.auwer');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&!(w&&!auLess(w,AU.v))&&z!==AU.v&&z!==AU.v+' '+today()}catch(e){return false}}
 function auSrc(){return esc(saf(new URL(AU.f,location.href).href))+'"'+(navigator.standalone===true?'':' target="_blank" rel="noopener"')}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.auup,#au-no,[data-act=auopen]');if(!b)return;try{if(b.dataset.act==='auopen'){localStorage.setItem('planer.auuzyte','1');return}if(localStorage.getItem('planer.auskrypt')!=='1')localStorage.setItem('planer.auskrypt',b.id==='au-no'?'1':today())}catch(_){}setTimeout(function(){render()},300)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.auup,.au-no,[data-act=auopen]');if(!b)return;try{if(b.dataset.act==='auopen'){localStorage.setItem('planer.auuzyte','1');return}if(localStorage.getItem('planer.auskrypt')!==AU.v)localStorage.setItem('planer.auskrypt',b.classList.contains('au-no')?AU.v:AU.v+' '+today())}catch(_){}setTimeout(function(){render();var n=$('#sheet .aunw');if(n&&!auOld())n.remove()},300)});
 function auItems(){return compute().filter(function(i){return i.status==='buy'&&i.au!=='k'})}
 /* opis ilości, z którym pozycja pojechała do sklepu; gdy się zmieni, „w koszyku” przestaje obowiązywać */
 function auL(i){return i.qty+(i.need?' · '+i.need:'')}
@@ -527,7 +531,7 @@ function auCart(){return compute().filter(function(i){return i.au==='k'})}
 /* r = chwila oddania na listę: zmienia numer listy, więc skrypt zaczyna od nowa, zamiast odesłać stary wynik */
 function auClear(ks){var o={};ks.forEach(function(k){o[k]={s:'',r:Date.now()}});return o}
 /* wynik ze skryptu: tekst ze schowka, więc biorę tylko znane pozycje i krótkie napisy */
-function auRead(t){var m=/planerwynik=([\w-]+)/.exec(String(t||''));if(!m)return null;try{var b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var j=JSON.parse(new TextDecoder().decode(a));return j&&Array.isArray(j.r)?j:null}catch(e){return null}}
+function auRead(t){var m=/planerwynik=([\w-]+)/.exec(String(t||''));if(!m)return null;try{var b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var j=JSON.parse(new TextDecoder().decode(a));if(!j||!Array.isArray(j.r))return null;if(/^\d{1,3}(\.\d{1,3}){1,3}$/.test(j.s||''))try{localStorage.setItem('planer.auwer',j.s)}catch(e){}return j}catch(e){return null}}
 function auTake(j){var I={},o={},was={},c={k:0,b:0,z:0,w:j.w!==auW()},cur=(S.plan.au||{});/* wynik innego tygodnia albo ze starej karty sklepu: ilości bywają takie same, więc samo porównanie nie wystarczy */if(c.w)return c;compute().forEach(function(i){I[i.key]=i});
   j.r.slice(0,300).forEach(function(x){if(!Array.isArray(x)||(x[1]!=='k'&&x[1]!=='b'))return;var i=Object.prototype.hasOwnProperty.call(I,x[0])?I[x[0]]:null;if(!i||i.status!=='buy')return;if(x[1]==='k'&&String(x[2])!==auL(i)){c.z++;return}
     o[i.key]={s:x[1],l:auL(i),wk:startStr(),n:String(x[3]||'').slice(0,140),q:x[1]==='k'?Math.min(99,Math.max(1,+x[4]||1)):0,id:/^\d{6,10}$/.test(x[5])?String(x[5]):''};was[i.key]=Object.assign({s:'',l:'',wk:'',n:'',q:0,id:''},cur[i.key]||{});c[x[1]]++});
@@ -583,7 +587,7 @@ function sheetAuchan(){var n=auItems().length,nt=navigator.standalone===true?'':
     '<button type="button" class="btn pri auo" data-act="auopen"'+(n?'':' disabled')+'>'+(n?'Otwórz Auchan z listą ('+n+')':'Lista zakupów jest pusta')+'</button>'+
     '<button type="button" class="btn auo" data-act="auget">Wczytaj wynik z Auchan</button>'+
     '<label class="autg"><span>Pokazuj koszyk na liście zakupów</span><input type="checkbox" id="au-on"'+(lsAu()?' checked':'')+'></label>'+
-    '<p class="mt" style="margin:0 0 14px">Masz już skrypt? Najnowsza wersja to '+AU.v+'. <a class="auup" href="'+auSrc()+'>Zaktualizuj</a></p>'+
+    (auBar()||'<p class="mt" style="margin:0 0 14px">Masz już skrypt? Najnowsza wersja to '+AU.v+'. <a class="auup" href="'+auSrc()+'>Zaktualizuj</a></p>')+
     '<button type="button" class="btn auo" data-act="autut">Jak zrobić zakupy krok po kroku</button>'+
     '<h2 class="auh">Pierwsze uruchomienie na iPhonie</h2><p class="mt" style="margin:0 0 10px">Robisz to raz. Każdy krok zaczyna się od miejsca, w którym masz być.</p><ol class="rvs">'+
     '<li><span><b>App Store:</b> zainstaluj darmową aplikację <a href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">Userscripts</a> i raz ją otwórz.</span></li>'+

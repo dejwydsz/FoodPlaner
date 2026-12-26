@@ -11,7 +11,7 @@ try:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome')
   for w,h,th in((393,852,'light'),(320,568,'dark'),(375,667,'light')):
     c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,service_workers='block',color_scheme=th)
-    c.add_init_script(path=T+'/atrapa.js');c.add_init_script("localStorage['planer.auchan']='1';localStorage['planer.auskrypt']='1';localStorage.tut1='1'")
+    c.add_init_script(path=T+'/atrapa.js');c.add_init_script("localStorage['planer.auchan']='1';localStorage['planer.auwer']='99.0.0';localStorage.tut1='1'")
     c.route('**/index.html',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=H));g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto('http://127.0.0.1:8157/index.html');g.wait_for_timeout(2000)
     g.evaluate('__x("sheetAuchan()")');g.wait_for_timeout(500);g.click('[data-act=autut]');g.wait_for_timeout(700)
     ok('%d arkusz zamknięty, poradnik otwarty'%w,g.locator('#tut').count()==1 and g.locator('#sheet .panel').count()==0)

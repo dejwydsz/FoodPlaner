@@ -11,7 +11,7 @@ try:
  with sync_playwright() as p:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome')
   def planer(w=393,sch='dark'):
-    c=b.new_context(viewport={'width':w,'height':852},device_scale_factor=2,has_touch=True,is_mobile=True,service_workers='block',color_scheme=sch);c.add_init_script(path=T+'/atrapa.js');c.add_init_script("if(location.port==='8154'&&!localStorage.t){localStorage.t=1;localStorage['planer.auchan']='1';localStorage['planer.auskrypt']='1'}")
+    c=b.new_context(viewport={'width':w,'height':852},device_scale_factor=2,has_touch=True,is_mobile=True,service_workers='block',color_scheme=sch);c.add_init_script(path=T+'/atrapa.js');c.add_init_script("if(location.port==='8154'&&!localStorage.t){localStorage.t=1;localStorage['planer.auchan']='1';localStorage['planer.auwer']='99.0.0'}")
     c.route('**/index.html',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=H.replace('var SLD=null','window.__x=function(c){return eval(c)};var SLD=null',1)));c.route('https://zakupy.auchan.pl/**',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=SK))
     c.grant_permissions(['clipboard-read','clipboard-write'],origin='http://127.0.0.1:8154');g=c.new_page();g.set_default_timeout(6000);g.on('pageerror',lambda e:ok('błąd strony',False,str(e)));g.goto(U);g.wait_for_timeout(2300);return g
   W=lambda g,n=450:g.wait_for_timeout(n);X=lambda g,s:g.evaluate('c=>__x(c)',s);IT=lambda g:X(g,"compute().map(i=>({k:i.key,n:i.name,s:i.status,au:i.au,l:auL(i)}))")
