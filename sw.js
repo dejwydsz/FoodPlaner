@@ -1,5 +1,5 @@
 // Prosty service worker: powłoka aplikacji z pamięci podręcznej. Dane i kolejkę zmian trzyma app.js.
-const V = 'planer-v54';
+const V = 'planer-v55';
 const SHELL = ['./', 'index.html', 'app.js', 'slownik.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'auchan/planer-auchan.user.js', 'odbior.html'];
 const WAIT = 2500; // ms: przy słabym zasięgu nie czekamy dłużej na sieć, tylko otwieramy kopię
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((p) => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting())); });

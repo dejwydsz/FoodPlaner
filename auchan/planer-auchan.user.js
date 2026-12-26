@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Planer → koszyk Auchan
 // @description  Przenosi listę zakupów z Planera do koszyka na zakupy.auchan.pl. Nie zamawia, nie płaci, nie omija zabezpieczeń.
-// @version      0.4.2
+// @version      0.4.3
 // @match        https://zakupy.auchan.pl/*
 // @updateURL    https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js
 // @downloadURL  https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js
@@ -12,7 +12,7 @@
 (function(){
 'use strict';
 var old=document.getElementById('planer-auchan');if(old){old.dispatchEvent(new Event('planer-open'));return}
-var KL='planer.lista',VER='0.4.2',KW='planer.wybory',NO={},D={jajka:'jaja z wolnego wybiegu',filet:'filet z piersi kurczaka',ogorek:'ogórek długi',ser_zolty:'ser gouda',mleko_owsiane:'napój owsiany',fasola:'fasola czerwona',makaron_uszka:'makaron uszka',kret:'kret żel do rur'};
+var KL='planer.lista',VER='0.4.3',KW='planer.wybory',NO={},D={jajka:'jaja z wolnego wybiegu',filet:'filet z piersi kurczaka',ogorek:'ogórek długi',ser_zolty:'ser gouda',mleko_owsiane:'napój owsiany',fasola:'fasola czerwona',makaron_uszka:'makaron uszka',kret:'kret żel do rur'};
 var ls={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function nrm(s){return String(s||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
 function txt(e){return e?(e.textContent||'').replace(/\s+/g,' ').trim():''}
@@ -193,7 +193,7 @@ async function del(i,rs){var xt=/^x\d+$/.test(i)?String(i):'',it=xt?{k:xt}:L.i[i
     if(find(r.id)&&(q0=qty(find(r.id)),q0>0||!r.nd||r.dg!=null)){/* karta niedostępnego produktu może nie pokazywać ilości: wtedy nie udaję, że go usunąłem *//* cel zapisuję przed pierwszym kliknięciem: ponowienie i wznowienie nie liczą go od nowa z już zmniejszonej ilości; gdy sztuk przybyło, ktoś dołożył je sam i cel liczę jeszcze raz */if(r.dg==null||q0>r.dq){r.dg=Math.max(oth,q0-(r.bk||!(r.o>0)?g:Math.min(r.o,g)),0)}r.dq=q0;save();goal=Math.max(oth,r.dg);q=q0>goal?await drop(r.id,goal):q0;if(my!==run)return;if(q>goal&&q<q0)r.s='mniej'}}
   catch(e){if(my!==run)return;delete L.dl;save();if(blocked()){fail(e);return}m='Nie mogę teraz szukać w sklepie. Jeśli Auchan prosi o potwierdzenie albo logowanie, zrób to i spróbuj ponownie.'}
   delete L.dl;V.busy=false;V.del='';if(!m&&q<0)m='Nie widzę tego produktu w wynikach sklepu. Usuń go w koszyku: '+r.n+'.';if(!m&&q>goal){r.dq=q;if(q<q0){if(!xt)r.g=q-goal;r.q=q}m='Sklep nie potwierdził usunięcia. Spróbuj jeszcze raz albo usuń w koszyku: '+r.n+'.'}
-  if(m){V.note=m;save();draw();return}
+  if(m){/* niedostępny bez ilości na karcie: następna próba liczy od zera */if(r.nd){delete r.dg;delete r.dq}V.note=m;save();draw();return}
   if(xt){L.cx=L.cx.filter(function(c){return c!==r});save();V.note='Usunięte z koszyka: '+r.n+'.'+(q>0?' Zostało '+q+' szt., bo są potrzebne na listę.':'');V.good=1;draw();V.good=0;return}
   /* wątpliwe trafienie wyrzucone = nietrafione, więc nie wróci samo; pewne wyrzucone = po prostu niepotrzebne */
   var zl0=r.spr&&!/ilość/.test(r.spr);if(zl0&&!nie(it,r.id)){NO[it.k]=(NO[it.k]||[]).concat(r.id).slice(-20);ls.set(KB,NO)}
@@ -306,7 +306,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 function tell(m){if(blocked())V.msg=m;else V.note=m;draw()}
 function giveB(at){return sent()?'<div class="e nw ok" role="status" style="flex-basis:100%;margin:0">Wynik wysłany do Planera.</div>':'<button class="g" data-a="give"'+(at||'')+'>Przekaż do Planera</button>'}
 function result(){var o=rows();
-  var b=new TextEncoder().encode(JSON.stringify({v:1,at:Date.now(),w:L.w||'',f:left()?0:1,r:o})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planerwynik='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  var b=new TextEncoder().encode(JSON.stringify({v:1,s:VER,at:Date.now(),w:L.w||'',f:left()?0:1,r:o})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planerwynik='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function copy(t,ok,no){var nt=function(m){V.good=m===ok;if(blocked())V.msg=m;else V.note=m;draw();V.good=0};try{navigator.clipboard.writeText(t).then(function(){nt(ok)},function(){nt(no)})}catch(e){nt(no)}}
 function summary(){var A={spr:[],brak:[],ok:[]},sv=0;L.i.forEach(function(x){var z=L.res[x.k];if(z&&!gone(z))sv+=z.sv||0;(gone(z)?A.brak:z.spr||z.s==='mniej'?A.spr:A.ok).push([x,z||{}])});
   var tl=[],tz=[],kwo=function(x){return x.toFixed(2).replace('.',',')};L.i.forEach(function(x,i){((L.res[x.k]||{}).tn||[]).forEach(function(o,j){(o.y==='z'?tz:tl).push([x,o,i,j])})});tl.sort(function(a,b){return b[1].sv-a[1].sv});tz.sort(function(a,b){return b[1].pc-a[1].pc});tz=tz.slice(0,5);

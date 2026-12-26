@@ -23,7 +23,12 @@ try:
       with c.expect_page() as np:g.click('.aunw .auup')
       np.value.close()
     W();ok('  znika po dotknięciu',g.locator('.aunw').count()==0);g.reload();W(2300);ok('  i nie wraca',g.locator('.aunw').count()==0)
-    g.evaluate("localStorage['planer.auskrypt']!=='1'&&(localStorage['planer.auskrypt']='2026-01-01')");g.reload();W(2300);ok('  następnego dnia: '+('zamknięte na stałe' if w==393 else 'samo kliknięcie przypomina ponownie'),g.locator('.aunw').count()==(0 if w==393 else 1));c.close()
+    g.evaluate("w=>{if(localStorage['planer.auskrypt']!==w)localStorage['planer.auskrypt']='2026-01-01'}",wer);g.reload();W(2300);ok('  następnego dnia: '+('zamknięte na stałe' if w==393 else 'samo kliknięcie przypomina ponownie'),g.locator('.aunw').count()==(0 if w==393 else 1))
+    # pasek wraca przy każdej kolejnej wersji i znika sam, gdy skrypt poda, że jest aktualny
+    for op,js,ma in(('zamknięty przy starszej wersji wraca przy nowej',"localStorage['planer.auskrypt']='0.4.0'",1),('dawne zamknięcie „na zawsze” już nie obowiązuje',"localStorage['planer.auskrypt']='1'",1),('skrypt podał starszą wersję',"localStorage['planer.auwer']='0.3.9'",1),('skrypt podał aktualną wersję',"localStorage['planer.auwer']='%s'"%wer,0),('0.10 jest nowsze niż 0.4',"localStorage['planer.auwer']='0.10.0'",0)):
+      g.evaluate("localStorage.removeItem('planer.auskrypt');localStorage.removeItem('planer.auwer');"+js);g.reload();W(2000);ok('  '+op,g.locator('.aunw').count()==ma)
+    g.evaluate("localStorage.removeItem('planer.auskrypt');localStorage.removeItem('planer.auwer')");R0=lambda v:'planerwynik='+base64.urlsafe_b64encode(json.dumps({'v':1,'s':v,'r':[]}).encode()).decode().rstrip('=')
+    ok('  numer przychodzi z wynikiem',g.evaluate("t=>(__x('auRead')(t),localStorage['planer.auwer'])",R0(wer))==wer and g.evaluate("t=>(__x('auRead')(t),localStorage['planer.auwer'])",R0('<b>'))==wer);c.close()
   c=b.new_context(viewport={'width':393,'height':852},service_workers='block');c.add_init_script(path=T+'/atrapa.js');g=c.new_page();g.goto('http://127.0.0.1:8152/index.html');g.wait_for_timeout(2300);ok('kto nie używa Auchan, nic nie widzi',g.locator('.aunw').count()==0);c.close()
   def sklep(js=JS):
     c=b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,service_workers='block',color_scheme='dark');c.route('https://zakupy.auchan.pl/**',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=SK));g=c.new_page();g.add_init_script('document.addEventListener("DOMContentLoaded",()=>{'+js+'\n})');return g
