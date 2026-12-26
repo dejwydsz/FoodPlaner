@@ -108,7 +108,7 @@ function words(s){return nrm(s).split(/[^a-z0-9]+/).filter(function(w){return (w
 /* marki środków czystości: w sklepie nazwa zaczyna się od „Płyn…”, „Żel…”, a marka jest na końcu */
 var BR=/^(kret|domestos|pronto)$/;
 /* „Czosnek” to nie „Czosnek granulowany”: takie trafienia nigdy nie idą automatem */
-var PRZ=/^(prazon|granul|susz|marynow|mroz|chips|sos$|przypraw|smak|napoj|prosz|krem(y|u)?$|zup|baton|ciast|herbat|sok$|konserw|kiszon|pasteryz|wedzon|sterylizow|karm|szampon|plyn|przecier|konfitur|dzem|deser|danie|salatk)/;
+var PRZ=/^(zasmaz|prazon|granul|susz|marynow|mroz|chips|sos$|przypraw|smak|napoj|prosz|krem(y|u)?$|zup|baton|ciast|herbat|sok$|konserw|kiszon|pasteryz|wedzon|sterylizow|karm|szampon|plyn|przecier|konfitur|dzem|deser|danie|salatk)/;
 /* inna postać tego samego: nie zamieniam na nią sam, nawet gdy tańsza */
 var FORM=/^(lekk|tart|wiork|instant|laktoz|sztuczn|platk|slupk|pepper|bukiet|mieszank|zestaw|bezglut|kostk|topion|light|bezlakt|wegan|roslin|mini|smazon|pieczon|panier|mielon|pikant|trufl|wanil|czekol|truskaw|malin|kokos|orzech|miod|ziol|czosn|chrupi|odtluszcz|slodzon|serow|kanapk|drob|bez$|dziec|junior|klarow|owsian|migdal|sojow|zageszcz|skonden|kozi|puder|trzcin|jasmin|basmat|brazow|dzik|razow|pelnozi|orkisz|zytni|bialko|grill|marmol|kotlet|rozdrob|zero$|kulecz|talark|pieca$|chrup|solon|wysokobial|indyk)/;
 /* zasady jakości: no = nigdy automatem, yes = szukaj najpierw wśród tych */
