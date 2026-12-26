@@ -1165,7 +1165,7 @@ function saveRecipe(){
     if(s.photo)nf.photo=s.photo;if(s.fav)nf.fav=true;
     S.recipes=Object.assign({},S.recipes);S.recipes[nid]=nf;recp(nid,nf);closeSheet();render(true);toast('Dodano przepis: '+s.t);return}
   var f={ing:s.ing.filter(function(g){return g.q>0||g.sug||UZ[g.u]}).map(function(g){var o=Object.assign({},g);delete o.q0;delete o.o;delete o.chk;return o}),m:1,days:s.days||2,meal:s.meal||'obiad'};
-  var pv=parseFloat(String(s.por).replace(',','.')),po=(S.recipes[s.id]||{}).por||null;pv=pv>0?Math.round(pv*100)/100:null;if(pv!==po)f.por=pv;
+  var pv=parseFloat(String(s.por).replace(',','.')),po=(S.recipes[s.id]||{}).por||null;if(s.por0>0&&String(s.por)===String(s.porS))pv=s.por0;/* pole nieruszane: zapisuję dokładną wartość, nie zaokrąglenie z ekranu */pv=pv>0?Math.round(pv*100)/100:null;if(pv!==po)f.por=pv;
   if(s.photo)f.photo=s.photo;
   if(s.fav!=null)f.fav=s.fav;
   if(s.note!=null)f.note=String(s.note).trim();
@@ -1345,7 +1345,7 @@ document.addEventListener('click',function(e){
   if(a==='start'){plan({start:d.v});return}
   if(a==='gor'){closeSheet();sheetView(d.r);return}
   if(a==='porscale'){readRecipeForm();var ps=S.sheet,pv=porB(ps);if(pv){var pf=pv/ps.por0;ps.ing.forEach(function(g){g.q=Math.round(g.q*pf*1000)/1000;g.q0=g.q});ps.por0=ps.por=ps.porS=pv;toast('Składniki przeliczone ×'+fmt(Math.round(pf*100)/100));drawRecipe()}return}
-  if(a==='scale'){readRecipeForm();var sg=S.sheet.ing[+d.i];if(sg&&sg.q0>0&&sg.q>0){var fc=sg.q/sg.q0;S.sheet.ing.forEach(function(g){if(g!==sg)g.q=Math.round(g.q*fc*1000)/1000;g.q0=g.q});if(S.sheet.por0>0&&!S.sheet.isNew&&!porB(S.sheet)){S.sheet.por0*=fc;S.sheet.por=S.sheet.porS=porR(S.sheet.por0)}toast('Przeliczono wszystkie składniki ×'+fmt(Math.round(fc*100)/100));drawRecipe()}return}
+  if(a==='scale'){readRecipeForm();var sg=S.sheet.ing[+d.i];if(sg&&sg.q0>0&&sg.q>0){var fc=sg.q/sg.q0;S.sheet.ing.forEach(function(g){if(g!==sg)g.q=Math.round(g.q*fc*1000)/1000;g.q0=g.q});if(S.sheet.por0>0&&!S.sheet.isNew){/* ilości urosły, więc i baza porcji; liczby wpisanej ręcznie nie nadpisuję */var pw=porB(S.sheet);S.sheet.por0*=fc;S.sheet.porS=porR(S.sheet.por0);if(!pw)S.sheet.por=S.sheet.porS}toast('Przeliczono wszystkie składniki ×'+fmt(Math.round(fc*100)/100));drawRecipe()}return}
   if(a==='rming'){readRecipeForm();S.sheet.ing.splice(+d.i,1);drawRecipe();return}
   if(a==='rpick'){readRecipeForm();var pp=S.products[d.p]||{},pd=S.sheet.pend;S.sheet.pend=null;S.sheet.ing.push(pd?ingFrom(pd,d.p):{p:d.p,q:0,u:pp.u||'szt.'});S.sheet.ps='';drawRecipe();setTimeout(function(){var ins=document.querySelectorAll('[data-qi]'),x=ins[ins.length-1];if(x&&!x.disabled)x.focus()},60);return}
   if(a==='rnewprod'){readRecipeForm();var rs=S.sheet,tx2=(rs.ps||'').trim();rs.ps='';S.rStash=rs;sheetProduct(null,{n:tx2.charAt(0).toUpperCase()+tx2.slice(1),after:'r',u:rs.pend&&rs.pend.u});return}
