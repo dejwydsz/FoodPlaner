@@ -56,4 +56,11 @@ x=pr({k:'p_feta',n:'Feta',need:30,u:'g',p:1,l:'',pk:200,c:'nab'},R['feta']);ok2(
 x=pr({k:'p_maslo',n:'Masło',need:200,u:'g',p:1,l:'',pk:200,c:'nab'},R['masło']);ok2('na zapas: masło 2+1',x.length===1&&x[0].y==='z'&&x[0].g===3&&Math.abs(x[0].t-11.77)<.01,x);
 x=pr({k:'p_jogurt',n:'Jogurt naturalny',need:180,u:'g',p:1,l:'',pk:180,c:'nab'},R['jogurt naturalny']);ok2('  jogurtu na zapas nie proponuje',!x.some(y=>y.y==='z'),x);
 const m=D.multi;ok2('promocje: przeliczanie',Math.abs(m('2+1 za grosz',5).t-10.01)<.001&&m('Drugi 50% taniej',8).t===12&&m('2 za 11,30 zł',7).t===11.3&&Math.abs(m('Trzeci za 1 gr',2).t-4.01)<.001&&m('22% taniej',5)===null,m('2+1 za grosz',5))}
+// zamiennik jako propozycja: nigdy automatem (poziom 0), tylko do zatwierdzenia
+{const ok3=(n,c,x)=>{bad+=!c;console.log(c?'OK ':'FAIL',n,c?'':JSON.stringify(x))},oc={k:'p_ocet_balsam',n:'Ocet balsamiczny biały',need:0,u:'szt.',p:1,l:'1 × butelka',pk:1,c:'sosy'},ro=[['1','Ocet balsamiczny z Modeny w sprayu Varvello 250 ml','7,99','',0,'',0],['2','Ocet balsamiczny Gino Toschi 250 ml','12,99','',0,'',0],['3','Ocet balsamiczny Ponti 250 ml','9,99','',0,'',0],['4','Krem na bazie octu balsamicznego Ponti 220 g','5,99','',0,'',0],['5','Ocet balsamiczny Tani 250 ml','4,99','',1,'',0],['6','Sos balsamiczny biały Ponti 250 ml','14,79','',0,'',0],['7','Ocet balsamiczny Ponti 50 ml','3,99','',0,'',0]];
+let x=D.zam(oc,ro);ok3('biały balsamiczny: proponuje zwykły, najtańszy dostępny',x.lv===0&&x.z&&x.z.id==='3'&&x.z.g===1&&/zwykły/.test(x.z.w),x);
+x=D.zam({...oc,n:'Biały ocet balsamiczny'},ro);ok3('  odwrotna kolejność słów: to samo',x.z&&x.z.id==='3',x);
+x=D.zam({...oc,k:'p_oc',n:'Ocet balsamiczny'},ro);ok3('  zwykły balsamiczny: bez propozycji zamiennika',x.z===null,x);
+const ma={k:'p_maliny',n:'Maliny',need:80,u:'g',p:1,l:'1 × opak. 125 g',pk:125,c:'warz'};x=D.zam(ma,R['maliny']);ok3('maliny: proponuje mrożone, nie jogurt ani BIO',x.lv===0&&x.z&&x.z.n==='Maliny Auchan 350 g'&&/mrożone/.test(x.z.w),x);
+x=D.zam({...ma,k:'p_c',n:'Cebula'},R['cebula']||[]);ok3('  inne pozycje: bez propozycji',x.z===null,x)}
 console.log('BAD',bad);
