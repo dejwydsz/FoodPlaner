@@ -552,7 +552,7 @@ function auOdb(){var k=auKod();if(auOB||!k.c||Date.now()-k.ca>864e5||!ready()||S
         else if(zm){out='zmiana';toast('Lista zmieniła się od wysłania. Otwórz Auchan z Planera jeszcze raz.')}}
       if(out==='ok'&&j.f&&!zm){auWait(false);render()}}
     z.v=d.wersja;auKod(z);if(d.dane)auSb('przekaz_odbierz',{p_kod:z.c,p_mam:z.v});return out})}
-/* cz = automat jeszcze nie skończył, więc strzałki zostają */
+/* cz = automat jeszcze nie skończył, więc czekam na dalszy ciąg */
 var auUn=null;function auDone1(c,cz){/* druga porcja, gdy poprzedni komunikat jeszcze wisi: „Cofnij” cofa obie */var el=$('#toast'),pp=el&&el.textContent&&auUn&&toast.u===auUn?auUn:null,c0=c.undo;c.undo=auUn=pp?function(){c0();pp()}:c0;if(!cz)auWait(false);if(S.sheet&&S.sheet.type==='auchan')closeSheet();render(true);toast((c.k?'W koszyku: '+c.k:'')+(c.b?(c.k?', nie':'Nie')+' znaleziono: '+c.b:'')+(c.z?', zmieniona ilość: '+c.z:'')+'.',c.undo)}
 /* po powrocie do Planera próbuję kilka razy, bo wynik mógł wyjść ze sklepu w ostatniej chwili */
 var auTm=[];function auBack(){auTm.forEach(clearTimeout);auTm=[];if(document.visibilityState!=='visible')return;auNext();[300,2500,6000,15000].forEach(function(t){auTm.push(setTimeout(auOdb,t))})}
