@@ -456,7 +456,7 @@ function viewLista(){
     /* czeka wynik ze sklepu: jedna pigułka z dwoma przyciskami, koszyk i synchronizacja */
     h+=auw?'<div class="lgprog auq au2">'+(au1?'<button type="button" data-act="auopen" '+kL+'>'+kI+'</button><i></i>':'')+'<button type="button" data-act="auget" aria-label="Wczytaj wynik z Auchan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.4L4 9.2M4 4.6v4.6h4.6M4.5 13.5a7.8 7.8 0 0 0 13.9 3.1l1.6-1.8M20 19.4v-4.6h-4.6"/></svg></button></div>':'<button type="button" class="lgprog auq" data-act="auopen" '+kL+'>'+kI+'</button>'}
   if(au1||auw)h+='</div>';
-  if(auOld())h+='<div class="note-bar aunw"><b>Nowa wersja skryptu Auchan ('+AU.v+').</b> Otworzy się strona z kodem: dotknij ikony obok adresu, potem Userscripts, i zaktualizuj. Masz ją już? Dotknij „Zamknij”.<div><a class="btn pri auup" href="'+auSrc()+'>Zaktualizuj</a><button type="button" class="btn" id="au-no">Zamknij</button></div></div>';
+  if(lsAu())h+=auBar();
   h+=lgSeg({all:buy.length,s:nS,o:nO});
   if(buy.length<4)h+='<p class="hint lg-addhint">Coś spoza planu? Dopisz przyciskiem <b>+</b>.</p>';
   if(!buy.length&&!have.length){
@@ -513,11 +513,13 @@ function sheetCarry(refresh){
 var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.3',code:''};
 /* panel w sklepie też mówi o nowszej wersji, ale widać go dopiero po wejściu do Auchan, więc przypomina i Planer */
 /* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
-/* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek, albo dzień, w którym dotknął „Zaktualizuj” */
+/* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek, albo ta wersja z dniem, w którym dotknął „Zaktualizuj” */
 function auLess(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<4;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d<0}return false}
-function auOld(){try{var z=localStorage.getItem('planer.auskrypt'),w=localStorage.getItem('planer.auwer');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&!(w&&!auLess(w,AU.v))&&z!==AU.v&&z!==today()}catch(e){return false}}
+/* pasek: na liście tylko u tych, którzy mają tam koszyk Auchan; w Ustawieniach → Koszyk Auchan u każdego, kto z niego korzystał */
+function auBar(){return auOld()?'<div class="note-bar aunw"><b>Nowa wersja skryptu Auchan ('+AU.v+').</b> Otworzy się strona z kodem: dotknij ikony obok adresu, potem Userscripts, i zaktualizuj. Masz ją już? Dotknij „Zamknij”.<div><a class="btn pri auup" href="'+auSrc()+'>Zaktualizuj</a><button type="button" class="btn au-no">Zamknij</button></div></div>':''}
+function auOld(){try{var z=localStorage.getItem('planer.auskrypt'),w=localStorage.getItem('planer.auwer');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&!(w&&!auLess(w,AU.v))&&z!==AU.v&&z!==AU.v+' '+today()}catch(e){return false}}
 function auSrc(){return esc(saf(new URL(AU.f,location.href).href))+'"'+(navigator.standalone===true?'':' target="_blank" rel="noopener"')}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.auup,#au-no,[data-act=auopen]');if(!b)return;try{if(b.dataset.act==='auopen'){localStorage.setItem('planer.auuzyte','1');return}if(localStorage.getItem('planer.auskrypt')!==AU.v)localStorage.setItem('planer.auskrypt',b.id==='au-no'?AU.v:today())}catch(_){}setTimeout(function(){render()},300)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.auup,.au-no,[data-act=auopen]');if(!b)return;try{if(b.dataset.act==='auopen'){localStorage.setItem('planer.auuzyte','1');return}if(localStorage.getItem('planer.auskrypt')!==AU.v)localStorage.setItem('planer.auskrypt',b.classList.contains('au-no')?AU.v:AU.v+' '+today())}catch(_){}setTimeout(function(){render();var n=$('#sheet .aunw');if(n&&!auOld())n.remove()},300)});
 function auItems(){return compute().filter(function(i){return i.status==='buy'&&i.au!=='k'})}
 /* opis ilości, z którym pozycja pojechała do sklepu; gdy się zmieni, „w koszyku” przestaje obowiązywać */
 function auL(i){return i.qty+(i.need?' · '+i.need:'')}
@@ -585,7 +587,7 @@ function sheetAuchan(){var n=auItems().length,nt=navigator.standalone===true?'':
     '<button type="button" class="btn pri auo" data-act="auopen"'+(n?'':' disabled')+'>'+(n?'Otwórz Auchan z listą ('+n+')':'Lista zakupów jest pusta')+'</button>'+
     '<button type="button" class="btn auo" data-act="auget">Wczytaj wynik z Auchan</button>'+
     '<label class="autg"><span>Pokazuj koszyk na liście zakupów</span><input type="checkbox" id="au-on"'+(lsAu()?' checked':'')+'></label>'+
-    '<p class="mt" style="margin:0 0 14px">Masz już skrypt? Najnowsza wersja to '+AU.v+'. <a class="auup" href="'+auSrc()+'>Zaktualizuj</a></p>'+
+    (auBar()||'<p class="mt" style="margin:0 0 14px">Masz już skrypt? Najnowsza wersja to '+AU.v+'. <a class="auup" href="'+auSrc()+'>Zaktualizuj</a></p>')+
     '<button type="button" class="btn auo" data-act="autut">Jak zrobić zakupy krok po kroku</button>'+
     '<h2 class="auh">Pierwsze uruchomienie na iPhonie</h2><p class="mt" style="margin:0 0 10px">Robisz to raz. Każdy krok zaczyna się od miejsca, w którym masz być.</p><ol class="rvs">'+
     '<li><span><b>App Store:</b> zainstaluj darmową aplikację <a href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">Userscripts</a> i raz ją otwórz.</span></li>'+
