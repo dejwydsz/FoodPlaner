@@ -41,6 +41,7 @@ with sync_playwright() as p:
     # w wynikach same wyprzedane sztuki (ziaren też nie ma): propozycja i zamiennik mają działać tak samo
     g.evaluate("sessionStorage.b='{}';sessionStorage.brakuje='kolendra cala';delete localStorage['planer.zapas']");lista([KO],'10');ok('  same wyprzedane: propozycja suszonych jest, nic nie wchodzi samo','Propozycja: Kolendra liście suszone' in tx() and kos()=={},(tx()[:400],kos()));s0=g.evaluate('window.szukano');ok('  bez zbędnych powtórek wyszukiwania',s0<=3,s0)
     g.evaluate("localStorage['planer.zapas']=JSON.stringify({p_kol:{id:'00555501',n:'Kolendra liście suszone Kotányi 9 g',q:'kolendra suszona'}})");lista([KO],'11');ok('  same wyprzedane: zapamiętany zamiennik wchodzi',kos()=={'00555501':1},kos())
-    g.evaluate("sessionStorage.b='{}';localStorage['planer.zapas']='{}';localStorage['planer.wybory']=JSON.stringify({p_kol:{id:'00555501',n:'Kolendra liście suszone Kotányi 9 g',q:'kolendra suszona'}})");lista([KO],'12');ok('  suszone jako „Zawsze najpierw”: jedno opakowanie na dwa pęczki',kos()=={'00555501':1},kos());brak('');c.close()
+    g.evaluate("sessionStorage.b='{}';localStorage['planer.zapas']='{}';localStorage['planer.wybory']=JSON.stringify({p_kol:{id:'00555501',n:'Kolendra liście suszone Kotányi 9 g',q:'kolendra suszona'}})");lista([KO],'12');ok('  suszone jako „Zawsze najpierw”: jedno opakowanie na dwa pęczki',kos()=={'00555501':1},kos())
+    g.evaluate("sessionStorage.b='{}'");lista([['p_kol','Kolendra świeża',30,'g',1,'1 × 30 g',30,'warz']],'13');ok('  potrzeba w gramach: też jedno opakowanie suszonych',kos()=={'00555501':1},kos());brak('');c.close()
   b.close()
 print('BAD',bad);sys.exit(1 if bad else 0)

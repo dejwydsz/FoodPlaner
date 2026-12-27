@@ -98,7 +98,7 @@ function mass(u){return u==='g'||u==='ml'}
 function want(it,z){if(!z||!(it.need>0))return 0;if(z.u===it.u||(mass(z.u)&&mass(it.u)))return it.need;if(piece(it)&&mass(z.u))return it.need*wg(it);return 0}
 /* podczas sprawdzania „taniej” porównuję bez zapamiętanego wyboru; samych wyborów nie ruszam */
 function mem(it){return V.scan?null:W[it.k]}
-function packs(it,c){var w=mem(it),z=size(c.n),t=want(it,z);if(w&&w.id===c.id&&w.r&&it.need>0)return cl(it.need*w.r);if(t)return cl(t/z.v);if(herb(it)&&dried(it,c))return 1;if(piece(it)&&z&&mass(z.u)||bag(it,c))return 1;return it.p}
+function packs(it,c){var w=mem(it),z=size(c.n),t=want(it,z);if(w&&w.id===c.id&&w.r&&it.need>0)return cl(it.need*w.r);if(herb(it)&&dried(it,c))return 1;if(t)return cl(t/z.v);if(piece(it)&&z&&mass(z.u)||bag(it,c))return 1;return it.p}
 /* ile zaproponować w panelu: to, czego jeszcze brakuje w koszyku */
 function prop(it,c){var g=packs(it,c);return V.swap&&V.swap.k===it.k&&V.swap.id?g:Math.max(1,g-Math.max(0,(c.q||0)-taken(c.id,it)))}
 /* sztuki tego produktu, które już poszły na poczet innych pozycji listy */

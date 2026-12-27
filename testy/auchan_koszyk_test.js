@@ -1,6 +1,6 @@
 // Rozpoznawanie zawartości koszyka: co wolno uznać za kupione, a co musi iść do szukania. Nazwy ze sklepu.
 const src=require('fs').readFileSync(__dirname+'/../auchan/planer-auchan.user.js','utf8'),cut=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
-const match=new Function('var W={},V={},L={i:[],res:{}};'+src.match(/var KL=[^\n]*/)[0]+cut('function nrm(','function txt(')+cut('/* ---- dopasowanie','/* ---- przebieg')+cut('/* odmiana, której','async function cartList')+'return match')();
+const match=new Function('var W={},V={},L={i:[],res:{}};'+src.match(/var KL=[^\n]*/)[0]+cut('function nrm(','function txt(')+cut('/* ---- dopasowanie','/* ---- przebieg')+cut('/* odmiana, której','async function cartList')+cut('/* świeże zioła: suszone','function subst(')+'return match')();
 let bad=0;const T=(it,c,q,chce)=>{const [n,need,u,p,l,pk,kat]=it,f=match([{k:n==='Jajka'?'p_jajka':'p_x',n,need,u,p,l,pk,c:kat}],[{id:'1',n:c,q,pr:'5,00',pm:'',mr:/mroż/i.test(c),ok:true,y:0}]),jest=!!f.length,w=(f[0]||{}).w||'',dobrze=chce===2?jest&&!w:chce===1?!jest||!!w:!jest;if(!dobrze)bad++;console.log(dobrze?'OK ':'FAIL',n,'<-',c,jest?(w?'zerknij':'jest'):'szukać')};
 const ML=['Mleko',1000,'ml',1,'1 × karton 1 l',1000,'nab'],MA=['Masło',200,'g',1,'1 × kostka 200 g',200,'nab'];
 // inny produkt: nigdy nie uznaję za kupiony

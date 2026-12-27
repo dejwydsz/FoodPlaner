@@ -64,7 +64,7 @@ try:
     for _ in range(n-1):Q(g,'[data-a=more][data-i="00950003"]').click()
     Q(g,'[data-a=pick][data-i="00950003"]').click();g.wait_for_timeout(2500)
     if wiecej:Q(g,'[data-a=auto]').click()
-    got(g);return g
+    got(g);g.evaluate("document.getElementById('planer-auchan').shadowRoot.querySelector('[data-a=mem][data-j=\"1\"]').click()");return g
   g=reczny({},3);k=kos(g);Q(g,'[data-a=scan]').click();got(g);x=tx(g);ok('trzy sztuki: trzy za trzy, uczciwa kwota',k=={'00950003':3} and '3 × Krem pistacjowy Emporio' in x and 'taniej o 39,30 zł' in x,(k,x[:500]));W0=g.evaluate("localStorage['planer.wybory']")
   ok('  zapamiętany wybór nietknięty','00950003' in W0,W0);Q(g,'[data-a=tan]').first.click();got(g);ok('  po zamianie nadal trzy',kos(g)=={'00950009':3},kos(g))
   # przeładowanie w połowie sprawdzania: rusza dalej samo, koszyk i wybory bez zmian
