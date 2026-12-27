@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-I','-m','http.server','8161','--bind','127.0.0.1','-d',R],stderr=subprocess.DEVNULL);time.sleep(1);bad=0
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,'' if c else x)
-J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read();H=open(R+'/index.html').read();U='http://127.0.0.1:8161/index.html';RPC='**/rest/v1/rpc/przekaz_wyslij'
+J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;import panel;JS=panel.odkryj(JS);SK=open(T+'/sklep.html').read();H=open(R+'/index.html').read();U='http://127.0.0.1:8161/index.html';RPC='**/rest/v1/rpc/przekaz_wyslij'
 # ta sama umowa co funkcje w bazie (supabase/migrations)
 class Serwer:
   def __init__(s):s.k={};s.log=[];s.dziala=True;s.ost={}
@@ -43,7 +43,7 @@ try:
   got=lambda g:g.wait_for_selector('#planer-auchan >> text=Zobacz koszyk',timeout=90000)
   UJ=lambda h:json.loads(base64.urlsafe_b64decode(h.split('=')[1]+'==='));LS=lambda a,k:json.loads(a.evaluate("k=>localStorage[k]||'{}'",k));AW=lambda g:json.loads(X(g,'JSON.stringify(S.auw||{})'));SRV=lambda g:g.evaluate("window.__srv('catalog/products').auw||{}")
   lista=lambda g:X(g,"auWait(true),auCode(auUse())");kosz0=lambda a:a.evaluate("sessionStorage.b='{}'")
-  otw=lambda a:a.evaluate("document.getElementById('planer-auchan').shadowRoot.querySelectorAll('details').forEach(d=>d.open=true)");wys=lambda a:(a.wait_for_timeout(300),a.wait_for_selector('#planer-auchan >> text=Wynik wysłany do Planera',timeout=20000))
+  otw=lambda a:wys=lambda a:(a.wait_for_timeout(300),a.wait_for_selector('#planer-auchan >> text=Wynik wysłany do Planera',timeout=20000))
   def tylko(g,n):X(g,"(()=>{const st={};compute().forEach(i=>st[i.key]=i.name===%s?'buy':'got');plan({state:st,au:auClear(compute().filter(i=>i.name===%s).map(i=>i.key))})})()"%(json.dumps(n),json.dumps(n)));g.wait_for_timeout(300)
   s,c,g=para();NM='Śmietanka 30%';J=IT(g);ok('jest pozycja do testu',any(i['n']==NM for i in J),[i['n'] for i in J]);K=[i['k'] for i in J if i['n']==NM][0];tylko(g,NM)
   h=lista(g);ok('bez wyborów lista ich nie niesie',UJ(h)['y']==[],UJ(h));a=sklep(c,h);Q(a,'[data-a=auto]').click();got(a);wys(a);otw(a);B=list(json.loads(a.evaluate('sessionStorage.b')))[0]

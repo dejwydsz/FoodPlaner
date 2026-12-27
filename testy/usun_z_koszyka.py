@@ -2,7 +2,7 @@
 import os,json,base64,sys
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=os.environ.get('WYNIKI','/tmp')
 from playwright.sync_api import sync_playwright
-bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read()
+bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;import panel;JS=panel.odkryj(JS);SK=open(T+'/sklep.html').read()
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,'' if c else x)
 def kod(it,t='1'):return 'planer='+base64.urlsafe_b64encode(json.dumps({'v':1,'t':t,'w':'2026-12-25|2026-12-25T10:00','i':it}).encode()).decode().rstrip('=')
@@ -48,7 +48,7 @@ with sync_playwright() as p:
   # w trakcie usuwania inne przyciski śpią
   g=start([SM,MK],{'slow':'900'});otworz(g);Q(g,'li:has-text("Śmietanka 30%") [data-a=del]').click();g.wait_for_timeout(120);z=Q(g,'[data-a=swap]:not([disabled])').count();u='Usuwam z koszyka' in tx(g);g.wait_for_selector('#planer-auchan >> text=Usunięte z koszyka',timeout=30000);ok('w trakcie: opis i zablokowane przyciski',z==0 and u,(z,u))
   # rozwinięta sekcja nie zwija się po usunięciu
-  g=start([SM,MK]);Q(g,'summary:has-text("Pewne")').click();Q(g,'li:has-text("Śmietanka 30%") [data-a=del]').click();g.wait_for_selector('#planer-auchan >> text=Usunięte z koszyka',timeout=30000);ok('rozwinięta sekcja zostaje rozwinięta',Q(g,'li:has-text("Mleczko kokosowe")').first.is_visible())
+  g=start([SM,MK]);Q(g,'li:has-text("Śmietanka 30%") [data-a=del]').click();g.wait_for_selector('#planer-auchan >> text=Usunięte z koszyka',timeout=30000);ok('rozwinięta sekcja zostaje rozwinięta',Q(g,'li:has-text("Mleczko kokosowe")').first.is_visible())
   # sklep nie pokazuje świeżych: wyjaśnienie i ponowne szukanie samych braków
   SW=[['p_%s'%k,n,2,'szt.',2,'2 szt.',1,'warz'] for k,n in(('cebula','Cebula'),('marchew','Marchewka'),('banan','Banany'))]+[['p_filet','Filet z kurczaka',900,'g',2,'2 × tacka ok. 500 g',500,'mieso']]
   g=start(SW+[MK]);ok('gdy świeże są, nie ma wyjaśnienia ani ponawiania','świeżych' not in tx(g) and 'jeszcze raz' not in tx(g),tx(g)[:300]);k1=kos(g)
