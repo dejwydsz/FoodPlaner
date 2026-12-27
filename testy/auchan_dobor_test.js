@@ -70,6 +70,15 @@ x=D.zam(ko,kr);ok3('kolendra: ziarna i proszek to nie zamiennik liści',x.lv===0
 x=D.zam(ko,kr.concat([['5','Kolendra liście suszone Kotányi 9 g','4,99','',0,'',0]]));ok3('  suszone liście tak',x.z&&x.z.id==='5',x);
 x=D.zam({...nk,k:'p_ko',n:'Koperek'},[['1','Koperek pęczek Warzywa Auchan sztuka','2,99','',1,'',0],['2','Koperek suszony Prymat 8 g','1,68','',0,'',0],['3','Serek z koperkiem 10 g','1,00','',0,'',0]]);ok3('koperek: suszony',x.z&&x.z.id==='2',x);
 x=D.zam({...nk,k:'p_kw',n:'Koper włoski'},[['1','Koper włoski Warzywa Auchan sztuka','5,99','',1,'',0],['2','Koper suszony Prymat 8 g','1,68','',0,'',0]]);ok3('koper włoski to bulwa, nie zioło',x.z===null,x);
+// z raportu 27.12: bułki, burrata, opakowanie odrobinę mniejsze niż na liście
+const bu={k:'p_bu',n:'Bułki / pieczywo wieloziarniste',need:2,u:'szt.',p:2,l:'2 szt.',pk:1,c:'piecz'};
+x=D.pick(bu,[['634693','Rogal wieloziarnisty Inter Europol 120 g','3,69','',0,'',0]]);ok3('bułki wieloziarniste: jedyne wieloziarniste, dwie sztuki, do zerknięcia',x.lv===1&&x.g===2,[x.lv,x.g]);
+x=D.pick({...bu,n:'Bułki'},R['bułki']);ok3('zwykłe bułki na sztuki: dwie, pewne',x.lv===2&&x.g===2,[x.c&&x.c.n,x.lv,x.g]);
+x=D.zam({k:'p_br',n:'Burrata',need:2,u:'szt.',p:2,l:'2 × kulka',pk:1,c:'nab'},R['burrata'].map(r=>/Burrata/.test(r[1])?[...r.slice(0,4),1,...r.slice(5)]:r));ok3('burrata: gdy nie ma, proponuje kulkę mozzarelli',x.lv===0&&x.z&&/ozzarella/.test(x.z.n)&&!/light|mini|wiórki|tart/i.test(x.z.n)&&x.z.g===2,x.z);
+const cz={k:'p_cz',n:'Czekolada mleczna',need:100,u:'g',p:1,l:'1 × tabliczka 100 g',pk:100,c:'sniad'};
+x=D.pick(cz,[['5','Czekolada mleczna E.Wedel 90 g','5,98','',0,'',0]]);ok3('tabliczka 90 g zamiast 100 g: jedna',x.g===1,x.g);
+x=D.pick({...cz,need:190,p:2},[['5','Czekolada mleczna E.Wedel 90 g','5,98','',0,'',0]]);ok3('  dwie tabliczki zostają dwiema',x.g===2,x.g);
+x=D.pick(cz,[['5','Czekolada mleczna X 50 g','2,98','',0,'',0]]);ok3('  a połówki dobiera do potrzeby',x.g===2,x.g);
 x=D.zam({k:'p_b',n:'Bazylia suszona',need:0,u:'szt.',p:1,l:'1 × opak.',pk:1,c:'sosy'},[['1','Bazylia suszona Prymat 10 g','1,68','',1,'',0]]);ok3('  suszona na liście: bez propozycji',x.z===null,x);
 x=D.zam({...ma,k:'p_c',n:'Cebula'},R['cebula']||[]);ok3('  inne pozycje: bez propozycji',x.z===null,x)}
 console.log('BAD',bad);

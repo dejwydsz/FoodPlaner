@@ -95,7 +95,7 @@ async function drop(id,goal){var my=run,c=find(id);if(!c)return -1;var q=qty(c),
 async function put(id,goal){var my=run,c=find(id);if(!c)return 0;var q=qty(c),guard=0;while(my===run&&q<goal&&guard++<40){c=find(id);if(!c)break;var b=q>0?incB(c):addB(c);if(!b)break;b.click();var was=q,nq=await until(function(){var x=find(id),v=x?qty(x):0;return v>was?v:null},8000);if(!nq)break;q=nq;V.beat=Date.now();await wait(350)}return q}
 /* ---- dopasowanie ---- */
 /* pod jaką nazwą sklep trzyma to, co w przepisach nazywa się inaczej */
-var NM=[[/^kumin/,'kmin rzymski mielony'],[/kajmak/,'kajmak masa krówkowa'],[/^wanilia|cukier wanil|ekstrakt.*wanil/,'cukier z wanilią'],[/^olej( roslinny| do smazenia)?$/,'olej rzepakowy'],[/^platki chil|^chil\w* (platki|w platkach)/,'chili kruszone'],[/^cukier (trzcin|braz)/,'cukier trzcinowy'],[/^pestki slon/,'słonecznik łuskany'],[/^curry( w proszku| mielone|$)|^przyprawa curry/,'curry mieszanka przyprawowa'],[/^bob(u)?$/,'bób mrożony'],[/^wolowin\w* (gulasz|na gulasz)|^gulasz wolow/,'gulasz wołowy']];
+var NM=[[/^bulk\w*.*wieloziarn/,'bułka wieloziarnista'],[/^kumin/,'kmin rzymski mielony'],[/kajmak/,'kajmak masa krówkowa'],[/^wanilia|cukier wanil|ekstrakt.*wanil/,'cukier z wanilią'],[/^olej( roslinny| do smazenia)?$/,'olej rzepakowy'],[/^platki chil|^chil\w* (platki|w platkach)/,'chili kruszone'],[/^cukier (trzcin|braz)/,'cukier trzcinowy'],[/^pestki slon/,'słonecznik łuskany'],[/^curry( w proszku| mielone|$)|^przyprawa curry/,'curry mieszanka przyprawowa'],[/^bob(u)?$/,'bób mrożony'],[/^wolowin\w* (gulasz|na gulasz)|^gulasz wolow/,'gulasz wołowy']];
 function size(n){var s=nrm(n).replace(/,/g,'.'),m=/(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/.exec(s),f=1,a;if(m){f=+m[1];a=[0,m[2],m[3]]}else{var re=/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|sztuk\w*|szt)\b/g,x;while((x=re.exec(s)))a=x;if(!a)return null}
   var v=f*parseFloat(a[1]);return a[2]==='kg'?{v:v*1000,u:'g'}:a[2]==='l'?{v:v*1000,u:'ml'}:/^szt/.test(a[2])?{v:v,u:'szt.'}:{v:v,u:a[2]}}
 /* warzywa i owoce liczone w sztukach, sprzedawane na wagę: typowa waga sztuki w gramach */
@@ -107,7 +107,9 @@ function mass(u){return u==='g'||u==='ml'}
 function want(it,z){if(!z||!(it.need>0))return 0;if(z.u===it.u||(mass(z.u)&&mass(it.u)))return it.need;if(piece(it)&&mass(z.u))return it.need*wg(it);return 0}
 /* podczas sprawdzania „taniej” porównuję bez zapamiętanego wyboru; samych wyborów nie ruszam */
 function mem(it){return V.scan?null:W[it.k]}
-function packs(it,c){var w=mem(it),z=size(c.n),t=want(it,z);if(w&&w.id===c.id&&w.r&&it.need>0)return cl(it.need*w.r);if(herb(it)&&dried(it,c))return 1;if(t)return cl(t/z.v);if(piece(it)&&z&&mass(z.u)||bag(it,c))return 1;return it.p}
+/* bułki sprzedawane na sztuki: tyle, ile na liście */
+function bun(it,z){return it.c==='piecz'&&piece(it)&&/^(bulk|kajzer|rogal|pieczyw)/.test(nrm(it.n))&&!!z&&mass(z.u)&&z.v<=150}
+function packs(it,c){var w=mem(it),z=size(c.n),t=want(it,z);if(w&&w.id===c.id&&w.r&&it.need>0)return cl(it.need*w.r);if(herb(it)&&dried(it,c))return 1;if(bun(it,z))return it.p;/* tabliczka 90 g to nadal tabliczka: opakowanie do 10% mniejsze niż na liście liczę jak jedno; nabiał i mięso dobieram do pełnej potrzeby */if(t&&it.pk>1&&/^(sniad|sucho|konw|sosy)$/.test(it.c)&&!piece(it)&&z.v<it.pk&&z.v>=it.pk*.9)return Math.min(cl(t/z.v),it.p);if(t)return cl(t/z.v);if(piece(it)&&z&&mass(z.u)||bag(it,c))return 1;return it.p}
 /* ile zaproponować w panelu: to, czego jeszcze brakuje w koszyku */
 function prop(it,c){var g=packs(it,c);return V.swap&&V.swap.k===it.k&&V.swap.id?g:Math.max(1,g-Math.max(0,(c.q||0)-taken(c.id,it)))}
 /* sztuki tego produktu, które już poszły na poczet innych pozycji listy */
@@ -154,7 +156,7 @@ function rank(it,q,cs){var w=mem(it);cs=cs.map(function(c,i){var r=score(q,it,c,
 /* brakujące słowo może być tylko określeniem; gdy zmienia rodzaj (owsiane, sojowe, migdałowa, lasagne), to inny produkt */
 var SOFT=/^(korzen|mrozon|luskan|swiez|zwykl|kidney|kartonik|rybki|dymk)/;
 /* 2 = pewne, 1 = dodaję i proszę o sprawdzenie, 0 = nie dodaję */
-function sure(it,c){if(!c)return 0;if(c.mine)return 2;if(/ dla [A-ZŁŚŻŹĆ]/.test(it.n))return 0;if(c.ps||rule(it)&&!c.gd)return 0;var z=size(c.n);if(c.nf)return c.hf&&c.hit>=.99?1:0;if(c.hit>=.99)return c.fm.length||it.c==='piecz'&&z&&z.u==='g'&&z.v<=120||bag(it,c)||c.lone||c.chp?1:/puszk/.test(nrm(it.n))&&!/puszk|konserw|zalew/.test(nrm(c.n))?1:piece(it)&&z&&mass(z.u)&&!wg(it)?1:2;return c.hd&&c.hit>=.5&&c.ms.every(function(w){return SOFT.test(w)})?1:0}
+function sure(it,c){if(!c)return 0;if(c.mine)return 2;if(/ dla [A-ZŁŚŻŹĆ]/.test(it.n))return 0;if(c.ps||rule(it)&&!c.gd)return 0;var z=size(c.n);if(c.nf)return c.hf&&c.hit>=.99?1:0;if(bun(it,z)){var wz=/wieloziarn/;if(c.hit>=.99&&!c.fm.length&&!c.lone&&(!wz.test(nrm(it.n))||wz.test(nrm(c.n))))return 2;/* „bułki / pieczywo wieloziarniste”: rogal z ziarnami też, ale do zerknięcia */if(wz.test(nrm(it.n))&&wz.test(nrm(c.n)))return 1}if(c.hit>=.99)return c.fm.length||it.c==='piecz'&&z&&z.u==='g'&&z.v<=120||bag(it,c)||c.lone||c.chp?1:/puszk/.test(nrm(it.n))&&!/puszk|konserw|zalew/.test(nrm(c.n))?1:piece(it)&&z&&mass(z.u)&&!wg(it)?1:2;return c.hd&&c.hit>=.5&&c.ms.every(function(w){return SOFT.test(w)})?1:0}
 function why(it,c){var z=size(c.n);return c.hit<.99?'nazwa pasuje tylko częściowo':c.nf?'sprawdź, czy świeże':c.fm.length?'sprawdź rodzaj':c.lone?'widzę tylko BIO':c.chp?'dużo tańszy, zerknij na skład':bag(it,c)||it.c==='piecz'?'sprawdź ilość':/puszk/.test(nrm(it.n))&&!/puszk|konserw|zalew/.test(nrm(c.n))?'sprawdź, czy z puszki':piece(it)&&z&&mass(z.u)&&!wg(it)?'sprawdź ilość':''}
 function phrase(it){var dk=it.k.replace(/^p_/,'');return (mem(it)||{}).q||(dk==='kret'&&!/zel/.test(nrm(it.n))?'':D[dk])||(NM.filter(function(x){return x[0].test(nrm(it.n))})[0]||[])[1]||it.n.replace(/ dla [A-ZŁŚŻŹĆ]\S*/g,' ').replace(/\(.*?\)/g,' ').split('/')[0].replace(/ (śwież\S*|suszon\S* na wagę|z puszki|w puszce|w kartoniku|w plastrach)(?= |$)/gi,' ').replace(/\s+/g,' ').trim()}
 /* ---- przebieg ---- */
@@ -177,7 +179,7 @@ async function show(q){var it=item();if(!it){draw();return}var my=++run;V.q=q||p
 /* tańszy, ale inny produkt: nigdy sam, tylko jako propozycja */
 var SUB=[[/^feta/,/favita|typu greckiego|do salatek/,'podobny ser, ale nie grecka feta'],[/^parmez/,/grana padano|dziugas|twardy.*typu/,'inny twardy ser'],[/^halloumi/,/typu cypryj/,'ser typu cypryjskiego'],[/^maslo klar/,/ghee|klarowan/,'inna marka'],[/^krewet/,/koktajl/,'mniejsze krewetki']];
 /* gdy nie ma pewnego trafienia: bliski zamiennik jako propozycja do zatwierdzenia; sam go nigdy nie biorę ani nie zapamiętuję */
-var ZAM=[[/^(?=.*bial)(bial\w* )?ocet balsam/,function(n){var z=size(n);/* miniaturki po 50 ml wychodzą najtaniej, a na nic nie starczą */return /^ocet balsam/.test(n)&&!/bial|spray|krem/.test(n)&&!(z&&z.v<200)},'zwykły zamiast białego']];
+var ZAM=[[/^(?=.*bial)(bial\w* )?ocet balsam/,function(n){var z=size(n);/* miniaturki po 50 ml wychodzą najtaniej, a na nic nie starczą */return /^ocet balsam/.test(n)&&!/bial|spray|krem/.test(n)&&!(z&&z.v<200)},'zwykły zamiast białego'],[/^burrat/,function(n){return /mozzarell/.test(n)&&!/tart|wiork|plast|kostk|mini|light|kulecz|pizz|smak/.test(n)},'mozzarella zamiast burraty']];
 /* świeże zioła: suszone liście, nigdy ziarna ani proszek z nasion (kolendra w ziarnach smakuje zupełnie inaczej) */
 var HERB=/^(natk|pietruszk\w* (natk|nac)|koper(ek|ku)?\b(?! wlosk)|kolendr|bazyli|szczypior|miet|tymian|rozmaryn|oregan|szalwi|majeran|lubczyk|estragon)/;
 function hn(it){return nrm(it.n).replace(/^swiez\w* /,'')}
