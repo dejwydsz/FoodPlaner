@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-I','-m','http.server','8158','--bind','127.0.0.1','-d',R],stderr=subprocess.DEVNULL);time.sleep(1);bad=0
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,'' if c else x)
-J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read();H=open(R+'/index.html').read();U='http://127.0.0.1:8158/index.html';RPC='**/rest/v1/rpc/przekaz_wyslij'
+J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;import panel;JS=panel.odkryj(JS);SK=open(T+'/sklep.html').read();H=open(R+'/index.html').read();U='http://127.0.0.1:8158/index.html';RPC='**/rest/v1/rpc/przekaz_wyslij'
 # ta sama umowa co funkcje w bazie (supabase/migrations)
 class Serwer:
   def __init__(s):s.k={};s.log=[];s.dziala=True;s.ost={}
@@ -50,7 +50,7 @@ try:
   # ręczna zmiana w Planerze nie wraca po kolejnym wyniku z tej samej wizyty
   wk=[q for q in D if D[q][1]=='k'];X(g,"plan({au:auClear(['%s'])})"%wk[0]);g.wait_for_timeout(200)
   if len(wk)>1:
-    a.evaluate("document.getElementById('planer-auchan').shadowRoot.querySelectorAll('details').forEach(d=>d.open=true)");n=D[wk[1]][3];Q(a,'li:has-text("%s") [data-a=del]'%n).first.click();a.wait_for_selector('#planer-auchan >> text=Usunięte z koszyka',timeout=30000);a.wait_for_selector('#planer-auchan >> text=Wynik wysłany do Planera',timeout=15000);wroc(g);J={i['k']:i['au'] for i in IT(g)};ok('usunięcie w sklepie dociera samo, „Na listę” zostaje',J[wk[1]]=='b' and J[wk[0]]=='',J)
+    n=D[wk[1]][3];Q(a,'li:has-text("%s") [data-a=del]'%n).first.click();a.wait_for_selector('#planer-auchan >> text=Usunięte z koszyka',timeout=30000);a.wait_for_selector('#planer-auchan >> text=Wynik wysłany do Planera',timeout=15000);wroc(g);J={i['k']:i['au'] for i in IT(g)};ok('usunięcie w sklepie dociera samo, „Na listę” zostaje',J[wk[1]]=='b' and J[wk[0]]=='',J)
   else:ok('za mało pozycji w koszyku do testu',False,D)
   c.close()
   # przerwane w połowie

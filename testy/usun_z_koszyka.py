@@ -2,7 +2,7 @@
 import os,json,base64,sys
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=os.environ.get('WYNIKI','/tmp')
 from playwright.sync_api import sync_playwright
-bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read()
+bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;import panel;JS=panel.odkryj(JS);SK=open(T+'/sklep.html').read()
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,'' if c else x)
 def kod(it,t='1'):return 'planer='+base64.urlsafe_b64encode(json.dumps({'v':1,'t':t,'w':'2026-12-25|2026-12-25T10:00','i':it}).encode()).decode().rstrip('=')
@@ -47,8 +47,6 @@ with sync_playwright() as p:
   g=start([SM,MK]);g.evaluate("sessionStorage.blok403=1");kosz(g,'Śmietanka 30%');ok('blokada: staje i pamięta postęp','wstrzymał' in tx(g) and kos(g).get('00606871')==1 and res(g)['p_sm']['s']=='ok',tx(g)[:200])
   # w trakcie usuwania inne przyciski śpią
   g=start([SM,MK],{'slow':'900'});otworz(g);Q(g,'li:has-text("Śmietanka 30%") [data-a=del]').click();g.wait_for_timeout(120);z=Q(g,'[data-a=swap]:not([disabled])').count();u='Usuwam z koszyka' in tx(g);g.wait_for_selector('#planer-auchan >> text=Usunięte z koszyka',timeout=30000);ok('w trakcie: opis i zablokowane przyciski',z==0 and u,(z,u))
-  # rozwinięta sekcja nie zwija się po usunięciu
-  g=start([SM,MK]);Q(g,'summary:has-text("Pewne")').click();Q(g,'li:has-text("Śmietanka 30%") [data-a=del]').click();g.wait_for_selector('#planer-auchan >> text=Usunięte z koszyka',timeout=30000);ok('rozwinięta sekcja zostaje rozwinięta',Q(g,'li:has-text("Mleczko kokosowe")').first.is_visible())
   # sklep nie pokazuje świeżych: wyjaśnienie i ponowne szukanie samych braków
   SW=[['p_%s'%k,n,2,'szt.',2,'2 szt.',1,'warz'] for k,n in(('cebula','Cebula'),('marchew','Marchewka'),('banan','Banany'))]+[['p_filet','Filet z kurczaka',900,'g',2,'2 × tacka ok. 500 g',500,'mieso']]
   g=start(SW+[MK]);ok('gdy świeże są, nie ma wyjaśnienia ani ponawiania','świeżych' not in tx(g) and 'jeszcze raz' not in tx(g),tx(g)[:300]);k1=kos(g)
@@ -83,6 +81,6 @@ with sync_playwright() as p:
   g.evaluate("()=>{const l=JSON.parse(localStorage['planer.lista']);l.cx[0].t+=' (niedostępne)';delete l.cx[0].n;localStorage['planer.lista']=JSON.stringify(l);sessionStorage.b='{}'}");g.reload();g.wait_for_timeout(400);Q(g,'[data-a=open]').click();otworz(g);Q(g,'[data-a=del][data-i="x00670209"]').click();g.wait_for_selector('#planer-auchan >> text=Nie widzę tego produktu',timeout=30000);ok('niedostępny bez ilości: nie udaje, że usunął','nie na liście (1)' in tx(g))
   # wygląd: mieści się na wąskim telefonie
   for w,h,t in((393,852,'light'),(320,568,'dark')):
-    g=start([['p_marchew','Marchewka',14,'szt.',14,'14 szt. · potrzeba',1,'warz'],SM,CE],w=w,h=h,tryb=t);otworz(g);g.wait_for_timeout(200);z=g.evaluate("[...document.getElementById('planer-auchan').shadowRoot.querySelectorAll('li')].map(l=>{const d=l.querySelector('div').getBoundingClientRect(),q=[...l.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return [d.width,Math.min(...q.map(b=>Math.min(b.width,b.height))),Math.max(...q.map(b=>b.right)),q.every((b,i)=>!i||b.left>=q[i-1].right)]})");ok('%d px: tekst ma miejsce, przyciski 44 px'%w,all(a[0]>=(120 if w==320 else 180) and a[1]>=44 and a[2]<=w-8 and a[3] for a in z),z);g.screenshot(path=O+'/usun_%d.png'%w)
+    g=start([['p_marchew','Marchewka',14,'szt.',14,'14 szt. · potrzeba',1,'warz'],SM,CE],w=w,h=h,tryb=t);otworz(g);g.wait_for_timeout(200);z=g.evaluate("[...document.getElementById('planer-auchan').shadowRoot.querySelectorAll('li')].map(l=>{const d=l.querySelector('.ro>*').getBoundingClientRect(),q=[...l.querySelectorAll('.ac button,.ro .k')].map(b=>b.getBoundingClientRect());return [d.width,Math.min(...q.map(b=>Math.min(b.width,b.height))),Math.max(...q.map(b=>b.right)),q.every((b,i)=>!i||b.left>=q[i-1].right||b.top>=q[i-1].bottom)]})");ok('%d px: tekst ma miejsce, przyciski 44 px'%w,all(a[0]>=(120 if w==320 else 180) and a[1]>=44 and a[2]<=w-8 and a[3] for a in z),z);g.screenshot(path=O+'/usun_%d.png'%w)
   b.close()
 print('BAD',bad);sys.exit(1 if bad else 0)

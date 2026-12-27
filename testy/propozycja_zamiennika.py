@@ -2,7 +2,7 @@
 import os,json,base64,sys
 T=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(T);O=os.environ.get('WYNIKI','/tmp')
 from playwright.sync_api import sync_playwright
-bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;SK=open(T+'/sklep.html').read()
+bad=0;J0=open(R+'/auchan/planer-auchan.user.js').read();JS=J0.replace('var GAP=4000,REST=60000','var GAP=0,REST=2500');assert JS!=J0;import panel;JS=panel.odkryj(JS);SK=open(T+'/sklep.html').read()
 def ok(n,c,x=''):
   global bad;bad+=not c;print('OK ' if c else 'FAIL',n,'' if c else x)
 kod='planer='+base64.urlsafe_b64encode(json.dumps({'v':1,'t':'1','w':'2026-12-28|2026-12-28T10:00','i':[['p_sm','Śmietanka 30%',250,'ml',1,'1 × 250 ml',250,'nab'],['p_mleczko_kok','Mleczko kokosowe',800,'ml',2,'2 × puszka 400 ml',400,'sucho'],['p_cebula','Cebula',2,'szt.',2,'2 szt.',1,'warz']]}).encode()).decode().rstrip('=')

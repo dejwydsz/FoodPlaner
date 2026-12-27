@@ -512,7 +512,7 @@ function sheetCarry(refresh){
   S.sheet={type:'carry'};openSheet(h);
 }
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
-var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.6',code:''};
+var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.5.0',code:''};
 /* panel w sklepie też mówi o nowszej wersji, ale widać go dopiero po wejściu do Auchan, więc przypomina i Planer */
 /* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
 /* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek, albo ta wersja z dniem, w którym dotknął „Zaktualizuj” */
@@ -583,7 +583,7 @@ function auWait(v){try{if(v===undefined){var t=+localStorage.getItem('planer.auc
 /* zamówienie złożone: cała grupa kupiona jednym zapisem, razem z cyklem */
 function auDone(){var L=auCart(),st={},ga={},cy={},cy0={},s0={},a0={};if(!L.length)return;L.forEach(function(i){st[i.key]='got';ga[i.key]=Date.now();s0[i.key]=((S.plan.state||{})[i.key])||'buy';a0[i.key]=Object.assign({},S.plan.au[i.key]);var p=i.p&&S.products[i.p],c=p&&p.cycle;if(c&&c.on){cy[i.p]={cycle:{last:today(),prevLast:c.last||null,snooze:null,force:false,chk:null,init:null}};cy0[i.p]={cycle:{}};['last','prevLast','snooze','force','chk','init'].forEach(function(f){cy0[i.p].cycle[f]=c[f]==null?null:c[f]})}});
   plan({state:st,gat:ga,au:auClear(Object.keys(st))});if(Object.keys(cy).length)upd('catalog/products',{items:cy});toast('Kupione: '+L.length+' poz.',function(){plan({state:s0,au:a0});if(Object.keys(cy0).length)upd('catalog/products',{items:cy0})})}
-function auCode(kod){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,auL(i),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,s:AU.v,h:kod||undefined,w:auW(),t:auId(it),i:it,y:auWl(it),b:auCart().map(function(i){var a=auMark(i);return [a.id,a.q]}).filter(function(x){return x[0]})})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function auCode(kod){var it=auItems().map(function(i){var p=i.p&&S.products[i.p]||{},n=p.flat||p.bulk?1:Math.max(1,parseInt(String(i.qty),10)||1);return [i.key,i.name,p.flat?0:Math.round((i.needN||0)*100)/100,p.flat?'':i.u||'',n,auL(i),p.pk||0,i.cat||'']}),b=new TextEncoder().encode(JSON.stringify({v:1,s:AU.v,m:document.documentElement.getAttribute('data-theme')||'',h:kod||undefined,w:auW(),t:auId(it),i:it,y:auWl(it),b:auCart().map(function(i){var a=auMark(i);return [a.id,a.q]}).filter(function(x){return x[0]})})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planer='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 /* ten sam zestaw tego samego dnia = ta sama lista, więc po powrocie do sklepu postęp zostaje */
 function auId(it){var h=0,s=JSON.stringify(it)+it.map(function(x){var a=((S.plan||{}).au||{})[x[0]];return a&&a.s!=='k'&&a.r||''}).join();for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return today()+'.'+(h>>>0).toString(36)}
 function saf(u){return navigator.standalone===true?'x-safari-'+u:u}
@@ -602,7 +602,7 @@ function sheetAuchan(){var n=auItems().length,nt=navigator.standalone===true?'':
     '<li><span><b>App Store:</b> zainstaluj darmową aplikację <a href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">Userscripts</a> i raz ją otwórz.</span></li>'+
     '<li><span><b>Strona Auchan:</b> <a href="'+esc(saf(AU.u))+'"'+nt+'>otwórz zakupy.auchan.pl w Safari</a> i zaloguj się. Dotknij ikony obok adresu, a potem Userscripts. Gdy Safari zapyta o dostęp, wybierz „Zawsze pozwalaj”, potem „w tej witrynie”.<small class="aus">Nie widzisz Userscripts? W tym samym menu dotknij „Zarządzaj rozszerzeniami” i włącz je.</small></span></li>'+
     '<li><span><b>Strona z kodem:</b> <a class="auup" href="'+auSrc()+'>otwórz skrypt Planera w Safari</a>. Zobaczysz sam tekst kodu, tak ma być. Dotknij ikony obok adresu, potem Userscripts, i zainstaluj skrypt.<small class="aus">Gdy Safari zapyta o dostęp do tej strony, wystarczy zgoda na jeden dzień.</small></span></li>'+
-    '<li><span><b>Strona Auchan:</b> wróć na nią i ją odśwież. Przy lewej krawędzi pojawi się wąski zielony pasek „Planer”. To znak, że wszystko działa.</span></li>'+
+    '<li><span><b>Strona Auchan:</b> wróć na nią i ją odśwież. Przy lewej krawędzi pojawi się wąski niebieski pasek „Planer”. To znak, że wszystko działa.</span></li>'+
     '<li><span><b>Planer:</b> wróć tutaj i dotknij „Otwórz Auchan z listą” na górze.</span></li></ol>'+
     '<details class="aud"><summary>Bez instalowania: zakładka</summary><p class="mt">Dodaj dowolną stronę do zakładek w Safari, edytuj tę zakładkę i w polu adresu wklej skopiowany kod. Na stronie Auchan wybierz tę zakładkę. Auchan może blokować zakładki, wtedy użyj sposobu powyżej.</p><button type="button" class="btn" data-act="aubm">Skopiuj kod zakładki</button></details>'+
     '<div class="sheetbar"><button class="btn" data-act="closebtn">Zamknij</button></div>')}
@@ -1743,7 +1743,7 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
       ['4-baza','Baza produktów','Tu ustawiasz dział sklepu, opakowanie i co ile kupujesz rzeczy, które się kończą.']];
     var AUS=[['a1','Zacznij od listy','Dotknij koszyka obok paska postępu (włączysz go w Ustawieniach) albo „Otwórz Auchan z listą”. Sklep otworzy się w Safari. Zaloguj się i wybierz adres, zanim ruszysz dalej.'],
       ['a2','Automat dodaje','Dotknij „Dodaj automatycznie”. Najpierw sprawdzi, co już masz w koszyku, potem poszuka reszty. Zostaw stronę otwartą. Gdy sklep poprosi o potwierdzenie, że jesteś człowiekiem, zrób to sam.'],
-      ['a3','Sprawdź i przekaż','Obejrzyj „Zerknij” i „Do wybrania”. „Zamień” i „Wybierz” działają na te zakupy, chyba że zapamiętasz produkt: „Zawsze najpierw” albo „Gdy zabraknie”. Zapamiętane są wspólne dla domu. Kosz usuwa nietrafiony produkt. Wynik sam trafia do Planera, także gdy przerwiesz w połowie.'],
+      ['a3','Sprawdź i przekaż','Zajrzyj do „Do sprawdzenia”, a w „Gotowe” dotknij produktu, żeby go zmienić. „Zamień” i „Wybierz” działają na te zakupy, chyba że zapamiętasz produkt: „Zawsze najpierw” albo „Gdy zabraknie”. Zapamiętane są wspólne dla domu. Kosz usuwa nietrafiony produkt. Wynik sam trafia do Planera, także gdy przerwiesz w połowie.'],
       ['a4','Wróć do Planera','Lista sama się uzupełni: to, co jest w koszyku, znika z działów, a braki dostają znacznik. Gdyby nic się nie zmieniło, dotknij „Wczytaj wynik z Auchan” w Ustawieniach.'],
       ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem dotknij „Zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
     function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
