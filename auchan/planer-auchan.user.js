@@ -381,7 +381,7 @@ R.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)
   else if(a==='row'){var rk=(L.i[+i]||{}).k;V.row=V.row===rk?null:rk;draw()}
   else if(a==='paste'){(navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText():Promise.reject()).then(function(t){if(!take(t))V.msg='W schowku nie ma listy z Planera.';draw()}).catch(function(){V.msg='Safari nie dało dostępu do schowka.';draw()})}
   else if(a==='odnowa'){/* jedyna droga, którą rzeczy uznane za włożone wracają do szukania */L.zg=1;save();V.sum=0;V.tab=null;delete L.rt;V.started=true;V.note='';auto()}
-  else if(a==='auto'){V.sum=0;V.tab=null;delete L.rt;V.started=true;V.note='';auto()}
+  else if(a==='auto'){delete L.zg;V.sum=0;V.tab=null;delete L.rt;V.started=true;V.note='';auto()}
   else if(a==='hand'){V.sum=0;V.started=true;if(L.res[item()&&item().k])next();show()}
   else if(a==='peek'){V.peek=!V.peek;V.open=true;draw()}
   else if(a==='stop'&&V.scan)endScan('')
