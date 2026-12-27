@@ -64,7 +64,7 @@ try:
     for _ in range(n-1):Q(g,'[data-a=more][data-i="00950003"]').click()
     Q(g,'[data-a=pick][data-i="00950003"]').click();g.wait_for_timeout(2500)
     if wiecej:Q(g,'[data-a=auto]').click()
-    got(g);return g
+    got(g);g.evaluate("document.getElementById('planer-auchan').shadowRoot.querySelector('[data-a=mem][data-j=\"1\"]').click()");return g
   g=reczny({},3);k=kos(g);Q(g,'[data-a=scan]').click();got(g);x=tx(g);ok('trzy sztuki: trzy za trzy, uczciwa kwota',k=={'00950003':3} and '3 × Krem pistacjowy Emporio' in x and 'taniej o 39,30 zł' in x,(k,x[:500]));W0=g.evaluate("localStorage['planer.wybory']")
   ok('  zapamiętany wybór nietknięty','00950003' in W0,W0);Q(g,'[data-a=tan]').first.click();got(g);ok('  po zamianie nadal trzy',kos(g)=={'00950009':3},kos(g))
   # przeładowanie w połowie sprawdzania: rusza dalej samo, koszyk i wybory bez zmian
@@ -102,7 +102,7 @@ try:
   ok('raport w połowie listy','Dodane: 1 z 4' in x and 'Mleczko ×2 (5,00 zł)' in y and 'Rambutan' in y and 'BRAK' in y and y.count('jeszcze nie szukane')==2 and 'Raport skopiowany' in tx(g) and g.evaluate('window.szukano||0')==n,(x[:300],y));g.screenshot(path=O+'/au_rap.png')
   ok('  koszyk ze starszej wersji: bez zbędnego sprawdzania wszystkiego',Q(g,'[data-a=scan]').count()==0);Q(g,'[data-a=unsum]').click();ok('  powrót do listy',Q(g,'form').count()==1 and 'Śmietanka' in tx(g) and g.evaluate('window.szukano||0')==n,tx(g)[:200])
   # podgląd przy widocznych wynikach: po powrocie ta sama pozycja i jej własne produkty (recenzent: mleczko lądowało jako śmietanka)
-  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00670209"]').wait_for(timeout=20000);Q(g,'[data-a=sum]').click();Q(g,'[data-a=unsum]').click();x=Q(g,'.b > .n').inner_text();ok('podgląd i powrót: ta sama pozycja','Mleczko' in x and Q(g,'[data-a=pick][data-i="00670209"]').count()==1,x);Q(g,'[data-a=pick][data-i="00670209"]').click();g.wait_for_timeout(3500);W=json.loads(g.evaluate("localStorage['planer.wybory']"));ok('  zapamiętany przy właściwej pozycji',list(W)==['p_mleczko_kok'],W)
+  g=sklep();g.goto('https://zakupy.auchan.pl/#'+kod(TRZ));g.wait_for_timeout(300);Q(g,'[data-a=hand]').click();Q(g,'[data-a=pick][data-i="00670209"]').wait_for(timeout=20000);Q(g,'[data-a=sum]').click();Q(g,'[data-a=unsum]').click();x=Q(g,'.b > .n').inner_text();ok('podgląd i powrót: ta sama pozycja','Mleczko' in x and Q(g,'[data-a=pick][data-i="00670209"]').count()==1,x);Q(g,'[data-a=pick][data-i="00670209"]').click();g.wait_for_timeout(3500);W=json.loads(g.evaluate("localStorage['planer.wybory']||'{}'"));ok('  sam wybór nie zapisuje się na stałe',W=={},W);Q(g,'[data-a=sum]').first.click();g.evaluate("document.getElementById('planer-auchan').shadowRoot.querySelectorAll('details').forEach(d=>d.open=true)");Q(g,'li:has-text("Mleczko") [data-a=mem][data-j="1"]').click();W=json.loads(g.evaluate("localStorage['planer.wybory']"));ok('  po potwierdzeniu zapamiętany przy właściwej pozycji',list(W)==['p_mleczko_kok'],W);Q(g,'[data-a=unsum]').click()
   Q(g,'[data-a=sum]').click();g.evaluate("h=>{location.hash=h}",kod([IT[3]],'9'));g.wait_for_timeout(600);ok('  nowa lista zamyka podgląd','Cebula' in tx(g) or Q(g,'[data-a=auto]').count()==1,tx(g)[:200])
   # raport odróżnia produkt niedostępny od braku wyników i podaje wersję skryptu
   import re
