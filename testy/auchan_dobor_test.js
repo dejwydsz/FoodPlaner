@@ -62,5 +62,13 @@ let x=D.zam(oc,ro);ok3('biały balsamiczny: proponuje zwykły, najtańszy dostę
 x=D.zam({...oc,n:'Biały ocet balsamiczny'},ro);ok3('  odwrotna kolejność słów: to samo',x.z&&x.z.id==='3',x);
 x=D.zam({...oc,k:'p_oc',n:'Ocet balsamiczny'},ro);ok3('  zwykły balsamiczny: bez propozycji zamiennika',x.z===null,x);
 const ma={k:'p_maliny',n:'Maliny',need:80,u:'g',p:1,l:'1 × opak. 125 g',pk:125,c:'warz'};x=D.zam(ma,R['maliny']);ok3('maliny: proponuje mrożone, nie jogurt ani BIO',x.lv===0&&x.z&&x.z.n==='Maliny Auchan 350 g'&&/mrożone/.test(x.z.w),x);
+const nk={k:'p_natka',n:'Natka pietruszki',need:2.25,u:'pęcz.',p:3,l:'3 × pęczek',pk:1,c:'warz'},bez=R['natka pietruszki'].map(r=>/sztuka/.test(r[1])?[...r.slice(0,4),1,...r.slice(5)]:r);
+x=D.zam(nk,bez);ok3('natka: gdy nie ma świeżej, proponuje jedną suszoną',x.lv===0&&x.z&&x.z.id==='00796947'&&x.z.g===1&&/suszone/.test(x.z.w),x);
+x=D.zam(nk,R['natka pietruszki']);ok3('  gdy świeża jest, bierze świeżą',x.lv>0,x);
+const kr=[['1','Kolendra Auchan sztuka','5,49','',1,'',0],['2','Kolendra cała Prymat 15 g','1,68','',0,'',0],['3','Kolendra nasiona Kamis 15 g','2,48','',0,'',0],['4','Kolendra mielona Prymat 15 g','1,68','',0,'',0]],ko={k:'p_kol',n:'Kolendra świeża',need:2,u:'pęcz.',p:2,l:'2 × pęczek',pk:1,c:'warz'};
+x=D.zam(ko,kr);ok3('kolendra: ziarna i proszek to nie zamiennik liści',x.lv===0&&x.z===null,x);
+x=D.zam(ko,kr.concat([['5','Kolendra liście suszone Kotányi 9 g','4,99','',0,'',0]]));ok3('  suszone liście tak',x.z&&x.z.id==='5',x);
+x=D.zam({...nk,k:'p_ko',n:'Koperek'},[['1','Koperek pęczek Warzywa Auchan sztuka','2,99','',1,'',0],['2','Koperek suszony Prymat 8 g','1,68','',0,'',0],['3','Serek z koperkiem 10 g','1,00','',0,'',0]]);ok3('koperek: suszony',x.z&&x.z.id==='2',x);
+x=D.zam({k:'p_b',n:'Bazylia suszona',need:0,u:'szt.',p:1,l:'1 × opak.',pk:1,c:'sosy'},[['1','Bazylia suszona Prymat 10 g','1,68','',1,'',0]]);ok3('  suszona na liście: bez propozycji',x.z===null,x);
 x=D.zam({...ma,k:'p_c',n:'Cebula'},R['cebula']||[]);ok3('  inne pozycje: bez propozycji',x.z===null,x)}
 console.log('BAD',bad);

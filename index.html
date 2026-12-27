@@ -511,7 +511,7 @@ function sheetCarry(refresh){
   S.sheet={type:'carry'};openSheet(h);
 }
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
-var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.4',code:''};
+var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.4.5',code:''};
 /* panel w sklepie też mówi o nowszej wersji, ale widać go dopiero po wejściu do Auchan, więc przypomina i Planer */
 /* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
 /* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek, albo ta wersja z dniem, w którym dotknął „Zaktualizuj” */
@@ -1734,7 +1734,7 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
       ['4-baza','Baza produktów','Tu ustawiasz dział sklepu, opakowanie i co ile kupujesz rzeczy, które się kończą.']];
     var AUS=[['a1','Zacznij od listy','Dotknij koszyka obok paska postępu (włączysz go w Ustawieniach) albo „Otwórz Auchan z listą”. Sklep otworzy się w Safari. Zaloguj się i wybierz adres, zanim ruszysz dalej.'],
       ['a2','Automat dodaje','Dotknij „Dodaj automatycznie”. Najpierw sprawdzi, co już masz w koszyku, potem poszuka reszty. Zostaw stronę otwartą. Gdy sklep poprosi o potwierdzenie, że jesteś człowiekiem, zrób to sam.'],
-      ['a3','Sprawdź i przekaż','Obejrzyj „Zerknij” i „Do wybrania”. „Zamień” lub „Wybierz” zapamięta Twój wybór, a kosz usuwa nietrafiony produkt. Wynik sam trafia do Planera, także gdy przerwiesz w połowie.'],
+      ['a3','Sprawdź i przekaż','Obejrzyj „Zerknij” i „Do wybrania”. „Zamień” i „Wybierz” działają na te zakupy, chyba że zapamiętasz produkt: „Zawsze najpierw” albo „Gdy zabraknie”. Kosz usuwa nietrafiony produkt. Wynik sam trafia do Planera, także gdy przerwiesz w połowie.'],
       ['a4','Wróć do Planera','Lista sama się uzupełni: to, co jest w koszyku, znika z działów, a braki dostają znacznik. Gdyby nic się nie zmieniło, dotknij „Wczytaj wynik z Auchan” w Ustawieniach.'],
       ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem dotknij „Zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
     function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
