@@ -69,6 +69,7 @@ const kr=[['1','Kolendra Auchan sztuka','5,49','',1,'',0],['2','Kolendra cała P
 x=D.zam(ko,kr);ok3('kolendra: ziarna i proszek to nie zamiennik liści',x.lv===0&&x.z===null,x);
 x=D.zam(ko,kr.concat([['5','Kolendra liście suszone Kotányi 9 g','4,99','',0,'',0]]));ok3('  suszone liście tak',x.z&&x.z.id==='5',x);
 x=D.zam({...nk,k:'p_ko',n:'Koperek'},[['1','Koperek pęczek Warzywa Auchan sztuka','2,99','',1,'',0],['2','Koperek suszony Prymat 8 g','1,68','',0,'',0],['3','Serek z koperkiem 10 g','1,00','',0,'',0]]);ok3('koperek: suszony',x.z&&x.z.id==='2',x);
+x=D.zam({...nk,k:'p_kw',n:'Koper włoski'},[['1','Koper włoski Warzywa Auchan sztuka','5,99','',1,'',0],['2','Koper suszony Prymat 8 g','1,68','',0,'',0]]);ok3('koper włoski to bulwa, nie zioło',x.z===null,x);
 x=D.zam({k:'p_b',n:'Bazylia suszona',need:0,u:'szt.',p:1,l:'1 × opak.',pk:1,c:'sosy'},[['1','Bazylia suszona Prymat 10 g','1,68','',1,'',0]]);ok3('  suszona na liście: bez propozycji',x.z===null,x);
 x=D.zam({...ma,k:'p_c',n:'Cebula'},R['cebula']||[]);ok3('  inne pozycje: bez propozycji',x.z===null,x)}
 console.log('BAD',bad);
