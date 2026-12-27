@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Planer → koszyk Auchan
 // @description  Przenosi listę zakupów z Planera do koszyka na zakupy.auchan.pl. Nie zamawia, nie płaci, nie omija zabezpieczeń.
-// @version      0.4.5
+// @version      0.4.6
 // @match        https://zakupy.auchan.pl/*
 // @updateURL    https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js
 // @downloadURL  https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js
@@ -12,7 +12,7 @@
 (function(){
 'use strict';
 var old=document.getElementById('planer-auchan');if(old){old.dispatchEvent(new Event('planer-open'));return}
-var KL='planer.lista',VER='0.4.5',KW='planer.wybory',NO={},D={jajka:'jaja z wolnego wybiegu',filet:'filet z piersi kurczaka',ogorek:'ogórek długi',ser_zolty:'ser gouda',mleko_owsiane:'napój owsiany',fasola:'fasola czerwona',makaron_uszka:'makaron uszka',kret:'kret żel do rur'};
+var KL='planer.lista',VER='0.4.6',KW='planer.wybory',NO={},D={jajka:'jaja z wolnego wybiegu',filet:'filet z piersi kurczaka',ogorek:'ogórek długi',ser_zolty:'ser gouda',mleko_owsiane:'napój owsiany',fasola:'fasola czerwona',makaron_uszka:'makaron uszka',kret:'kret żel do rur'};
 var ls={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function nrm(s){return String(s||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
 function txt(e){return e?(e.textContent||'').replace(/\s+/g,' ').trim():''}
@@ -22,18 +22,25 @@ function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function until(f,ms){var t=Date.now();return new Promise(function(res){(function go(){var v=null;try{v=f()}catch(e){}if(v)return res(v);if(Date.now()-t>ms)return res(null);setTimeout(go,120)})()})}
 /* lista z Planera: #planer=<base64url JSON>; [[klucz,nazwa,potrzeba,jednostka,opakowań,opis,wielkość opakowania,dział]] */
 function decode(s){var m=/planer=([\w-]+)/.exec(s||'');if(!m)return null;try{var b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);var j=JSON.parse(new TextDecoder().decode(a));if(!j||!Array.isArray(j.i))return null;
-  return {id:String(j.t||''),sv:/^\d{1,3}(\.\d{1,3}){1,3}$/.test(j.s||'')?j.s:'',i:j.i.filter(function(x){return Array.isArray(x)&&x[0]&&x[1]}).slice(0,200).map(function(x){return {k:String(x[0]),n:String(x[1]),need:+x[2]||0,u:String(x[3]||''),p:Math.min(30,Math.max(1,+x[4]||1)),l:String(x[5]||''),pk:+x[6]||0,c:String(x[7]||'')}}),at:0,res:{},rv:rsv(j.b),w:/^[\dTZ:.|-]{10,60}$/.test(j.w||'')?j.w:'',hc:/^[\w-]{32,64}$/.test(j.h||'')?j.h:''}}catch(e){return null}}
+  return {y:j.y,id:String(j.t||''),sv:/^\d{1,3}(\.\d{1,3}){1,3}$/.test(j.s||'')?j.s:'',i:j.i.filter(function(x){return Array.isArray(x)&&x[0]&&x[1]}).slice(0,200).map(function(x){return {k:String(x[0]),n:String(x[1]),need:+x[2]||0,u:String(x[3]||''),p:Math.min(30,Math.max(1,+x[4]||1)),l:String(x[5]||''),pk:+x[6]||0,c:String(x[7]||'')}}),at:0,res:{},rv:rsv(j.b),w:/^[\dTZ:.|-]{10,60}$/.test(j.w||'')?j.w:'',hc:/^[\w-]{32,64}$/.test(j.h||'')?j.h:''}}catch(e){return null}}
 /* [[id produktu, sztuk]]: to już leży w koszyku dla pozycji, których Planer nie przysyła drugi raz */
 function rsv(b){var o={};(Array.isArray(b)?b:[]).slice(0,200).forEach(function(x){if(Array.isArray(x)&&/^\d{6,10}$/.test(x[0])&&+x[1]>0)o[x[0]]=(o[x[0]]||0)+Math.min(30,+x[1])});return o}
 /* NO: produkty, które ktoś wyrzucił jako nietrafione, osobno dla każdej pozycji; automat ich więcej nie bierze, ręcznie wybrać można */
 var KB='planer.nie';NO=ls.get(KB)||{};
 /* zamienniki wybrane przez człowieka: automat bierze je dopiero, gdy pierwszego wyboru nie ma */
 var KZ='planer.zapas',Z=ls.get(KZ)||{};
+/* kiedy człowiek ostatnio zmienił wybór dla pozycji; po tym poznaję, która wersja jest nowsza: z tego telefonu czy z konta w Planerze */
+var KT='planer.wyboryczas',T0=ls.get(KT)||{};
+function stamp(k){return T0[k]||(W[k]||Z[k]?1:0)}
+function wyb(v){return Array.isArray(v)&&/^\d{6,10}$/.test(v[0])?Object.assign({id:String(v[0]),n:String(v[1]||'')},v[2]?{q:String(v[2])}:{},+v[3]>0?{r:+v[3]}:{}):null}
+/* wybory z konta przychodzą z listą: [[klucz, pierwszy, zamiennik, kiedy]]; nowsze z telefonu zostają i wrócą z wynikiem */
+function zkonta(y){L.wt={};var ch=0;(Array.isArray(y)?y:[]).slice(0,300).forEach(function(x){if(!Array.isArray(x)||!L.i.some(function(i){return i.k===x[0]}))return;var k=x[0],t=+x[3]||0,w=wyb(x[1]),z=wyb(x[2]);L.wt[k]=t;if(t<=stamp(k))return;if(w)W[k]=w;else delete W[k];if(z)Z[k]=z;else delete Z[k];T0[k]=t;ch=1});if(ch){ls.set(KW,W);ls.set(KZ,Z);ls.set(KT,T0)}}
+function nakonto(){var f=function(v){return v?[v.id,String(v.n||'').slice(0,120),String(v.q||'').slice(0,80),v.r||0]:0};return L.i.filter(function(x){return stamp(x.k)>((L.wt||{})[x.k]||0)}).slice(0,40).map(function(x){return [x.k,f(W[x.k]),f(Z[x.k]),stamp(x.k)]})}
 var L=ls.get(KL),W=ls.get(KW)||{},V={open:false,mode:'',msg:'',cards:null,q:'',busy:false,n:0,peek:false,beat:0},run=0;
 /* Planer podaje w liście numer najnowszego skryptu; sam niczego nie pobieram ani nie instaluję */
 var KN='planer.wersja',N=ls.get(KN)||{},SRC='https://dejwydsz.github.io/FoodPlaner/auchan/planer-auchan.user.js';
 function newer(){var a=String(N.v||'').split('.'),b=VER.split('.');if(!N.v||N.no===N.v)return false;for(var i=0;i<4;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d>0}return false}
-function take(s){var n=decode(s);if(!n)return false;if(n.sv){N.v=n.sv;ls.set(KN,N)}delete n.sv;if(!L||L.id!==n.id||!n.id)L=n;else{L.rv=n.rv;L.w=n.w;L.hc=n.hc}save();V.open=true;return true}
+function take(s){var n=decode(s);if(!n)return false;if(n.sv){N.v=n.sv;ls.set(KN,N)}delete n.sv;var y=n.y;delete n.y;if(!L||L.id!==n.id||!n.id)L=n;else{L.rv=n.rv;L.w=n.w;L.hc=n.hc}zkonta(y);save();V.open=true;return true}
 function save(){ls.set(KL,L);V.dirty=1}
 if(take(location.hash)){try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}}
 /* ---- strona sklepu ---- */
@@ -199,7 +206,7 @@ async function pick(id,once){/* propozycja dodana dopiero za drugim razem, z kar
 function stal(it,y){var w=W[it.k],z=Z[it.k];return !y||!y.id?0:w&&w.id===y.id&&(!y.hw||(w.r||0)===(y.hw.r||0))?1:z&&z.id===y.id&&(!y.hw||(z.r||0)===(y.hw.r||0))?2:0}
 /* j: 1 zawsze najpierw, 2 gdy zabraknie, 0 zapomnij ten produkt, 3 zapomnij zamiennik */
 function memo(i,j){var it=L.i[i],y=it&&L.res[it.k];if(!y)return;var k=it.k;if(j===3)delete Z[k];else if(j){if(!y.hw)return;[W,Z].forEach(function(m){if(m[k]&&m[k].id===y.id)delete m[k]});(j===1?W:Z)[k]=y.hw}else{var m=stal(it,y)===2?Z:W;y.hw=y.hw||m[k];delete m[k]}
-  V.hk='';ls.set(KW,W);ls.set(KZ,Z);save();V.note=j===1?'Zapamiętane: „'+it.n+'” to od teraz najpierw '+y.n+'.':j===2?'Zapamiętane: gdy zabraknie „'+it.n+'”, automat weźmie '+y.n+'.':'Zapomniane. Koszyk bez zmian.';V.good=1;draw();V.good=0}
+  V.hk='';T0[k]=Math.max(Date.now(),((L.wt||{})[k]||0)+1);ls.set(KW,W);ls.set(KZ,Z);ls.set(KT,T0);save();V.note=j===1?'Zapamiętane: „'+it.n+'” to od teraz najpierw '+y.n+'.':j===2?'Zapamiętane: gdy zabraknie „'+it.n+'”, automat weźmie '+y.n+'.':'Zapomniane. Koszyk bez zmian.';V.good=1;draw();V.good=0}
 function memB(i,y,db){var b=function(j,t){return '<button class="l" style="margin-top:6px" data-a="mem" data-i="'+i+'" data-j="'+j+'"'+db+'>'+t+'</button>'};return (y.po?'':b(1,'Zawsze najpierw')+' ')+b(2,y.po?'Bierz, gdy zabraknie':'Gdy zabraknie')}
 /* usuwa z koszyka to, co poszło na poczet tej pozycji; sztuki innych pozycji i nadwyżka, która leżała tam wcześniej, zostają */
 function dels(){return V.del&&V.dr===run?V.del:''}
@@ -313,11 +320,11 @@ function report(){var v=VER,o=['Planer → Auchan '+v+', '+new Date().toLocaleSt
 function rows(){var o=[];L.i.forEach(function(x){var r=L.res[x.k];if(!r||r.s==='skip'||r.s==='mniej'||r.s==='brak'&&(r.nd||!(r.c>0||r.al&&r.al.length)))return;o.push(r.s==='brak'?[x.k,'b',x.l,r.us?'usunięte':r.no&&r.no.length?r.no[0]:'']:[x.k,'k',x.l,r.n,r.g||1,r.id])});return o}
 /* wynik idzie do Planera sam, pod jednorazowym kodem z listy; kod pozwala tylko go położyć, niczego nie odczyta. Gdy sklep nie przepuszcza połączenia, zostaje przycisk */
 var SB='https://mgbmguvydnixqnicboup.supabase.co/rest/v1/rpc/przekaz_wyslij',SBK='sb_publishable_oaemNcMTt1PSMV0hWrD-og_NxmS1gDu',ODB='https://dejwydsz.github.io/FoodPlaner/odbior.html';
-function skey(){return L.hc.slice(0,8)+(left()?'':'+')+JSON.stringify(rows())}
+function skey(){return L.hc.slice(0,8)+(left()?'':'+')+JSON.stringify(rows())+(nakonto().length?JSON.stringify(nakonto()):'')}
 function sent(){return !!(L&&L.hc&&L.sk&&L.sk===skey())}
 /* druga prośba w trakcie wysyłki czeka na tę samą */
 function send(){if(!V.snd)V.sp=send0();return V.sp}
-async function send0(){if(!L||!L.hc)return;var k=skey();if(L.sk===k||!L.sk&&!rows().length){V.dirty=0;return}V.snd=1;V.dirty=0;V.sat=Date.now();var hc=L.hc,ok=null,ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},9000);
+async function send0(){if(!L||!L.hc)return;var k=skey();if(L.sk===k||!L.sk&&!rows().length&&!nakonto().some(function(x){return x[3]>1})){V.dirty=0;return}V.snd=1;V.dirty=0;V.sat=Date.now();var hc=L.hc,ok=null,ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},9000);
   try{var z=await fetch(SB,{method:'POST',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',signal:ac?ac.signal:undefined,headers:{'Content-Type':'application/json',apikey:SBK},body:JSON.stringify({p_kod:hc,p_dane:result()})});if(z.ok)ok=await z.json()}catch(e){}clearTimeout(tm);V.snd=0;
   if(L.hc===hc){if(ok===true){L.sk=k;V.se=0;ls.set(KL,L);if(/^(Wysyłam|Strona sklepu|Otworzyłem)/.test(V.note||''))V.note='';if(/^(Wysyłam|Strona sklepu|Otworzyłem)/.test(V.msg||''))V.msg=''}else{V.se=(V.se||0)+1;V.dirty=1}if(!V.busy&&V.mode!=='auto'&&V.mode!=='czeka'&&!(R.activeElement&&R.activeElement.tagName==='INPUT'))draw()}}
 /* zaraz po skończonej pracy, w trakcie automatu co pół minuty, a po niepowodzeniu coraz rzadziej, najwyżej pięć razy z rzędu */
@@ -328,7 +335,7 @@ function hkB(){var i=V.hk?L.i.map(function(x){return x.k}).indexOf(V.hk):-1,y=i<
 function tell(m){if(blocked())V.msg=m;else V.note=m;draw()}
 function giveB(at){return sent()?'<div class="e nw ok" role="status" style="flex-basis:100%;margin:0">Wynik wysłany do Planera.</div>':'<button class="g" data-a="give"'+(at||'')+'>Przekaż do Planera</button>'}
 function result(){var o=rows();
-  var b=new TextEncoder().encode(JSON.stringify({v:1,s:VER,at:Date.now(),w:L.w||'',f:left()?0:1,r:o})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planerwynik='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  var b=new TextEncoder().encode(JSON.stringify({v:1,s:VER,at:Date.now(),w:L.w||'',f:left()?0:1,r:o,y:nakonto()})),s='';for(var k=0;k<b.length;k++)s+=String.fromCharCode(b[k]);return 'planerwynik='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function copy(t,ok,no){var nt=function(m){V.good=m===ok;if(blocked())V.msg=m;else V.note=m;draw();V.good=0};try{navigator.clipboard.writeText(t).then(function(){nt(ok)},function(){nt(no)})}catch(e){nt(no)}}
 function summary(){var A={spr:[],brak:[],ok:[]},sv=0;L.i.forEach(function(x){var z=L.res[x.k];if(z&&!gone(z))sv+=z.sv||0;(gone(z)?A.brak:z.spr||z.s==='mniej'?A.spr:A.ok).push([x,z||{}])});
   var tl=[],tz=[],kwo=function(x){return x.toFixed(2).replace('.',',')};L.i.forEach(function(x,i){((L.res[x.k]||{}).tn||[]).forEach(function(o,j){(o.y==='z'?tz:tl).push([x,o,i,j])})});tl.sort(function(a,b){return b[1].sv-a[1].sv});tz.sort(function(a,b){return b[1].pc-a[1].pc});tz=tz.slice(0,5);
