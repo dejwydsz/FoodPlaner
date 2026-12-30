@@ -22,7 +22,10 @@ try:
   # Auchan: nowa osoba kontra ktoś ze starszą wersją
   c,g=ctx(ls="localStorage['planer.auchan']='1'");x=g.inner_text('body');ok('nowa osoba: najpierw instalacja','Najpierw instalacja' in x and 'Zaktualizuj' not in x,x[:400]);g.click('[data-act=auins]');g.wait_for_timeout(1200);ok('  „Pokaż, jak” prowadzi do kroków',0<=g.locator('#auins').bounding_box()['y']<600,g.locator('#auins').bounding_box());g.screenshot(path=O+'/jt_instalacja.png');X(g,'closeSheet()||1');g.locator('.aunw .au-no').first.click();g.wait_for_timeout(300);ok('  „Już mam” chowa',g.locator('.aunw').count()==0);c.close()
   c,g=ctx(ls="localStorage['planer.auchan']='1';localStorage['planer.auwer']='0.4.0'");x=g.inner_text('body');ok('starsza wersja: aktualizacja, nie instalacja','Zaktualizuj dodatek' in x and 'Najpierw instalacja' not in x);c.close()
-  b.close()
+  # błąd importu z pliku mówi prawdę: czeka w kolejce, brak sieci albo zły plik (wyrażenie wprost z app.js, treści błędów z warstwy danych)
+  a=open(R+'/app.js').read();i=a.index('p(/czekaj. na wys/i')+2;wyr=a[i:a.index(')}},d.querySelector("#exp")',i)];g=b.new_page();E=lambda t:g.evaluate('([w,t])=>new Function("b","return "+w)({message:t})',[wyr,t])
+  for t,m in(('brak połączenia, zmiany czekają na wysłanie','zapiszą się, gdy wróci'),('to wymaga internetu. Spróbuj, gdy wróci zasięg.','Spróbuj ponownie, gdy wróci'),('Load failed','Spróbuj ponownie, gdy wróci'),('Unexpected token','Wybierz plik .json')):ok('import: '+t[:30],m in E(t),E(t))
+  g.close();b.close()
  # żargon, który widzieli recenzenci, nie wraca na ekrany
  zle=re.compile(r'Supabase|Confirm email|Claude|baz[ąy] danych|na szybko|propozycja dodatku|\bkratek\b|skrypt(?:u|em)? (?:Auchan|Planera)|Wczytaj wynik|gospodarstw|Kliknij')
  for f in('index.html','auchan/planer-auchan.user.js','odbior.html'):

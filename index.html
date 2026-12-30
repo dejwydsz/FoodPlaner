@@ -258,7 +258,7 @@ var S={norep:(function(){try{return localStorage.getItem('norep')!=='0'}catch(e)
 var DB=null,queues={};S.xq='';S.baza=(function(){try{return localStorage.getItem('baza')==='produkty'?'produkty':'przepisy'}catch(e){return 'przepisy'}})();S.lmode=(function(){try{return localStorage.getItem('lmode')==='quick'?'quick':'plan'}catch(e){return 'plan'}})();
 
 /* ---------- zapis ---------- */
-function toast(t,undo,label){var el=$('#toast');toast.u=undo||null;el.innerHTML='<div class="toast'+(undo?' act':'')+'" role="status"><span>'+esc(t)+'</span>'+(undo?'<button type="button" data-act="undo">'+(label||'Cofnij')+'</button>':'')+'</div>';clearTimeout(toast.t);toast.t=setTimeout(function(){el.innerHTML='';toast.u=null},undo?5000:3800)}
+function toast(t,undo,label){var el=$('#toast');toast.u=undo||null;el.innerHTML='<div class="toast'+(undo?' act':'')+'" role="status"><span>'+esc(t)+'</span>'+(undo?'<button type="button" data-act="undo">'+(label||'Cofnij')+'</button>':'')+'</div>';clearTimeout(toast.t);toast.t=setTimeout(function(){el.innerHTML='';toast.u=null},Math.max(undo?5000:3800,String(t).length*65))}
 function write(path,fn){
   if(!DB)return Promise.resolve();
   var prev=queues[path]||Promise.resolve();
@@ -483,7 +483,7 @@ function viewLista(){
   var chk=checkList();
   if(chk.length||S.chkAll){
     var chI=chk.some(function(c){return c.init});
-    h+='<div class="sec"><h2>'+(chI?'Sprawdź, czy masz w domu':'Sprawdź, czy się nie skończyło')+'</h2><button class="btn sm ghost" data-act="chkall">'+(S.chkAll?'Tylko bliskie końca':'Pokaż wszystkie cykliczne')+'</button></div><p class="mt" style="margin:-4px 4px 8px">„Brakuje” dopisuje do listy, „Jest” pyta znowu za 3 dni.</p><ul class="list">'+chk.map(function(c){
+    h+='<div class="sec"><h2>'+(chI?'Sprawdź, czy masz w domu':'Sprawdź, czy się nie skończyło')+'</h2><button class="btn sm ghost" data-act="chkall">'+(S.chkAll?'Tylko bliskie końca':'Pokaż wszystkie cykliczne')+'</button></div><p class="mt" style="margin:-4px 4px 8px">„Brakuje” dopisuje do listy, „Jest” zapyta później.</p><ul class="list">'+chk.map(function(c){
       return '<li class="row"><div class="main" style="grid-column:1/3;padding-left:16px"><div class="nm">'+esc(c.n)+'</div><div class="mt">'+(c.init?'kupujesz zwykle co '+c.ev+' dni':'kupione '+c.el+' dni temu · zwykle co '+c.ev+' dni')+'</div></div><div class="q"><button class="btn sm pri tap" data-act="chkmiss" data-p="'+c.id+'">Brakuje</button><button class="btn sm tap" data-act="chkok" data-p="'+c.id+'">Jest</button></div></li>'}).join('')+'</ul>';
   }
   if(have.length){
@@ -541,7 +541,7 @@ function auWp(v){return Array.isArray(v)&&/^\d{6,10}$/.test(v[0])?{id:String(v[0
 function auWy(j){var o={},n=0;if(!j||!Array.isArray(j.y)||S.canWrite===false)return 0;j.y.slice(0,200).forEach(function(x){if(!Array.isArray(x))return;var k=String(x[0]);if(k.slice(0,2)!=='p_'||!Object.prototype.hasOwnProperty.call(S.products,k.slice(2)))return;var c=(S.auw||{})[k]||{};[['w',1],['z',3]].forEach(function(f){var a=f[0],ct=c[a+'t']||0,t=Math.min(+x[f[1]+1]||0,Math.max(Date.now(),ct+1)),v=auWp(x[f[1]]),v0=c[a]||null;if(!(t>ct)||ct&&(v&&[v.id,v.q,v.r].join())===(v0&&[v0.id,v0.q||'',v0.r||0].join()))return;o[k]=o[k]||{};o[k][a]=v;o[k][a+'t']=t;n++})});if(n)upd('catalog/products',{auw:o});return n}
 function auWl(it){var f=function(v){return v?[v.id,v.n,v.q||'',v.r||0]:0};return it.filter(function(x){return (S.auw||{})[x[0]]}).map(function(x){var a=S.auw[x[0]];return [x[0],f(a.w),a.wt||0,f(a.z),a.zt||0]})}
 function auWs(){var l=Object.keys(S.auw||{}).filter(function(k){var a=S.auw[k];return a&&(a.w||a.z)&&S.products[k.slice(2)]&&!S.products[k.slice(2)].del}).sort(function(a,b){return S.products[a.slice(2)].n.localeCompare(S.products[b.slice(2)].n,'pl')}),b=function(k,j,v){return v?'<div class="auwr"><span>'+(j==='w'?'Zawsze ten: ':'Zamiennik: ')+esc(v.n)+'</span>'+(S.canWrite===false?'':'<button type="button" class="btn" data-act="auzap" data-key="'+esc(k)+'" data-j="'+j+'">Zapomnij</button>')+'</div>':''};
-  return l.length?'<details class="aud" id="auwd"><summary>Zapamiętane wybory ('+l.length+')</summary><p class="mt">Wspólne dla całego domu. Skrypt dostaje je przy otwarciu Auchan z listą.</p>'+l.map(function(k){var a=S.auw[k];return '<div class="auwi"><b>'+esc(S.products[k.slice(2)].n)+'</b>'+b(k,'w',a.w)+b(k,'z',a.z)+'</div>'}).join('')+'</details>':''}
+  return l.length?'<details class="aud" id="auwd"><summary>Zapamiętane wybory ('+l.length+')</summary><p class="mt">Wspólne dla całego domu. Działają od następnego otwarcia Auchan z listą.</p>'+l.map(function(k){var a=S.auw[k];return '<div class="auwi"><b>'+esc(S.products[k.slice(2)].n)+'</b>'+b(k,'w',a.w)+b(k,'z',a.z)+'</div>'}).join('')+'</details>':''}
 function auZap(k,j){var a=(S.auw||{})[k],o={},p={};if(!a||!a[j])return;var v=a[j],t=Math.max(Date.now(),(a[j+'t']||0)+1),sc=($('#sheet .panel')||{}).scrollTop||0;p[j]=null;p[j+'t']=t;o[k]=p;upd('catalog/products',{auw:o});S.auw[k]=Object.assign({},a,p);sheetAuchan();var d=$('#auwd');if(d)d.open=true;var pn=$('#sheet .panel');if(pn)pn.scrollTop=sc;toast('Zapomniane: '+v.n,function(){var q={},u={};q[j]=v;q[j+'t']=Math.max(Date.now(),t+1);u[k]=q;upd('catalog/products',{auw:u});S.auw[k]=Object.assign({},S.auw[k],q);if(S.sheet&&S.sheet.type==='auchan')sheetAuchan()})}
 /* koszyk w Auchan okazał się pusty: skrypt oddał te pozycje na listę (j.o). Znalezione na nowo przyjdą zwykłym wynikiem, reszta nie może dalej udawać włożonych */
 function auPus(j){var h={},o={},A=(S.plan||{}).au||{};if(!j||!Array.isArray(j.o)||j.w!==auW()||S.canWrite===false)return;j.r.forEach(function(x){if(Array.isArray(x))h[x[0]]=1});var k=j.o.slice(0,300).filter(function(q){return !h[q]&&Object.prototype.hasOwnProperty.call(A,q)&&A[q].s==='k'});if(k.length)plan({au:auClear(k)})}
@@ -576,7 +576,7 @@ var auTm=[];function auBack(){auTm.forEach(clearTimeout);auTm=[];if(document.vis
 document.addEventListener('visibilitychange',auBack);window.addEventListener('online',auBack);
 /* „Wczytaj wynik”: najpierw serwer, a schowek dopiero, gdy tam nic nie ma (iPhone daje do niego dostęp tylko zaraz po dotknięciu, więc drugie dotknięcie) */
 function auFetch(){var k=auKod();if(!k.c||Date.now()-k.ca>864e5||S.auSch&&Date.now()-S.auSch<6e4){S.auSch=0;auPaste();return}
-  auOdb().then(function(w){if(w==='ok'){if(!($('#toast')||{}).textContent)toast('Planer ma już najnowszy wynik.');return}if(w==='zmiana')return;if(w==='inna'){toast('Ten wynik dotyczy innej listy. Otwórz Auchan z Planera jeszcze raz.');return}
+  auOdb().then(function(w){if(w==='ok'){if(!($('#toast')||{}).textContent)toast('Lista jest aktualna.');return}if(w==='zmiana')return;if(w==='inna'){toast('Ten wynik dotyczy innej listy. Otwórz Auchan z Planera jeszcze raz.');return}
     S.auSch=Date.now();toast(k.v?'Lista jest już uzupełniona. Skopiowane ręcznie w Auchan? Dotknij jeszcze raz.':'Auchan jeszcze nic nie przysłał. Otwórz stronę sklepu, poczekaj chwilę i wróć tutaj. Skopiowane ręcznie? Dotknij jeszcze raz.')})}
 function auPaste(){var no=function(){toast('Nie mam dostępu do schowka. Dotknij jeszcze raz i wybierz „Wklej”.')};if(S.canWrite===false){toast('Masz tylko podgląd.');return}if(!navigator.clipboard||!navigator.clipboard.readText){no();return}
   navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast(/planer=/.test(t)?'Nie ma czego wczytać. Na stronie Auchan otwórz panel Planera i dotknij „Przekaż do Planera”.':'Nie ma czego wczytać. Na stronie Auchan otwórz panel Planera i dotknij „Przekaż do Planera”. Jeśli widzisz tam ✓, wróć tu i poczekaj chwilę.');return}
@@ -608,7 +608,7 @@ function sheetAuchan(){var n=auItems().length,nt=navigator.standalone===true?'':
     '<li><span><b>Dodatek Planera:</b> <a class="auup" href="'+auSrc()+'>otwórz jego stronę w Safari</a>. Zobaczysz długi tekst po angielsku, tak ma być. Dotknij ikony obok adresu, potem Userscripts. Pojawi się propozycja instalacji: dotknij jej i potwierdź.<small class="aus">Gdy Safari zapyta o dostęp do tej strony, wystarczy zgoda na jeden dzień.</small></span></li>'+
     '<li><span><b>Strona Auchan:</b> wróć na nią i ją odśwież. Przy lewej krawędzi pojawi się wąski niebieski pasek „Planer”. To znak, że wszystko działa.</span></li>'+
     '<li><span><b>Planer:</b> wróć tutaj i dotknij „Otwórz Auchan z listą” na górze.</span></li></ol>'+
-    '<p class="mt" style="margin:0 0 14px">Dodatek już zainstalowany? <a class="auup" href="'+auSrc()+'>Sprawdź aktualizację ('+AU.v+')</a></p><details class="aud"><summary>Dla zaawansowanych: bez instalowania</summary><p class="mt">Dodaj dowolną stronę do zakładek w Safari, edytuj tę zakładkę i w polu adresu wklej skopiowany kod. Na stronie Auchan wybierz tę zakładkę. Auchan może blokować zakładki, wtedy użyj sposobu powyżej.</p><button type="button" class="btn" data-act="aubm">Skopiuj kod zakładki</button></details>'+
+    (!auNew()&&auOld()?'':'<p class="mt" style="margin:0 0 14px">Dodatek już zainstalowany? <a class="auup" href="'+auSrc()+'>Sprawdź aktualizację ('+AU.v+')</a></p>')+'<details class="aud"><summary>Dla zaawansowanych: bez instalowania</summary><p class="mt">Dodaj dowolną stronę do zakładek w Safari, edytuj tę zakładkę i w polu adresu wklej skopiowany kod. Na stronie Auchan wybierz tę zakładkę. Auchan może blokować zakładki, wtedy użyj sposobu powyżej.</p><button type="button" class="btn" data-act="aubm">Skopiuj kod zakładki</button></details>'+
     '<div class="sheetbar"><button class="btn" data-act="closebtn">Zamknij</button></div>')}
 /* dodatek do dania (np. naan do koft): zapisany przy daniu w planie jako ad:[{r,m}] */
 function adsOf(pk){return ((pk&&pk.ad)||[]).filter(function(a){return S.recipes[a.r]})}
@@ -644,7 +644,7 @@ function sheetWeekSet(refresh){
   S.sheet={type:'wset'};openSheet(h);
 }
 /* nazwy składników, bez których danie też się uda */
-function sugN(r){var L=(r.ing||[]).filter(function(g){return g.sug}).map(function(g){var n=(S.products[g.p]||{}).n||g.p;return n.charAt(0).toLowerCase()+n.slice(1)});return L.length>3?L.slice(0,2).join(', ')+' i '+(L.length-2)+' inne':L.join(', ')}
+function sugN(r){var L=(r.ing||[]).filter(function(g){return g.sug}).map(function(g){var n=(S.products[g.p]||{}).n||g.p;return n.charAt(0).toLowerCase()+n.slice(1)});return L.length>3?L.slice(0,2).join(', ')+' i jeszcze '+(L.length-2):L.join(', ')}
 function viewWeek(){
   var pk=S.plan.picks||[];
   var h='<header class="top"><div><h1>Tydzień</h1><p class="sub">Danie zajmuje tyle dni, na ile starcza.</p></div></header>';
@@ -1752,7 +1752,7 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
       ['4-baza','Baza produktów','Tu ustawiasz dział sklepu, opakowanie i co ile kupujesz rzeczy, które się kończą.']];
     var AUS=[['a1','Zacznij od listy','Dotknij koszyka obok paska postępu. Sklep otworzy się w Safari. Zaloguj się i wybierz adres. Nie widzisz tam panelu Planera? Najpierw zrób instalację: Ustawienia, Auchan, Otwórz i ustaw.'],
       ['a2','Automat dodaje','Dotknij „Dodaj automatycznie”. Najpierw sprawdzi, co już masz w koszyku, potem poszuka reszty. Zostaw stronę otwartą. Gdy sklep poprosi o potwierdzenie, że jesteś człowiekiem, zrób to sam.'],
-      ['a3','Sprawdź i przekaż','Przejrzyj „Do sprawdzenia”. Coś nie pasuje? Dotknij „Zamień” albo „Usuń”. „Zawsze ten” zapamięta produkt dla całego domu, „Jako zamiennik” użyje go tylko, gdy zwykłego zabraknie.'],
+      ['a3','Sprawdź','Przejrzyj „Do sprawdzenia”. Coś nie pasuje? Dotknij „Zamień” albo „Usuń”. „Zawsze ten” zapamięta produkt dla całego domu, „Jako zamiennik” użyje go tylko, gdy zwykłego zabraknie.'],
       ['a4','Wróć do Planera','Lista sama się uzupełni: to, co jest w koszyku, znika z działów, a braki dostają znacznik. Gdyby nic się nie zmieniło, dotknij „Uzupełnij listę z Auchan” w Ustawieniach.'],
       ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem w Planerze dotknij „Już zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
     function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
