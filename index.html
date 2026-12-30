@@ -1356,8 +1356,10 @@ document.addEventListener('click',function(e){
     var rr=S.recipes[rid],an=((rr&&rr.alt)||[]).filter(function(x){return x.id===aid})[0];toast((cur?'Wyłączone: ':'Włączone: ')+(an?an.n:aid)+(rr?' ('+rr.t+')':'')+'. Lista zaktualizowana.');return}
   var pk=(S.plan.picks||[]).map(function(p){return Object.assign({},p)});
   if(a==='mdn'||a==='mup'){var i=+d.i;pk[i].m=Math.max(0.25,Math.round(((pk[i].m||1)+(a==='mup'?.25:-.25))*100)/100);plan({picks:pk,example:false});return}
-  if(a==='rmpick'){var rid=pk[+d.i].r,sl3=Object.assign({},slotsEff());Object.keys(sl3).forEach(function(k){if(sl3[k]===rid)delete sl3[k]});var b4={slots:S.plan.slots==null?null:S.plan.slots,picks:pk.map(function(x){return Object.assign({},x)}),example:!!S.plan.example},wasW=startStr();pk.splice(+d.i,1);plan({slots:JSON.stringify(sl3),picks:pk,example:false});
-    toast('Usunięto z planu: '+shortT((S.recipes[rid]||{}).t),function(){if(startStr()!==wasW){toast('Plan jest już inny.');return}plan(b4)});return}
+  if(a==='rmpick'){var rid=pk[+d.i].r,sl3=Object.assign({},slotsEff());Object.keys(sl3).forEach(function(k){if(sl3[k]===rid)delete sl3[k]});var was0=Object.assign({},pk[+d.i]),ks0=Object.keys(slotsEff()).filter(function(k){return slotsEff()[k]===rid}),wasW=startStr();pk.splice(+d.i,1);plan({slots:JSON.stringify(sl3),picks:pk,example:false});
+    toast('Usunięto z planu: '+shortT((S.recipes[rid]||{}).t),function(){if(startStr()!==wasW){toast('Plan jest już inny.');return}
+      /* oddaje tylko to danie, w kratki nadal puste; zmiany zrobione w międzyczasie zostają */
+      var pn=(S.plan.picks||[]).slice(),sn=Object.assign({},slotsEff());if(!pn.some(function(x){return x.r===rid}))pn.splice(Math.min(+d.i,pn.length),0,was0);ks0.forEach(function(k){if(!sn[k])sn[k]=rid});plan({slots:JSON.stringify(sn),picks:pn,example:false})});return}
   if(a==='addpick'){var r=S.recipes[d.r],sl4=Object.assign({},slotsEff()),np={r:d.r,m:r.m||1,sug:true},X4=curX();
     if(!place(sl4,d.r,null,X4))np.x=1;pk.push(np);plan(Object.assign({slots:JSON.stringify(sl4),picks:pk,example:false},xFields(X4)));return}
   if(a==='sfav'){readRecipeForm();var sr0=S.recipes[S.sheet.id]||{};S.sheet.fav=!(S.sheet.fav!=null?S.sheet.fav:sr0.fav);drawRecipe();return}
@@ -1843,7 +1845,7 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
       P.style.transform='translateY('+dy+'px)';if(sc)sc.style.opacity=String(Math.max(.25,1-dy/500))}
     function end(){if(!P)return;var pn=P,s=sc;P=null;if(!on)return;on=false;
       var v=dy/Math.max(1,Date.now()-t0);pn.classList.remove('lg-drag');
-      if(dy>110||(v>.6&&dy>30)){pn.classList.add('lg-out');pn.style.transform='translateY('+(pn.offsetHeight+40)+'px)';if(s){s.style.transition='opacity .22s';s.style.opacity='0'}
+      var bz=pn.closest('#auth');if(!(bz&&bz.busy)&&(dy>110||(v>.6&&dy>30))){pn.classList.add('lg-out');pn.style.transform='translateY('+(pn.offsetHeight+40)+'px)';if(s){s.style.transition='opacity .22s';s.style.opacity='0'}
         setTimeout(function(){var au=pn.closest('#auth');if(au){au.remove();return}if(window.PlanerUI&&window.PlanerUI.close)window.PlanerUI.close()},210)}
       else{pn.classList.add('lg-snap');pn.style.transform='';if(s)s.style.opacity='';setTimeout(function(){pn.classList.remove('lg-snap')},330)}
       if(dy>4){var kill=function(ev){ev.stopPropagation();ev.preventDefault()};addEventListener('click',kill,true);setTimeout(function(){removeEventListener('click',kill,true)},60)}}
