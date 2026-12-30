@@ -139,7 +139,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 /* Przepisy */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .rc{background:var(--surface);border:0;border-radius:14px;padding:0;text-align:left;box-shadow:var(--shadow);overflow:hidden;display:block;width:100%}
-textarea{width:100%;line-height:1.45;resize:vertical}.favrow .chip{flex:none;white-space:nowrap}.rc{position:relative}.hrt{position:absolute;top:6px;right:6px;z-index:2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.38);color:#fff;font-size:18px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.hrt.on{color:#ff5a6e}.favrow{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+textarea{width:100%;line-height:1.45;resize:vertical}.favrow .chip{flex:none;white-space:nowrap}.sheetbar .dng{margin-right:auto}.rc{position:relative}.hrt{position:absolute;top:6px;right:6px;z-index:2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.38);color:#fff;font-size:18px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.hrt.on{color:#ff5a6e}.favrow{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .rc .ph{aspect-ratio:4/3;border-radius:0;font-size:28px}
 .rc .t{padding:9px 11px 11px}
 .rc .t b{display:block;font-weight:600;line-height:1.25}
@@ -942,7 +942,6 @@ function sheetProduct(id,pre){
   var c=p.cycle||{on:false,every:14,packs:1};
   var bulk=!!p.bulk;
   S.sheet={type:'p',id:id||null,after:pre&&pre.after||null,qlink:pre&&pre.qlink||null};
-  var used=id&&Object.keys(S.recipes).some(function(r){return (S.recipes[r].ing||[]).some(function(g){return g.p===id})});
   openSheet('<h3>'+(id?'Edytuj produkt':'Nowy produkt')+'</h3>'+
    '<div class="f"><label for="sp-n">Nazwa</label><input id="sp-n" value="'+esc(p.n)+'"></div>'+
    '<div class="f"><span>Jak kupujesz?</span><div class="seg"><label><input type="radio" name="sp-mode" value="pack"'+(bulk?'':' checked')+'><span>Opakowania lub sztuki</span></label><label><input type="radio" name="sp-mode" value="bulk"'+(bulk?' checked':'')+'><span>Na wagę</span></label></div><p class="note" id="sp-modehint">'+(bulk?'Na wagę: lista poda ile kupić, np. „ok. 2 kg”, bez liczenia opakowań.':'Opakowania lub sztuki: lista policzy, ile opakowań kupić.')+'</p></div>'+
@@ -958,7 +957,7 @@ function sheetProduct(id,pre){
    '<div class="f2"><div class="f"><label for="sp-every">Co ile dni</label><input id="sp-every" type="number" min="1" value="'+esc(c.every||14)+'" inputmode="numeric"></div>'+
    '<div class="f"><label for="sp-packs">Ile opakowań</label><input id="sp-packs" type="number" min="1" value="'+esc(c.packs||1)+'" inputmode="numeric"></div></div>'+
    (c.last?'<p class="mt">Ostatnio kupione: '+esc(c.last)+'</p>':'')+
-   '<div class="sheetbar">'+(id&&!used?'<button class="btn dng" data-act="delp">Usuń</button>':'')+'<button class="btn" data-act="closebtn">Anuluj</button><button class="btn pri" data-act="savep">Zapisz</button></div>');
+   '<div class="sheetbar">'+(id?'<button class="btn dng" data-act="delp">Usuń</button>':'')+'<button class="btn" data-act="closebtn">Anuluj</button><button class="btn pri" data-act="savep">Zapisz</button></div>');
 }
 function saveProduct(){
   var n=$('#sp-n').value.trim();if(!n){toast('Wpisz nazwę');return}
@@ -982,6 +981,11 @@ function saveProduct(){
   if(af==='r'){S.products=Object.assign({},S.products);S.products[id]=o;var rs2=S.rStash;S.rStash=null;if(rs2){S.sheet=rs2;var pd2=rs2.pend;rs2.pend=null;rs2.ing.push(pd2?ingFrom(pd2,id):{p:id,q:0,u:o.u||'szt.'});document.documentElement.classList.add('lg-lock');drawRecipe()}return}
   if(af){S.products=Object.assign({},S.products);S.products[id]=o;if(af==='q')qadd('',id);else xaddp(id);render(true)}
 }
+/* usunięte przepisy zostają w bazie z del:true (da się cofnąć), ale apka ich nie widzi */
+function live(o){var r={},d={};Object.keys(o).forEach(function(k){if(!o[k])return;if(o[k].del)d[k]=1;else r[k]=o[k]});S.rdel=d;return r}
+/* przepisy, w których jest produkt, także w wariantach */
+function usedIn(id){return Object.keys(S.recipes).filter(function(k){var r=S.recipes[k];return (r.ing||[]).some(function(g){return g.p===id})||(r.alt||[]).some(function(a){return (a.minus||{})[id]||(a.add||[]).some(function(g){return g.p===id})})})}
+function planned(id){var sl=slotsEff();return Object.keys(sl).some(function(k){return sl[k]===id})||[].concat(S.plan.picks||[],S.plan.lk||[]).some(function(p){return p.r===id||(p.ad||[]).some(function(a){return a.r===id})})}
 function sheetRecipe(id){
   if(!id){S.sheet={type:'r',id:null,isNew:true,m0:1,ing:[],t:'',por:'',url:'',note:'',days:2,meal:'obiad',src:'link'};drawRecipe();return}
   var r=S.recipes[id];if(!r)return;
@@ -998,7 +1002,7 @@ function readRecipeForm(){
   document.querySelectorAll('[data-qu]').forEach(function(el){var g=s.ing[+el.dataset.qu];if(g){g.u=el.value;if(UZ[g.u])g.q=0}});
   if($('#sr-d')){s.days=parseInt($('#sr-d').value,10);s.meal=$('#sr-meal').value}
   var nt0=$('#sr-note');if(nt0&&!s.isNew)s.note=nt0.value;var pr0=$('#sr-por');if(pr0&&!s.isNew)s.por=pr0.value;
-  if(s.isNew){var lk=$('#sr-link');if(lk)s.link=lk.value.trim();var tx=$('#sr-txt');if(tx)s.txt=tx.value;if($('#sr-t')){s.t=$('#sr-t').value.trim();s.por=$('#sr-por').value;s.note=$('#sr-note').value}s.url=s.url||(/^https?:/i.test(s.link||'')?s.link:'')}
+  if(s.isNew){var lk=$('#sr-link');if(lk)s.link=lk.value.trim();var tx=$('#sr-txt');if(tx)s.txt=tx.value;if($('#sr-t')){s.t=$('#sr-t').value.trim();s.por=$('#sr-por').value;s.note=$('#sr-note').value}if(!s.got)s.url=/^https?:/i.test(s.link||'')?s.link:''}
   var ps=$('#sr-ps');if(ps)s.ps=ps.value;
 }
 /* --- import przepisu z linku --- */
@@ -1009,7 +1013,7 @@ function fetchRecipe(){var s=S.sheet,lk=(s.link||'').trim();if(!/^https?:\/\//i.
   fetch(cfg.url+'/functions/v1/recipe-from-url',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk,apikey:cfg.anonKey||''},body:JSON.stringify({url:lk})})
   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.error||('błąd '+r.status));return j})})
   .then(function(j){if(S.sheet!==s)return;s.busy=false;applyFetched(s,j)})
-  .catch(function(e){if(S.sheet!==s)return;s.busy=false;s.src='tekst';drawRecipe();toast('Nie udało się pobrać przepisu. Skopiuj jego tekst i wklej tutaj.')})}
+  .catch(function(e){if(S.sheet!==s)return;s.busy=false;if(navigator.onLine===false){drawRecipe();toast('Brak połączenia. Spróbuj ponownie, gdy wróci internet.');return}s.src='tekst';drawRecipe();toast('Nie udało się pobrać przepisu. Skopiuj jego tekst i wklej tutaj.')})}
 /* jedna linijka strony bywa kilkoma składnikami: „przyprawy: po 1/2 łyżeczki kminu, kurkumy oraz sól i pieprz” */
 function expLines(L){var out=[];L.forEach(function(raw){raw=String(raw||'').replace(/\s+/g,' ').trim();var m=raw.match(/^([^:\d]{2,40}):\s*(.*)$/);if(m){if(!m[2])return;var nm=/^[\d½¼¾]/.test(m[2])?parseIng(m[2]).name:'x';raw=nrm(nm).split(' ').every(function(w){return !w||STOPW[w]})?m[2]+' '+m[1]:m[2]}
   var sp=function(x){return x.split(/\s+(?:i|oraz)\s+|,\s*/).map(function(y){return y.trim()}).filter(Boolean)};
@@ -1163,7 +1167,7 @@ function drawRecipe(){
     else h+='<p class="mt" style="margin:0 0 6px">'+(isG?'Gotowiec – przygotuj według opakowania.':isMC?'Kroki są w Monsieur Cuisine'+(r.url?' (<a href="'+esc(r.url)+'" target="_blank" rel="noopener">otwórz przepis</a>)':'')+'.':'Brak dostępnych kroków.')+'</p><button type="button" class="btn sm" data-act="rnote">Dodaj kroki</button>';
   }
   if(s.isNew)h+='<div class="f" style="margin-top:10px"><label for="sr-note">Przygotowanie</label><textarea id="sr-note" rows="4" placeholder="Kroki, np. 1. … 2. …">'+esc(s.note)+'</textarea></div>';
-  h+='<div class="sheetbar"><button class="btn" data-act="closebtn">Anuluj</button><button class="btn pri" data-act="saver">Zapisz</button></div>';
+  h+='<div class="sheetbar">'+(s.isNew?'':'<button class="btn dng" data-act="delr">Usuń</button>')+'<button class="btn" data-act="closebtn">Anuluj</button><button class="btn pri" data-act="saver">Zapisz</button></div>';
   openSheet(h);
 }
 function saveRecipe(){
@@ -1172,8 +1176,8 @@ function saveRecipe(){
   if(s.isNew&&s.t&&s.ing.length&&(s.unm||[]).length&&s.unmOk!==s.unm.length){s.unmOk=s.unm.length;toast('Niedodane składniki: '+s.unm.length+'. Zapisać bez nich? Dotknij jeszcze raz.');return}
   if(s.isNew){if(!s.t){toast('Wpisz nazwę przepisu');var t=$('#sr-t');if(t)t.focus();return}
     if(!s.ing.length){toast('Dodaj przynajmniej jeden składnik');return}
-    var nid=nrm(s.t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'przepis';while(S.recipes[nid])nid+='-'+Math.random().toString(36).slice(2,5);
-    var nf={t:s.t,meal:s.meal||'obiad',days:s.days||2,m:1,por:parseInt(s.por,10)||null,src:'własny',url:s.url||null,note:s.note||'',
+    var nid=nrm(s.t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'przepis';while(S.recipes[nid]||(S.rdel||{})[nid])nid+='-'+Math.random().toString(36).slice(2,5);
+    var nf={t:s.t,meal:s.meal||'obiad',days:s.days||2,m:1,por:Math.round(parseFloat(String(s.por).replace(',','.'))*100)/100||null,src:'własny',url:s.url||null,note:s.note||'',
       ing:s.ing.filter(function(g){return g.q>0||g.sug||UZ[g.u]}).map(function(g){var o=Object.assign({},g);delete o.q0;delete o.o;delete o.chk;return o})};
     if(s.photo)nf.photo=s.photo;if(s.fav)nf.fav=true;
     S.recipes=Object.assign({},S.recipes);S.recipes[nid]=nf;recp(nid,nf);closeSheet();render(true);toast('Dodano przepis: '+s.t);return}
@@ -1320,7 +1324,10 @@ document.addEventListener('click',function(e){
   if(a==='editp'){sheetProduct(d.p);return}
   if(a==='newp'){sheetProduct(null);return}
   if(a==='savep'){saveProduct();return}
-  if(a==='delp'){var id=S.sheet.id;prod(id,{del:true});closeSheet();return}
+  if(a==='delp'){var id=S.sheet.id,us=usedIn(id);if(us.length){toast('Nie można usunąć, jest w przepisie: '+us.slice(0,2).map(function(k){return S.recipes[k].t}).join(', ')+(us.length>2?' i jeszcze '+(us.length-2):'')+'.');return}
+    var pn1=S.products[id].n;prod(id,{del:true});closeSheet();render(true);toast('Usunięto: '+pn1,function(){prod(id,{del:false});render(true)});return}
+  if(a==='delr'){var rd=S.sheet.id,rt1=(S.recipes[rd]||{}).t||'';if(planned(rd)){toast('Nie można usunąć, danie jest w planie tygodnia lub na liście zakupów.');return}
+    recp(rd,{del:true});S.recipes=live(Object.assign({},S.recipes,(function(){var o={};o[rd]={del:true};return o})()));closeSheet();render(true);toast('Usunięto: '+rt1,function(){recp(rd,{del:false})});return}
   if(a==='moveplace'){var p=S.products[d.p];if(p)prod(d.p,{pl:p.pl==='o'?'s':'o'});return}
   if(a==='delx'){var o={},xn=((S.plan.extras||{})[d.id]||{}).n||'';o[d.id]={del:true};plan({extras:o});toast('Usunięto: '+xn,function(){var z={};z[d.id]={del:false};plan({extras:z})});return}
   if(a==='weekback'){weekBack();return}
@@ -1438,7 +1445,7 @@ async function boot(){
     DB.doc('meta/changelog').onSnapshot(function(s){S.chlog=s.exists?(s.data().entries||[]):[];if(S.tab==='produkty'&&!document.activeElement.matches('input,select,textarea'))render()},function(){});
     DB.doc('meta/settings').onSnapshot(function(s){S.cfg=s.exists?s.data():{};if(S.sheet&&S.sheet.type==='carry')sheetCarry(true)},function(){});
     DB.doc('lists/quick').onSnapshot(function(s){var qd=s.exists?s.data():{};S.ql=Object.assign({},qd.lists||{});S.qi=Object.assign({},qd.items||{});render()},function(){});
-    DB.doc('catalog/recipes').onSnapshot(function(s){S.recipes=s.exists?(s.data().items||{}):{};S.loaded.r=true;render()},onErr);
+    DB.doc('catalog/recipes').onSnapshot(function(s){S.recipes=live(s.exists?(s.data().items||{}):{});S.loaded.r=true;render()},onErr);
     setTimeout(auBack,1500);
     DB.doc('plan/current').onSnapshot(function(s){var d=s.exists?s.data():{};S.plan=Object.assign({},d,{picks:d.picks||[],state:d.state||{},extras:d.extras||{},example:!!d.example});S.loaded.l=true;render()},onErr);
   }catch(e){clearTimeout(timer);fail('Aplikacja się nie uruchomiła. Zamknij ją i otwórz ponownie.')}
