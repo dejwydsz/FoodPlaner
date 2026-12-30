@@ -272,7 +272,7 @@ function upd(path,data){return write(path,function(r){return r.update(data)})}
 function setDoc(path,data){return write(path,function(r){return r.set(data)})}
 var IC_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',IC_WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>';
 function altOn(pk){var o={};Object.keys((pk&&pk.alt)||{}).sort().forEach(function(k){if(pk.alt[k])o[k]=true});return o}
-function normPk(a){return (a||[]).map(function(p){var o={r:p.r,m:p.m||1,sug:!!p.sug},al=altOn(p),ad=adsOf(p).map(function(a){return {r:a.r,m:a.m||1}}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0});if(Object.keys(al).length)o.alt=al;if(ad.length)o.ad=ad;return o}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0})}
+function normPk(a){return (a||[]).map(function(p){var o={r:p.r,m:p.m||1},al=altOn(p),ad=adsOf(p).map(function(a){return {r:a.r,m:a.m||1}}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0});if(Object.keys(al).length)o.alt=al;if(ad.length)o.ad=ad;return o}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0})}
 /* Ręczne ilości: q = ilość wpisana, base = wyliczenie z przepisów w chwili edycji. Nowe dania dokładają (wyliczenie − base). Ważne do końca tygodnia (wk = start tygodnia). Stare wpisy (bez wk) ważne dla bieżącej listy (at = lat). */
 function ovrMap(){var pl=S.plan||{},o=pl.ovr||{},r={},wk=startStr();Object.keys(o).forEach(function(k){var v=o[k];if(!v||!isFinite(v.q)||!(v.q>0))return;var ok=v.wk?v.wk===wk:v.at===(pl.lat||'');if(ok)r[k]={q:+v.q,base:isFinite(v.base)?+v.base:null,legacy:!v.wk}});return r}
 function setOvr(k,q,calc){var o={};o[k]=q>0?{q:Math.round(q*100)/100,base:Math.round((+calc||0)*100)/100,wk:startStr(),at:S.plan.lat||''}:{q:0,at:'',wk:''};plan({ovr:o})}
@@ -513,7 +513,7 @@ function sheetCarry(refresh){
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
 var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.5.2',code:''};
 /* panel w sklepie też mówi o nowszej wersji, ale widać go dopiero po wejściu do Auchan, więc przypomina i Planer */
-/* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do następnej wersji */
+/* „Zamknij” i „Zaktualizuj” chowają do następnej wersji */
 /* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek albo dotknął „Zaktualizuj”. O niedokończonej aktualizacji przypomina panel w sklepie, bo tylko on zna swoją wersję */
 function auLess(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<4;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d<0}return false}
 /* pasek: na liście tylko u tych, którzy mają tam koszyk Auchan; w Ustawieniach → Koszyk Auchan u każdego, kto z niego korzystał */
