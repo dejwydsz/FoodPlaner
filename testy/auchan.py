@@ -76,7 +76,7 @@ try:
   ok('przycisk na liście domyślnie ukryty',g.locator('.auq').count()==0);g.click('.acct-fab');g.wait_for_timeout(500);g.screenshot(path=O+'/ust1.png');ok('zakładki, start na Planer',g.locator('#carry').is_visible() and not g.locator('#out').is_visible())
   for i,(z,e) in enumerate((('auchan','#auchan'),('konto','#out'),('dane','#exp'))):
     g.click(f'[data-tb={z}]');g.wait_for_timeout(150);ok('zakładka '+z,g.locator(e).is_visible());g.screenshot(path=O+f'/ust{i+2}.png')
-  g.click('[data-tb=auchan]');g.click('#auchan');g.wait_for_timeout(900);g.screenshot(path=O+'/au6.png');g.check('#au-on');g.wait_for_timeout(200);do=g.locator('.cb[aria-pressed=false]').count()
+  g.click('[data-tb=auchan]');g.click('#auchan');g.wait_for_timeout(900);g.screenshot(path=O+'/au6.png');g.click('#sheet [data-act=ptab][data-v=z]');g.check('#au-on');g.wait_for_timeout(200);do=g.locator('.cb[aria-pressed=false]').count()
   with c.expect_page() as pi:g.click('.auo')
   n=pi.value;n.wait_for_load_state();j=json.loads(base64.urlsafe_b64decode((n.url.split('#planer=')[1]+'===').encode()));print('  ',len(j['i']),j['i'][:3])
   ok('do sklepu idzie dokładnie to, co jeszcze do kupienia',len(j['i'])==do and do>0,(len(j['i']),do));ok('kod także w schowku',g.evaluate('navigator.clipboard.readText()')==n.url.split('#')[1])
