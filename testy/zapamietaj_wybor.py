@@ -24,7 +24,7 @@ with sync_playwright() as p:
     lista([SM,MK,KO],'1');k0=kos();ok('%d automat: bez pytań o zapamiętanie'%w,Q('[data-a=mem]').count()==0 and Q('[data-a=zap]').count()==0 and W()=={});x=tx();ok('  kolendra: propozycja suszonych liści, nie ziaren','Propozycja: Kolendra liście suszone' in x and 'suszone zamiast świeżych' in x and '00555501' not in k0,x[:600])
     ok('  nie ma „Skopiuj wynik”',Q('[data-a=clip]').count()==0 and Q('[data-a=rep]').count()==1)
     Q('[data-j=p]').click();got();ok('  „Weź propozycję” dodaje jedno opakowanie i nie pyta o stały wybór',kos().get('00555501')==1 and W()=={} and Q('.e [data-a=mem]').count()==0,kos())
-    zamien('00522523');x=tx();ok('  po ręcznym wyborze pyta, a sam nic nie zapisuje','Wybrane na te zakupy' in x and Q('.e [data-a=mem]').count()==2 and W()=={},(x[:400],W()))
+    zamien('00522523');x=tx();ok('  po ręcznym wyborze pyta, a sam nic nie zapisuje','Tylko na te zakupy' in x and Q('.e [data-a=mem]').count()==2 and W()=={},(x[:400],W()))
     z=g.evaluate("()=>{const r=document.getElementById('planer-auchan').shadowRoot;return [...r.querySelectorAll('[data-a=mem]')].filter(b=>b.offsetParent).map(b=>{const q=b.getBoundingClientRect();return [q.height,q.right<=innerWidth]}).concat([[44,[...r.querySelectorAll('li')].every(l=>l.scrollWidth<=l.clientWidth+1)]])}");ok('  przyciski 44 px, nic nie wystaje',all(a[0]>=44 and a[1] for a in z),z);g.screenshot(path=O+'/mem_%d.png'%w)
     g.evaluate("sessionStorage.b='{}'");lista([SM],'2');ok('  następne zakupy: automat szuka od nowa',kos()==({'00606871':1}),kos())
     zamien('00522523');Q('.e [data-a=mem][data-j="1"]').click();ok('  „Zawsze najpierw” zapisuje i potwierdza',W().get('p_sm',{}).get('id')=='00522523' and 'Zapamiętane' in tx() and Q('.e [data-a=mem]').count()==0,W());otworz();ok('  przy pozycji jest „Stały wybór” i „Zapomnij”','Stały wybór' in tx() and Q('[data-a=zap]').count()==1)
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     ZP=lambda:json.loads(g.evaluate("localStorage['planer.zapas']||'{}'"));brak=lambda n:g.evaluate("n=>n?sessionStorage.brakuje=n:delete sessionStorage.brakuje",n)
     # druga kolejność: najpierw zwykłe szukanie, zamiennik dopiero przy braku
     g.evaluate("sessionStorage.b='{}'");lista([SM],'4');zamien('00522523');Q('.e [data-a=mem][data-j="2"]').click();ok('  „Gdy zabraknie” zapisuje tylko zamiennik',ZP().get('p_sm',{}).get('id')=='00522523' and W()=={},(ZP(),W()))
-    g.evaluate("sessionStorage.b='{}'");lista([SM],'5');otworz();ok('  pierwszy wybór jest: zamiennik nieruszony, widać go przy pozycji',kos()=={'00606871':1} and 'Gdy zabraknie: Śmietanka kremowa' in tx(),(kos(),tx()[:500]))
+    g.evaluate("sessionStorage.b='{}'");lista([SM],'5');otworz();ok('  pierwszy wybór jest: zamiennik nieruszony, widać go przy pozycji',kos()=={'00606871':1} and 'Zamiennik: Śmietanka kremowa' in tx(),(kos(),tx()[:500]))
     g.evaluate("sessionStorage.b='{}';localStorage['planer.wybory']=JSON.stringify({p_sm:{id:'00606871',n:'Śmietanka UHT 30% Łaciata 250 ml'}})");brak('laciata');lista([SM],'6');ok('  zapamiętanego pierwszego brak: automat bierze zamiennik i mówi o tym',list(kos())==['00522523'] and 'Twój zamiennik' in tx(),(kos(),tx()[:500]))
     g.evaluate("sessionStorage.b='{}'");brak('smietank');lista([SM],'7');ok('  brak obu: nic na siłę',kos()=={},kos());brak('');otworz();Q('[data-a=zap][data-j="3"]').click();ok('  „Zapomnij zamiennik” kasuje tylko zamiennik',ZP()=={} and 'p_sm' in W(),(ZP(),W()))
     # suszona kolendra zapamiętana z propozycji: następnym razem wchodzi sama, jedna sztuka

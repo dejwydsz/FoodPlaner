@@ -258,14 +258,14 @@ var S={norep:(function(){try{return localStorage.getItem('norep')!=='0'}catch(e)
 var DB=null,queues={};S.xq='';S.baza=(function(){try{return localStorage.getItem('baza')==='produkty'?'produkty':'przepisy'}catch(e){return 'przepisy'}})();S.lmode=(function(){try{return localStorage.getItem('lmode')==='quick'?'quick':'plan'}catch(e){return 'plan'}})();
 
 /* ---------- zapis ---------- */
-function toast(t,undo,label){var el=$('#toast');toast.u=undo||null;el.innerHTML='<div class="toast'+(undo?' act':'')+'" role="status"><span>'+esc(t)+'</span>'+(undo?'<button type="button" data-act="undo">'+(label||'Cofnij')+'</button>':'')+'</div>';clearTimeout(toast.t);toast.t=setTimeout(function(){el.innerHTML='';toast.u=null},undo?5000:3800)}
+function toast(t,undo,label){var el=$('#toast');toast.u=undo||null;el.innerHTML='<div class="toast'+(undo?' act':'')+'" role="status"><span>'+esc(t)+'</span>'+(undo?'<button type="button" data-act="undo">'+(label||'Cofnij')+'</button>':'')+'</div>';clearTimeout(toast.t);toast.t=setTimeout(function(){el.innerHTML='';toast.u=null},Math.max(undo?5000:3800,String(t).length*65))}
 function write(path,fn){
   if(!DB)return Promise.resolve();
   var prev=queues[path]||Promise.resolve();
   var next=prev.catch(function(){}).then(function(){return fn(DB.doc(path))});
   queues[path]=next;
   return next.catch(function(e){
-    toast(e&&e.code==='invalid_argument'?'Brak uprawnień do zapisu. Poproś właściciela o dostęp do edycji.':'Nie udało się zapisać: '+((e&&e.message)||e));
+    toast(e&&e.code==='invalid_argument'?'Brak uprawnień do zapisu. Poproś właściciela o dostęp do edycji.':(/internet/.test((e&&e.message)||'')?'Nie zapisano: '+e.message:'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.'));
   });
 }
 function upd(path,data){return write(path,function(r){return r.update(data)})}
@@ -282,11 +282,11 @@ function fmtDT(iso){var d=new Date(iso);if(isNaN(d))return '';var M=['sty','lut'
 /* Lista zakupów to osobna migawka dań (lk). Plan tygodnia (picks) zmienia ją dopiero po „Wygeneruj listę”. */
 function plan(data){var pl=S.plan||{};if(!Array.isArray(pl.lk)&&!('lk' in data)&&('picks' in data||'slots' in data)){data=Object.assign({},data,{lk:pl.example?[]:normPk(pl.picks)})}return upd('plan/current',data)}
 function listSrc(){var sy=listSync(),lat=S.plan.lat;if(sy==='none'&&!lat)return '';
-  var b=sy==='none'?'':sy==='ok'?'<span class="syn ok" title="Lista zgodna z planem tygodnia">'+IC_OK+' zgodna z planem</span>':'<button class="syn warn" data-act="planshop" title="Plan tygodnia zmienił się od tej listy">'+IC_WARN+' plan się zmienił</button>';
+  var b=sy==='none'?'':sy==='ok'?'<span class="syn ok" title="Lista zgodna z planem tygodnia">'+IC_OK+' zgodna z planem tygodnia</span>':'<button class="syn warn" data-act="planshop" title="Plan tygodnia zmienił się od tej listy">'+IC_WARN+' plan się zmienił, odśwież listę</button>';
   return '<p class="sub lsrc">'+(lat?'Lista z '+fmtDT(lat)+' ':'')+b+'</p>'}
 function altCount(){var n=0;listPk().forEach(function(p){var r=S.recipes[p.r];n+=((r&&r.alt)||[]).length});return n}
 function altState(rid,aid){var on=false;listPk().forEach(function(p){if(p.r===rid&&p.alt&&p.alt[aid])on=true});return on}
-function sheetAlts(){S.sheet={type:'alts'};var h='<h2 style="margin:0 0 4px">Dostępne warianty listy</h2><p class="hint" style="font-size:14px;margin:0 0 10px">Zaznacz, żeby zmienić listę. Dotknij nazwy, żeby zobaczyć szczegóły.</p>';
+function sheetAlts(){S.sheet={type:'alts'};var h='<h2 style="margin:0 0 4px">Warianty dań</h2><p class="hint" style="font-size:14px;margin:0 0 10px">Zaznacz inną wersję dania. Dotknij nazwy, żeby zobaczyć różnice.</p>';
   listPk().forEach(function(p){var r=S.recipes[p.r];if(!r||!r.alt||!r.alt.length)return;
     h+='<div class="sec"><h2>'+esc(r.t)+'</h2></div><ul class="list">'+r.alt.map(function(al){var on=altState(p.r,al.id);return '<li class="row altrow'+(on?'':'')+'"><button class="cb" data-act="alttog" data-r="'+p.r+'" data-a="'+esc(al.id)+'" aria-pressed="'+on+'" aria-label="'+esc(al.n)+'"><i></i></button><div class="main" data-act="altinfo" data-r="'+p.r+'" data-a="'+esc(al.id)+'"><div class="nm">'+esc(al.n)+'</div></div><div class="q"></div></li>'}).join('')+'</ul>'});
   openSheet(h+'<div class="sheetbar"><button class="btn" data-act="closebtn">Zamknij</button></div>')}
@@ -294,13 +294,13 @@ function sheetAltInfo(rid,aid){var r=S.recipes[rid],al=((r&&r.alt)||[]).filter(f
   var P=S.products,nm=function(id){return (P[id]&&P[id].n)||id},add=(al.add||[]).map(function(g){return nm(g.p)+' '+fmt(g.q)+' '+(g.u||'')}),gone=[],less=[];
   Object.keys(al.minus||{}).forEach(function(id){var g=(r.ing||[]).filter(function(x){return x.p===id})[0];if(!g)return;var u=luOf(g,P[id]),left=(g.q||0)-al.minus[id];if(left<=1e-9)gone.push(nm(id));else less.push(nm(id)+': '+fmt(g.q)+' → '+fmt(left)+' '+u)});
   var li=function(t,a){return a.length?'<p style="margin:10px 0 4px"><b>'+t+'</b></p><ul style="margin:0;padding-left:20px">'+a.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':''};
-  openSheet('<h2 style="margin:0 0 4px">'+esc(al.n)+'</h2><p class="hint" style="font-size:14px;margin:0">'+esc(r.t)+' · na 1 porcję przepisu (×porcje liczą się automatycznie)</p>'+li('Dochodzi',add)+li('Odpada',gone)+li('Mniej',less)+'<div class="sheetbar"><button class="btn" data-act="alts">Wróć</button><button class="btn" data-act="closebtn">Zamknij</button></div>')}
+  openSheet('<h2 style="margin:0 0 4px">'+esc(al.n)+'</h2><p class="hint" style="font-size:14px;margin:0">'+esc(r.t)+' · ilości z przepisu, bez zwiększania porcji</p>'+li('Dochodzi',add)+li('Odpada',gone)+li('Mniej',less)+'<div class="sheetbar"><button class="btn" data-act="alts">Wróć</button><button class="btn" data-act="closebtn">Zamknij</button></div>')}
 function needNet(){if(!S.off&&navigator.onLine!==false)return false;toast('Plan i listę zmienisz, gdy wróci internet.');return true}
 function genList(){if(needNet())return;S.confirmGen=false;var lk=normPk(S.plan.picks),ro={},st0=startStr();lk.forEach(function(p){if(S.recipes[p.r])ro[p.r]={last:st0}});var uw=weekOf(S.plan.undo),pu={lk:lk,lat:new Date().toISOString()};if(uw){uw.last=uw.last||{};Object.keys(ro).forEach(function(k){if(!(k in uw.last))uw.last[k]=S.recipes[k].last||null});pu.undo=JSON.stringify(uw)}plan(pu);if(Object.keys(ro).length)upd('catalog/recipes',{items:ro});toast('Lista zakupów zaktualizowana z planu.')}
 function genBar(){var pl=S.plan,pk=pl.picks||[];if(pl.example||!pk.length)return '';var sy=listSync(),lat=pl.lat,has=Array.isArray(pl.lk)&&pl.lk.length;
   var when=lat?'Lista z '+fmtDT(lat):(has||sy==='ok'?'Lista bez daty':'Lista jeszcze niewygenerowana');
   if(sy==='ok')return '<div class="gen ok"><div><b>'+IC_OK+' Lista zakupów zgodna z planem</b><small>'+when+'</small></div><button class="btn" data-act="tab" data-v="lista">Pokaż listę</button></div>';
-  return '<div class="gen warn"><div><b>'+IC_WARN+' Plan różni się od listy zakupów</b><small>'+when+'. Lista zmieni się dopiero po wygenerowaniu.</small></div><button class="btn'+(S.confirmGen?' dng':' pri')+'" data-act="genlist">'+(S.confirmGen?'Na pewno? Zastąp listę':'Wygeneruj listę')+'</button></div>'}
+  return '<div class="gen warn"><div><b>'+IC_WARN+' Plan różni się od listy zakupów</b><small>'+when+'. Lista zmieni się dopiero po wygenerowaniu.</small></div><button class="btn'+(S.confirmGen?' dng':' pri')+'" data-act="genlist">'+(S.confirmGen?'Na pewno? Wymień dania na liście':'Wygeneruj listę')+'</button></div>'}
 function prod(id,fields){var o={};o[id]=fields;return upd('catalog/products',{items:o})}
 function recp(id,fields){var o={};o[id]=fields;return upd('catalog/recipes',{items:o})}
 
@@ -364,7 +364,7 @@ function compute(){
     if(p.bulk&&!p.flat){qty=it.need>0?bulkTxt(it.need,p.u):'na wagę';needTxt=''}
     var planNeed=it.need-(it.xqty||0);
     if(it.ovr&&!p.flat){if(Math.abs(it.added||0)>1e-6)needTxt=(needTxt?needTxt+' · ':'')+'ręcznie '+fmt(OV[k].q)+' '+(it.added>0?'+ ':'− ')+fmt(Math.abs(it.added))+' '+p.u+' dodane później';else if(it.calc>0&&Math.abs(it.calc-it.need)>1e-6)needTxt=(needTxt?needTxt+' · ':'')+'z przepisów '+fmt(it.calc)+' '+p.u}
-    if(skip>0&&!p.bulk&&packs*(p.pk||1)<it.need-1e-6)needTxt=(needTxt?needTxt+' · ':'')+'na styk: brakuje ok. '+fmt(it.need-packs*(p.pk||1))+' '+p.u;
+    if(skip>0&&!p.bulk&&packs*(p.pk||1)<it.need-1e-6)needTxt=(needTxt?needTxt+' · ':'')+'zabraknie ok. '+fmt(it.need-packs*(p.pk||1))+' '+p.u;
     out.push({key:k,p:it.p,name:p.n,cat:p.c||'inne',pl:'s',qty:qty,need:needTxt,srcs:it.srcs,u:p.u,xid:it.xid,xqty:it.xqty,calcN:it.ovr?it.calc:it.need,needN:(!it.ovr&&it.cyc)?Math.max(it.need,packs*(p.pk||1)):it.need,pk:p.pk||1,flat:!!p.flat,ovr:!!it.ovr,
       warn:!!(it.xnoq&&!p.flat&&planNeed>0),
       sugOnly:!it.hasReg&&it.sugFor.length>0,sugFor:it.sugFor,cyc:it.cyc,sub:p.sub||'',status:st[k]||(p.home?'have':'buy')});
@@ -406,11 +406,11 @@ function rowHtml(i){
   var got=i.status==='got',open=S.open===i.key;
   var tags='';
   if(i.cyc)tags+='<span class="tag cyc">↻ cyklicznie</span>';
-  if(i.warn)tags+='<span class="tag warn">✏️ dolicz ilość</span>';else if(i.ovr)tags+='<span class="tag warn">✏️ ręcznie</span>';
+  if(i.warn)tags+='<span class="tag warn">✏️ sprawdź ilość</span>';else if(i.ovr)tags+='<span class="tag warn">✏️ ręcznie</span>';
   if(i.au==='b')tags+='<span class="tag warn">'+(i.auN==='usunięte'?'usunięte z koszyka Auchan':i.auN?'niedostępne w Auchan':'nie znaleziono w Auchan')+'</span>';
-  if(i.sugOnly)tags+='<span class="tag sug">propozycja: '+esc(srcShort(i.sugFor))+'</span>';
+  if(i.sugOnly)tags+='<span class="tag sug">opcjonalnie do: '+esc(srcShort(i.sugFor))+'</span>';
   var mt=[i.need,srcShort(i.srcs)].filter(Boolean).join(' · ');
-  if(i.pl==='o'&&i.sub)mt+=(mt?' · ':'')+'bez zamówienia: '+i.sub;
+  if(i.pl==='o'&&i.sub)mt+=(mt?' · ':'')+'zamiennik: '+i.sub;
   var h='<li class="row'+(got?' done':'')+(S.flashKey===i.key?' flash':'')+'"><button class="cb" data-act="toggle" data-key="'+i.key+'" aria-pressed="'+got+'" aria-label="Kupione: '+esc(i.name)+'"><i></i></button>'+
     '<div class="main" data-act="open" data-key="'+i.key+'"><div class="nm">'+esc(i.name)+'</div>'+(mt?'<div class="mt">'+esc(mt)+'</div>':'')+(tags?'<div class="tags">'+tags+'</div>':'')+'</div>'+
     '<div class="q num">'+esc(i.qty)+'</div>';
@@ -420,12 +420,12 @@ function rowHtml(i){
       h+='<div class="ovr"><span>Ilość</span><button class="btn sm" data-act="ovstep" data-key="'+i.key+'" data-d="-1" aria-label="Mniej">−</button><input id="ovq-'+i.key+'" class="qqty" inputmode="decimal" value="'+esc(fmt(val||0))+'" data-f="'+(i.flat?1:0)+'" data-pk="'+(i.pk||1)+'" data-c="'+(i.calcN||0)+'" aria-label="Ilość ('+esc(un)+')"><span>'+esc(un)+'</span><button class="btn sm" data-act="ovstep" data-key="'+i.key+'" data-d="1" aria-label="Więcej">+</button>'+(i.ovr?'<button class="btn sm" data-act="ovreset" data-key="'+i.key+'">Przywróć z przepisu</button>':'')+'</div>';}
     else h+='<div class="ovr"><span>Ilość</span><input id="xq2-'+i.id+'" class="qqty" value="'+esc(i.qty||'')+'" placeholder="np. 2 szt." aria-label="Ilość"></div>';
     h+='<button class="btn sm" data-act="have" data-key="'+i.key+'">Mam w domu</button>';
-    if(i.xid&&!i.x)h+='<input id="xqty-'+i.xid+'" class="qqty" inputmode="decimal" placeholder="Dodaj ręcznie ('+esc(i.u||'szt.')+')" value="'+esc(i.xqty||'')+'" aria-label="Ilość dodana ręcznie"><button class="btn sm dng" data-act="xunlink" data-id="'+i.xid+'">'+(i.srcs.length<2?'Usuń z listy':'Usuń ręczne')+'</button>';
+    if(i.xid&&!i.x)h+='<input id="xqty-'+i.xid+'" class="qqty" inputmode="decimal" placeholder="Dodaj ręcznie ('+esc(i.u||'szt.')+')" value="'+esc(i.xqty||'')+'" aria-label="Ilość dodana ręcznie"><button class="btn sm dng" data-act="xunlink" data-id="'+i.xid+'">'+(i.srcs.length<2?'Usuń z listy':'Usuń dopisaną ilość')+'</button>';
     if(i.x)h+='<button class="btn sm dng" data-act="delx" data-id="'+i.id+'">Usuń</button>';
     else h+='<button class="btn sm" data-act="editp" data-p="'+i.p+'">Edytuj produkt</button>';
     if(i.srcs.length&&srcShort(i.srcs)!==i.srcs.join(', '))h+='<p class="note">Do: '+esc(i.srcs.join(' · '))+'</p>';
-    if(i.ovr)h+='<p class="note">✏️ Ilość zmieniona ręcznie'+(i.warn?'. Część dopisana bez ilości – dolicz ją.':'.')+'</p>';
-    if(i.sub)h+='<p class="note">Zamiennik na szybko: '+esc(i.sub)+'</p>';
+    if(i.ovr)h+='<p class="note">✏️ Ilość zmieniona ręcznie'+(i.warn?'. Sprawdź, czy wystarczy.':'.')+'</p>';
+    if(i.sub)h+='<p class="note">Możesz zastąpić: '+esc(i.sub)+'</p>';
     h+='</div>';
   }
   return h+'</li>';
@@ -452,17 +452,17 @@ function viewLista(){
   var done=buy.filter(function(i){return i.status==='got'}).length;
   var nS=buy.filter(function(i){return i.pl==='s'}).length,nO=buy.filter(function(i){return i.pl==='o'}).length;
   var shown=buy.filter(function(i){return i.au!=='k'});
-  var h='<header class="top"><div><h1>Zakupy</h1>'+(buy.length?'':'<p class="sub">Lista jest pusta</p>')+listSrc()+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+(altCount()?'<button class="btn" data-act="alts">Warianty ('+altCount()+')</button>':'')+(listSync()==='ok'?'':'<button class="btn pri" data-act="planshop">Pobierz z planu</button>')+'</div></header>';
+  var h='<header class="top"><div><h1>Zakupy</h1>'+(buy.length?'':'<p class="sub">Lista jest pusta</p>')+listSrc()+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">'+(altCount()?'<button class="btn" data-act="alts">Warianty dań ('+altCount()+')</button>':'')+(listSync()==='ok'?'':'<button class="btn pri" data-act="planshop">Wygeneruj listę</button>')+'</div></header>';
   var kosz=buy.filter(function(i){return i.au==='k'}),au1=lsAu()&&buy.length>done+kosz.length,/* wynik wraca sam; strzałki do wklejania tylko wtedy, gdy przy otwieraniu sklepu nie było zasięgu i lista pojechała bez kodu */auw=buy.length>0&&auWait()&&!auKod().c;if(buy.length)h+=(au1||auw?'<div class="lgrow">':'')+'<div class="lgprog"><b class="num">'+done+'/'+buy.length+'</b><div class="prog"><i style="width:'+(buy.length?Math.round(done/buy.length*100):0)+'%"></i></div><span>kupione</span></div>';
   if(au1||auw){var kI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10.2l2-8H6.2"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="16.5" cy="19.2" r="1.3"/></svg>',kL='aria-label="Dodaj do koszyka Auchan ('+(buy.length-done-kosz.length)+')"';
     /* czeka wynik ze sklepu: jedna pigułka z dwoma przyciskami, koszyk i synchronizacja */
-    h+=auw?'<div class="lgprog auq au2">'+(au1?'<button type="button" data-act="auopen" '+kL+'>'+kI+'</button><i></i>':'')+'<button type="button" data-act="auget" aria-label="Wczytaj wynik z Auchan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.4L4 9.2M4 4.6v4.6h4.6M4.5 13.5a7.8 7.8 0 0 0 13.9 3.1l1.6-1.8M20 19.4v-4.6h-4.6"/></svg></button></div>':'<button type="button" class="lgprog auq" data-act="auopen" '+kL+'>'+kI+'</button>'}
+    h+=auw?'<div class="lgprog auq au2">'+(au1?'<button type="button" data-act="auopen" '+kL+'>'+kI+'</button><i></i>':'')+'<button type="button" data-act="auget" aria-label="Uzupełnij listę z Auchan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.4L4 9.2M4 4.6v4.6h4.6M4.5 13.5a7.8 7.8 0 0 0 13.9 3.1l1.6-1.8M20 19.4v-4.6h-4.6"/></svg></button></div>':'<button type="button" class="lgprog auq" data-act="auopen" '+kL+'>'+kI+'</button>'}
   if(au1||auw)h+='</div>';
   if(lsAu())h+=auBar();
   h+=lgSeg({all:buy.length,s:nS,o:nO});
   if(buy.length<4)h+='<p class="hint lg-addhint">Coś spoza planu? Dopisz przyciskiem <b>+</b>.</p>';
   if(!buy.length&&!have.length){
-    h+='<div class="empty"><b>Nic tu jeszcze nie ma.</b> Zaplanuj dania w zakładce Tydzień i kliknij „Wygeneruj listę”. Produkty cykliczne dołożą się, gdy przyjdzie ich czas.</div>';
+    h+='<div class="empty"><b>Nic tu jeszcze nie ma.</b> Zaplanuj dania w zakładce Tydzień i dotknij „Wygeneruj listę”. Produkty cykliczne dołożą się, gdy przyjdzie ich czas.</div>';
   }
   var GA=(S.plan&&S.plan.gat)||{},gotArr=shown.filter(function(i){return i.status==='got'}).sort(function(a,b){return (GA[b.key]||0)-(GA[a.key]||0)||byName(a,b)});
   function section(title,arr,showCat,keepGot){
@@ -476,14 +476,14 @@ function viewLista(){
     CATS.forEach(function(c){h+=section(c[1],shown.filter(function(i){return i.pl==='s'&&i.cat===c[0]}),false)});
   }
   if(S.place!=='s'){h+=section('Zamówienie online',shown.filter(function(i){return i.pl==='o'}),true)}
-  if(kosz.length){h+='<div class="sec"><h2>W koszyku Auchan</h2><span class="num">'+kosz.length+'</span></div><ul class="list"><li class="row aukr"><button type="button" class="aukt" data-act="auopenk" aria-expanded="'+!!S.auOpen+'"><span class="nm">Czeka na zamówienie</span><span class="mt">'+(S.auOpen?'Zwiń':'Pokaż produkty')+'</span></button><button type="button" class="btn sm pri" data-act="audone">Zamówione</button></li>';
-    if(S.auOpen)h+='<li class="row aukall"><button type="button" class="btn" data-act="auclr"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Przywróć na listę ('+kosz.length+')</button></li>'+kosz.sort(byName).map(function(i){var a=auMark(i);return '<li class="row"><div class="main" style="grid-column:1/3;padding-left:16px"><div class="nm">'+esc(i.name)+'</div><div class="mt">'+esc(a.n+(a.q>1?' × '+a.q:''))+'</div></div><div class="q"><button class="btn sm" data-act="auback" data-key="'+i.key+'">Na listę</button></div></li>'}).join('');
+  if(kosz.length){h+='<div class="sec"><h2>W koszyku Auchan</h2><span class="num">'+kosz.length+'</span></div><ul class="list"><li class="row aukr"><button type="button" class="aukt" data-act="auopenk" aria-expanded="'+!!S.auOpen+'"><span class="nm">Czeka na zamówienie</span><span class="mt">'+(S.auOpen?'Zwiń':'Pokaż produkty')+'</span></button><button type="button" class="btn sm pri" data-act="audone">Już zamówione</button></li>';
+    if(S.auOpen)h+='<li class="row aukall"><button type="button" class="btn" data-act="auclr"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Przywróć na listę ('+kosz.length+')</button><p class="mt" style="margin:8px 2px 0">Z koszyka w sklepie usuń je osobno.</p></li>'+kosz.sort(byName).map(function(i){var a=auMark(i);return '<li class="row"><div class="main" style="grid-column:1/3;padding-left:16px"><div class="nm">'+esc(i.name)+'</div><div class="mt">'+esc(a.n+(a.q>1?' × '+a.q:''))+'</div></div><div class="q"><button class="btn sm" data-act="auback" data-key="'+i.key+'">Na listę</button></div></li>'}).join('');
     h+='</ul>'}
   if(gotArr.length)h+=section('Kupione',gotArr,true,true);
   var chk=checkList();
   if(chk.length||S.chkAll){
     var chI=chk.some(function(c){return c.init});
-    h+='<div class="sec"><h2>'+(chI?'Sprawdź, czy masz w domu':'Sprawdź, czy się nie skończyło')+'</h2><button class="btn sm ghost" data-act="chkall">'+(S.chkAll?'Tylko bliskie końca':'Pokaż wszystkie cykliczne')+'</button></div><ul class="list">'+chk.map(function(c){
+    h+='<div class="sec"><h2>'+(chI?'Sprawdź, czy masz w domu':'Sprawdź, czy się nie skończyło')+'</h2><button class="btn sm ghost" data-act="chkall">'+(S.chkAll?'Tylko bliskie końca':'Pokaż wszystkie cykliczne')+'</button></div><p class="mt" style="margin:-4px 4px 8px">„Brakuje” dopisuje do listy, „Jest” zapyta później.</p><ul class="list">'+chk.map(function(c){
       return '<li class="row"><div class="main" style="grid-column:1/3;padding-left:16px"><div class="nm">'+esc(c.n)+'</div><div class="mt">'+(c.init?'kupujesz zwykle co '+c.ev+' dni':'kupione '+c.el+' dni temu · zwykle co '+c.ev+' dni')+'</div></div><div class="q"><button class="btn sm pri tap" data-act="chkmiss" data-p="'+c.id+'">Brakuje</button><button class="btn sm tap" data-act="chkok" data-p="'+c.id+'">Jest</button></div></li>'}).join('')+'</ul>';
   }
   if(have.length){
@@ -505,23 +505,25 @@ var MEALS=['sniadanie','obiad','kolacja','przekaska','dodatek'];
 function mealName(m){return m==='dodatek'?'Dodatek':m==='sniadanie'?'Śniadanie':m==='kolacja'?'Kolacja':m==='przekaska'?'Przekąska':'Obiad'}
 function sheetCarry(refresh){
   var T=[['sniadanie','Śniadanie'],['obiad','Obiad'],['kolacja','Kolacja'],['przekaska','Przekąska'],['ready','Gotowiec']],M=['sniadanie','obiad','kolacja','przekaska'];
-  var h='<h3>Przechodzenie posiłków</h3><p class="mt" style="margin:-4px 0 6px">Danie na kilka dni zajmuje też następne dni. Zaznacz, na które posiłki może wtedy przejść. Gdy pasuje kilka, najpierw wypełnia obiad.</p>'+
-    T.map(function(t){return '<div class="cry"><b>'+t[1]+'</b><div class="chips2" role="group" aria-label="'+t[1]+' może przejść na">'+M.map(function(m){return '<button type="button" class="chip" data-act="carry" data-t="'+t[0]+'" data-m="'+m+'" aria-pressed="'+carryOn(t[0],m)+'">'+MN[m]+'</button>'}).join('')+'</div>'+(tmeals(t[0]).length?'':'<p class="mt" style="margin:6px 0 0">Zostaje tylko w dniu, w którym je wybierzesz.</p>')+(t[0]==='ready'&&carryDef('ready')?'<p class="mt" style="margin:6px 0 0">Gotowiec wybrany na obiad idzie dalej tak jak obiad, dopóki nic tu nie zmienisz.</p>':'')+'</div>'}).join('')+
-    '<p class="mt" style="margin:12px 0 0">Działa od następnego planowania, obecny tydzień się nie przestawi. Ustawienie jest wspólne dla domu.</p><div class="sheetbar"><button class="btn" data-act="carry0">Przywróć domyślne</button><button class="btn pri" data-act="closebtn">Gotowe</button></div>';
+  var h='<h3>Dania na kilka dni</h3><p class="mt" style="margin:-4px 0 6px">Zaznacz, w które posiłki wpisać danie na kolejne dni.</p>'+
+    T.map(function(t){return '<div class="cry"><b>'+t[1]+'</b><div class="chips2" role="group" aria-label="'+t[1]+' może przejść na">'+M.map(function(m){return '<button type="button" class="chip" data-act="carry" data-t="'+t[0]+'" data-m="'+m+'" aria-pressed="'+carryOn(t[0],m)+'">'+MN[m]+'</button>'}).join('')+'</div>'+(tmeals(t[0]).length?'':'<p class="mt" style="margin:6px 0 0">Zostaje tylko w dniu, w którym je wybierzesz.</p>')+'</div>'}).join('')+
+    '<p class="mt" style="margin:12px 0 0">Zadziała od następnego planowania.</p><div class="sheetbar"><button class="btn" data-act="carry0">Przywróć domyślne</button><button class="btn pri" data-act="closebtn">Gotowe</button></div>';
   if(refresh){var pn=$('#sheet .panel');if(pn){var y=pn.scrollTop;pn.innerHTML=h;pn.scrollTop=y;return}}
   S.sheet={type:'carry'};openSheet(h);
 }
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
-var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.5.1',code:''};
+var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.5.2',code:''};
 /* panel w sklepie też mówi o nowszej wersji, ale widać go dopiero po wejściu do Auchan, więc przypomina i Planer */
-/* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do jutra, bo sam klik nie znaczy, że się udało */
-/* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek, albo ta wersja z dniem, w którym dotknął „Zaktualizuj” */
+/* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do następnej wersji, bo sam klik nie znaczy, że się udało */
+/* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek albo dotknął „Zaktualizuj”. O niedokończonej aktualizacji przypomina panel w sklepie, bo tylko on zna swoją wersję */
 function auLess(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<4;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d<0}return false}
 /* pasek: na liście tylko u tych, którzy mają tam koszyk Auchan; w Ustawieniach → Koszyk Auchan u każdego, kto z niego korzystał */
-function auBar(){return auOld()?'<div class="note-bar aunw"><b>Nowa wersja skryptu Auchan ('+AU.v+').</b> Otworzy się strona z kodem: dotknij ikony obok adresu, potem Userscripts, i zaktualizuj. Masz ją już? Dotknij „Zamknij”.<div><a class="btn pri auup" href="'+auSrc()+'>Zaktualizuj</a><button type="button" class="btn au-no">Zamknij</button></div></div>':''}
-function auOld(){try{var z=localStorage.getItem('planer.auskrypt'),w=localStorage.getItem('planer.auwer');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&!(w&&!auLess(w,AU.v))&&z!==AU.v&&z!==AU.v+' '+today()}catch(e){return false}}
+function auNew(){try{return !localStorage.getItem('planer.auwer')&&!localStorage.getItem('planer.auskrypt')}catch(e){return false}}
+function auBar(inS){if(auNew()&&(inS||auOld()))return '<div class="note-bar aunw"><b>Pierwsze zakupy w Auchan? Najpierw instalacja.</b> Robisz ją raz.<div><button type="button" class="btn pri" data-act="auins">Pokaż, jak</button><button type="button" class="btn au-no">Już mam</button></div></div>';
+  return auOld()?'<div class="note-bar aunw"><b>Zaktualizuj dodatek do Auchan ('+AU.v+').</b> Dotknij ikony obok adresu, Userscripts i potwierdź.<div><a class="btn pri auup" href="'+auSrc()+'>Zaktualizuj</a><button type="button" class="btn au-no">Zamknij</button></div></div>':''}
+function auOld(){try{var z=localStorage.getItem('planer.auskrypt'),w=localStorage.getItem('planer.auwer');return (lsAu()||localStorage.getItem('planer.auuzyte')==='1')&&!(w&&!auLess(w,AU.v))&&String(z||'').split(' ')[0]!==AU.v}catch(e){return false}}
 function auSrc(){return esc(saf(new URL(AU.f,location.href).href))+'"'+(navigator.standalone===true?'':' target="_blank" rel="noopener"')}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.auup,.au-no,[data-act=auopen]');if(!b)return;try{if(b.dataset.act==='auopen'){localStorage.setItem('planer.auuzyte','1');return}if(localStorage.getItem('planer.auskrypt')!==AU.v)localStorage.setItem('planer.auskrypt',b.classList.contains('au-no')?AU.v:AU.v+' '+today())}catch(_){}setTimeout(function(){render();var n=$('#sheet .aunw');if(n&&!auOld())n.remove()},300)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.auup,.au-no,[data-act=auopen]');if(!b)return;try{if(b.dataset.act==='auopen'){localStorage.setItem('planer.auuzyte','1');return}localStorage.setItem('planer.auskrypt',AU.v)}catch(_){}setTimeout(function(){render();var n=$('#sheet .aunw');if(n&&!auOld())n.remove()},300)});
 function auItems(){return compute().filter(function(i){return i.status==='buy'&&i.au!=='k'})}
 /* opis ilości, z którym pozycja pojechała do sklepu; gdy się zmieni, „w koszyku” przestaje obowiązywać */
 function auL(i){return i.qty+(i.need?' · '+i.need:'')}
@@ -538,8 +540,8 @@ function auRead(t){var m=/planerwynik=([\w-]+)/.exec(String(t||''));if(!m)return
 function auWp(v){return Array.isArray(v)&&/^\d{6,10}$/.test(v[0])?{id:String(v[0]),n:String(v[1]||'').slice(0,140),q:String(v[2]||'').slice(0,80),r:+v[3]>0&&+v[3]<=100?+v[3]:0}:null}
 function auWy(j){var o={},n=0;if(!j||!Array.isArray(j.y)||S.canWrite===false)return 0;j.y.slice(0,200).forEach(function(x){if(!Array.isArray(x))return;var k=String(x[0]);if(k.slice(0,2)!=='p_'||!Object.prototype.hasOwnProperty.call(S.products,k.slice(2)))return;var c=(S.auw||{})[k]||{};[['w',1],['z',3]].forEach(function(f){var a=f[0],ct=c[a+'t']||0,t=Math.min(+x[f[1]+1]||0,Math.max(Date.now(),ct+1)),v=auWp(x[f[1]]),v0=c[a]||null;if(!(t>ct)||ct&&(v&&[v.id,v.q,v.r].join())===(v0&&[v0.id,v0.q||'',v0.r||0].join()))return;o[k]=o[k]||{};o[k][a]=v;o[k][a+'t']=t;n++})});if(n)upd('catalog/products',{auw:o});return n}
 function auWl(it){var f=function(v){return v?[v.id,v.n,v.q||'',v.r||0]:0};return it.filter(function(x){return (S.auw||{})[x[0]]}).map(function(x){var a=S.auw[x[0]];return [x[0],f(a.w),a.wt||0,f(a.z),a.zt||0]})}
-function auWs(){var l=Object.keys(S.auw||{}).filter(function(k){var a=S.auw[k];return a&&(a.w||a.z)&&S.products[k.slice(2)]&&!S.products[k.slice(2)].del}).sort(function(a,b){return S.products[a.slice(2)].n.localeCompare(S.products[b.slice(2)].n,'pl')}),b=function(k,j,v){return v?'<div class="auwr"><span>'+(j==='w'?'Zawsze najpierw: ':'Gdy zabraknie: ')+esc(v.n)+'</span>'+(S.canWrite===false?'':'<button type="button" class="btn" data-act="auzap" data-key="'+esc(k)+'" data-j="'+j+'">Zapomnij</button>')+'</div>':''};
-  return l.length?'<details class="aud" id="auwd"><summary>Zapamiętane wybory ('+l.length+')</summary><p class="mt">Wspólne dla całego domu. Skrypt dostaje je przy otwarciu Auchan z listą.</p>'+l.map(function(k){var a=S.auw[k];return '<div class="auwi"><b>'+esc(S.products[k.slice(2)].n)+'</b>'+b(k,'w',a.w)+b(k,'z',a.z)+'</div>'}).join('')+'</details>':''}
+function auWs(){var l=Object.keys(S.auw||{}).filter(function(k){var a=S.auw[k];return a&&(a.w||a.z)&&S.products[k.slice(2)]&&!S.products[k.slice(2)].del}).sort(function(a,b){return S.products[a.slice(2)].n.localeCompare(S.products[b.slice(2)].n,'pl')}),b=function(k,j,v){return v?'<div class="auwr"><span>'+(j==='w'?'Zawsze ten: ':'Zamiennik: ')+esc(v.n)+'</span>'+(S.canWrite===false?'':'<button type="button" class="btn" data-act="auzap" data-key="'+esc(k)+'" data-j="'+j+'">Zapomnij</button>')+'</div>':''};
+  return l.length?'<details class="aud" id="auwd"><summary>Zapamiętane wybory ('+l.length+')</summary><p class="mt">Wspólne dla całego domu. Działają od następnego otwarcia Auchan z listą.</p>'+l.map(function(k){var a=S.auw[k];return '<div class="auwi"><b>'+esc(S.products[k.slice(2)].n)+'</b>'+b(k,'w',a.w)+b(k,'z',a.z)+'</div>'}).join('')+'</details>':''}
 function auZap(k,j){var a=(S.auw||{})[k],o={},p={};if(!a||!a[j])return;var v=a[j],t=Math.max(Date.now(),(a[j+'t']||0)+1),sc=($('#sheet .panel')||{}).scrollTop||0;p[j]=null;p[j+'t']=t;o[k]=p;upd('catalog/products',{auw:o});S.auw[k]=Object.assign({},a,p);sheetAuchan();var d=$('#auwd');if(d)d.open=true;var pn=$('#sheet .panel');if(pn)pn.scrollTop=sc;toast('Zapomniane: '+v.n,function(){var q={},u={};q[j]=v;q[j+'t']=Math.max(Date.now(),t+1);u[k]=q;upd('catalog/products',{auw:u});S.auw[k]=Object.assign({},S.auw[k],q);if(S.sheet&&S.sheet.type==='auchan')sheetAuchan()})}
 /* koszyk w Auchan okazał się pusty: skrypt oddał te pozycje na listę (j.o). Znalezione na nowo przyjdą zwykłym wynikiem, reszta nie może dalej udawać włożonych */
 function auPus(j){var h={},o={},A=(S.plan||{}).au||{};if(!j||!Array.isArray(j.o)||j.w!==auW()||S.canWrite===false)return;j.r.forEach(function(x){if(Array.isArray(x))h[x[0]]=1});var k=j.o.slice(0,300).filter(function(q){return !h[q]&&Object.prototype.hasOwnProperty.call(A,q)&&A[q].s==='k'});if(k.length)plan({au:auClear(k)})}
@@ -574,10 +576,10 @@ var auTm=[];function auBack(){auTm.forEach(clearTimeout);auTm=[];if(document.vis
 document.addEventListener('visibilitychange',auBack);window.addEventListener('online',auBack);
 /* „Wczytaj wynik”: najpierw serwer, a schowek dopiero, gdy tam nic nie ma (iPhone daje do niego dostęp tylko zaraz po dotknięciu, więc drugie dotknięcie) */
 function auFetch(){var k=auKod();if(!k.c||Date.now()-k.ca>864e5||S.auSch&&Date.now()-S.auSch<6e4){S.auSch=0;auPaste();return}
-  auOdb().then(function(w){if(w==='ok'){if(!($('#toast')||{}).textContent)toast('Planer ma już najnowszy wynik.');return}if(w==='zmiana')return;if(w==='inna'){toast('Ten wynik dotyczy innej listy. Otwórz Auchan z Planera jeszcze raz.');return}
-    S.auSch=Date.now();toast(k.v?'Nic nowego od ostatniego wyniku. Masz wynik w schowku? Dotknij jeszcze raz.':'Wynik jeszcze nie dotarł. Zajrzyj do panelu w Auchan. Masz go w schowku? Dotknij jeszcze raz.')})}
+  auOdb().then(function(w){if(w==='ok'){if(!($('#toast')||{}).textContent)toast('Lista jest aktualna.');return}if(w==='zmiana')return;if(w==='inna'){toast('Ten wynik dotyczy innej listy. Otwórz Auchan z Planera jeszcze raz.');return}
+    S.auSch=Date.now();toast(k.v?'Lista jest już uzupełniona. Skopiowane ręcznie w Auchan? Dotknij jeszcze raz.':'Auchan jeszcze nic nie przysłał. Skopiowane ręcznie? Dotknij jeszcze raz.')})}
 function auPaste(){var no=function(){toast('Nie mam dostępu do schowka. Dotknij jeszcze raz i wybierz „Wklej”.')};if(S.canWrite===false){toast('Masz tylko podgląd.');return}if(!navigator.clipboard||!navigator.clipboard.readText){no();return}
-  navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast(/planer=/.test(t)?'W schowku jest jeszcze lista, a nie wynik. W Auchan dotknij „Przekaż do Planera”.':'W schowku nie ma wyniku. W Auchan dotknij „Przekaż do Planera”. Nie ma go tam? Zaktualizuj skrypt.');return}
+  navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast('Nie ma czego wczytać. W panelu Auchan dotknij „Przekaż do Planera”.');return}
     auWy(j);auPus(j);var c=auTake(j);if(!c.undo){toast(c.w?'To wynik innej listy. Otwórz Auchan z Planera i przekaż jeszcze raz.':c.z?'Lista zmieniła się od wysłania. Otwórz Auchan jeszcze raz.':'Ten wynik nie pasuje do obecnej listy.');return}
     auDone1(c)},no)}
 /* po wyjściu do sklepu przypominam o wczytaniu wyniku; tylko na tym telefonie i najwyżej dobę */
@@ -595,19 +597,18 @@ function auGet(){if(!AU.code)fetch(AU.f).then(function(r){return r.ok?r.text():'
 function lsAu(){try{return localStorage.getItem('planer.auchan')==='1'}catch(e){return false}}
 function sheetAuchan(){var n=auItems().length,nt=navigator.standalone===true?'':' target="_blank" rel="noopener"';S.sheet={type:'auchan'};
   auGet();
-  openSheet('<h3>Koszyk Auchan <span class="tag sug">wersja próbna</span></h3><p class="mt" style="margin:-4px 0 14px">Na stronie Auchan pojawi się panel Planera, który szuka produktów z listy i dodaje je do koszyka. Zamówienie i płatność zostają po Twojej stronie.</p>'+
-    '<button type="button" class="btn pri auo" data-act="auopen"'+(n?'':' disabled')+'>'+(n?'Otwórz Auchan z listą ('+n+')':'Lista zakupów jest pusta')+'</button>'+
-    '<button type="button" class="btn auo" data-act="auget">Wczytaj wynik z Auchan</button>'+
-    '<label class="autg"><span>Pokazuj koszyk na liście zakupów</span><input type="checkbox" id="au-on"'+(lsAu()?' checked':'')+'></label>'+
-    (auBar()||'<p class="mt" style="margin:0 0 14px">Masz już skrypt? Najnowsza wersja to '+AU.v+'. <a class="auup" href="'+auSrc()+'>Zaktualizuj</a></p>')+
-    ''+auWs()+'<button type="button" class="btn auo" data-act="autut">Jak zrobić zakupy krok po kroku</button>'+
-    '<h2 class="auh">Pierwsze uruchomienie na iPhonie</h2><p class="mt" style="margin:0 0 10px">Robisz to raz. Każdy krok zaczyna się od miejsca, w którym masz być.</p><ol class="rvs">'+
+  openSheet('<h3>Zakupy w Auchan <span class="tag sug">wersja próbna</span></h3><p class="mt" style="margin:-4px 0 14px">Na stronie Auchan pojawi się panel Planera, który szuka produktów z listy i dodaje je do koszyka. Zamówienie i płatność zostają po Twojej stronie.</p>'+
+    (auNew()?auBar(1):'')+'<button type="button" class="btn pri auo" data-act="auopen"'+(n?'':' disabled')+'>'+(n?'Otwórz Auchan z listą ('+n+')':'Lista zakupów jest pusta')+'</button>'+
+    '<button type="button" class="btn auo" data-act="auget">Uzupełnij listę z Auchan</button><p class="mt" style="margin:-4px 2px 12px">Tylko gdy lista nie uzupełniła się sama.</p>'+
+    '<label class="autg"><span>Pokazuj przycisk Auchan na liście</span><input type="checkbox" id="au-on"'+(lsAu()?' checked':'')+'></label>'+
+    (auNew()?'':auBar())+auWs()+'<button type="button" class="btn auo" data-act="autut">Jak zrobić zakupy krok po kroku</button>'+
+    '<h2 class="auh" id="auins">Instalacja na iPhonie</h2><p class="mt" style="margin:0 0 10px">Robisz to raz, zajmuje kilka minut. Na Androidzie to jeszcze nie działa. Każdy krok zaczyna się od miejsca, w którym masz być.</p><ol class="rvs">'+
     '<li><span><b>App Store:</b> zainstaluj darmową aplikację <a href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">Userscripts</a> i raz ją otwórz.</span></li>'+
-    '<li><span><b>Strona Auchan:</b> <a href="'+esc(saf(AU.u))+'"'+nt+'>otwórz zakupy.auchan.pl w Safari</a> i zaloguj się. Dotknij ikony obok adresu, a potem Userscripts. Gdy Safari zapyta o dostęp, wybierz „Zawsze pozwalaj”, potem „w tej witrynie”.<small class="aus">Nie widzisz Userscripts? W tym samym menu dotknij „Zarządzaj rozszerzeniami” i włącz je.</small></span></li>'+
-    '<li><span><b>Strona z kodem:</b> <a class="auup" href="'+auSrc()+'>otwórz skrypt Planera w Safari</a>. Zobaczysz sam tekst kodu, tak ma być. Dotknij ikony obok adresu, potem Userscripts, i zainstaluj skrypt.<small class="aus">Gdy Safari zapyta o dostęp do tej strony, wystarczy zgoda na jeden dzień.</small></span></li>'+
+    '<li><span><b>Strona Auchan:</b> <a href="'+esc(saf(AU.u))+'"'+nt+'>otwórz zakupy.auchan.pl w Safari</a> i zaloguj się. Dotknij ikony obok adresu, potem „Zarządzaj rozszerzeniami” i włącz Userscripts. Dotknij ikony jeszcze raz, wybierz Userscripts, a na pytanie Safari odpowiedz „Zawsze pozwalaj”, potem „w tej witrynie”.<small class="aus">Ikona obok adresu wygląda jak kartka z kreskami albo puzzel.</small></span></li>'+
+    '<li><span><b>Dodatek Planera:</b> <a class="auup" href="'+auSrc()+'>otwórz jego stronę w Safari</a>. Zobaczysz długi tekst po angielsku, tak ma być. Dotknij ikony obok adresu, potem Userscripts. Pojawi się propozycja instalacji: dotknij jej i potwierdź.<small class="aus">Gdy Safari zapyta o dostęp do tej strony, wystarczy zgoda na jeden dzień.</small></span></li>'+
     '<li><span><b>Strona Auchan:</b> wróć na nią i ją odśwież. Przy lewej krawędzi pojawi się wąski niebieski pasek „Planer”. To znak, że wszystko działa.</span></li>'+
     '<li><span><b>Planer:</b> wróć tutaj i dotknij „Otwórz Auchan z listą” na górze.</span></li></ol>'+
-    '<details class="aud"><summary>Bez instalowania: zakładka</summary><p class="mt">Dodaj dowolną stronę do zakładek w Safari, edytuj tę zakładkę i w polu adresu wklej skopiowany kod. Na stronie Auchan wybierz tę zakładkę. Auchan może blokować zakładki, wtedy użyj sposobu powyżej.</p><button type="button" class="btn" data-act="aubm">Skopiuj kod zakładki</button></details>'+
+    (!auNew()&&auOld()?'':'<p class="mt" style="margin:0 0 14px">Dodatek już zainstalowany? <a class="auup" href="'+auSrc()+'>Sprawdź aktualizację ('+AU.v+')</a></p>')+'<details class="aud"><summary>Dla zaawansowanych: bez instalowania</summary><p class="mt">Dodaj dowolną stronę do zakładek w Safari, edytuj tę zakładkę i w polu adresu wklej skopiowany kod. Na stronie Auchan wybierz tę zakładkę. Auchan może blokować zakładki, wtedy użyj sposobu powyżej.</p><button type="button" class="btn" data-act="aubm">Skopiuj kod zakładki</button></details>'+
     '<div class="sheetbar"><button class="btn" data-act="closebtn">Zamknij</button></div>')}
 /* dodatek do dania (np. naan do koft): zapisany przy daniu w planie jako ad:[{r,m}] */
 function adsOf(pk){return ((pk&&pk.ad)||[]).filter(function(a){return S.recipes[a.r]})}
@@ -630,42 +631,44 @@ function sheetAds(id){var r=S.recipes[id];if(!r)return;var back=S.sheet&&S.sheet
   var li=function(k){var x=S.recipes[k];return '<li data-t="'+esc(x.t.toLowerCase())+'"><button class="ri" data-act="adadd" data-r="'+id+'" data-a="'+k+'">'+photo(x)+'<span class="rt"><b>'+esc(x.t)+'</b><small>'+mealName(x.meal).toLowerCase()+'</small></span></button></li>'};
   S.sheet={type:'ads',id:id,back:back};
   openSheet('<h2 style="margin:0 0 4px">Dodatek do: '+esc(shortT(r.t))+'</h2><p class="hint" style="margin:0 0 10px">Składniki dodatku trafią na listę zakupów razem z daniem.</p><input id="cellq" class="cq" type="search" placeholder="Szukaj" autocomplete="off" aria-label="Szukaj dodatku">'+
-    (A.length?'<h3 class="rlh" id="rl-ad">Dodatki</h3><ul class="rl">'+A.map(li).join('')+'</ul>':'<p class="mt" style="margin:0 0 10px">Nie masz jeszcze przepisów typu „Dodatek”. Otwórz przepis i dotknij jego rodzaju, żeby go zmienić.</p>')+
+    (A.length?'<h3 class="rlh" id="rl-ad">Dodatki</h3><ul class="rl">'+A.map(li).join('')+'</ul>':'<p class="mt" style="margin:0 0 10px">Brak dodatków. Rodzaj dania zmienisz w przepisie.</p>')+
     (P.length?'<h3 class="rlh" id="rl-prz">Przekąski</h3><ul class="rl">'+P.map(li).join('')+'</ul>':'')+
     (B.length?'<h3 class="rlh" id="rl-oth">Pozostałe przepisy</h3><ul class="rl">'+B.map(li).join('')+'</ul>':'')+'<div class="sheetbar"><button class="btn" data-act="adback">Wróć</button></div>')}
 function adBack(){var s=S.sheet;if(s&&s.type==='ads'&&s.back){S.sheet={cell:s.back};sheetCell()}else closeSheet()}
 function sheetWeekSet(refresh){
   var td0=today(),ss=startStr();
   var h='<h3>Ustawienia tygodnia</h3><p class="mt" style="margin:-4px 0 12px">Dni i posiłki wybierasz w siatce: dotknij dnia albo kratki.</p><div class="startrow"><span>Planujemy od</span><button class="chip" data-act="start" data-v="'+td0+'" aria-pressed="'+(ss===td0)+'">Dziś</button><button class="chip" data-act="start" data-v="'+addDays(td0,1)+'" aria-pressed="'+(ss===addDays(td0,1))+'">Jutro</button><input id="startd" type="date" value="'+ss+'" aria-label="Pierwszy dzień planu"></div>';
-  h+='<label class="chk"><input type="checkbox" id="norep"'+(S.norep?' checked':'')+'><span>Nie powtarzaj dań z zeszłego tygodnia</span></label>';
-  h+='<div class="sheetbar"><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Wyczyść listę':'Nowy tydzień')+'</button><button class="btn pri" data-act="closebtn">Gotowe</button></div>';
+  h+='<label class="chk"><input type="checkbox" id="norep"'+(S.norep?' checked':'')+'><span>Unikaj dań z zeszłego tygodnia</span></label>';
+  h+='<div class="sheetbar"><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Usuń plan i listę':'Nowy tydzień')+'</button><button class="btn pri" data-act="closebtn">Gotowe</button></div>';
   if(refresh){var pn=$('#sheet .panel');if(pn){var y=pn.scrollTop;pn.innerHTML=h;pn.scrollTop=y;return}}
   S.sheet={type:'wset'};openSheet(h);
 }
+/* nazwy składników, bez których danie też się uda */
+function sugN(r){var L=(r.ing||[]).filter(function(g){return g.sug}).map(function(g){var n=(S.products[g.p]||{}).n||g.p;return n.charAt(0).toLowerCase()+n.slice(1)});return L.length>3?L.slice(0,2).join(', ')+' i jeszcze '+(L.length-2):L.join(', ')}
 function viewWeek(){
   var pk=S.plan.picks||[];
-  var h='<header class="top"><div><h1>Tydzień</h1><p class="sub">Jedno danie starcza na 2–3 dni.</p></div></header>';
-  if(S.plan.example)h+='<div class="note-bar">To przykładowy tydzień. Kliknij „Zaproponuj tydzień”, żeby ułożyć własny.</div>';
+  var h='<header class="top"><div><h1>Tydzień</h1><p class="sub">Danie zajmuje tyle dni, na ile starcza.</p></div></header>';
+  if(S.plan.example)h+='<div class="note-bar">To przykładowy tydzień. Dotknij „Zaproponuj tydzień”, żeby ułożyć własny.</div>';
   var ws=pk.length?(S.wseg||'plan'):'plan';
   if(pk.length)h+='<div class="lgseg" data-id="week" role="group" aria-label="Widok tygodnia"><span class="knob"></span><button data-act="wseg" data-v="plan" aria-pressed="'+(ws==='plan')+'">Plan</button><button data-act="wseg" data-v="porcje" aria-pressed="'+(ws==='porcje')+'">Porcje i dodatki <span class="num">'+pk.length+'</span></button></div>';
   if(ws==='plan'){
-  h+='<div class="acts wka"><button class="btn pri" data-act="propose">Zaproponuj tydzień</button><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Wyczyści listę':'Nowy tydzień')+'</button>'+(S.confirmNew?'':weekBackBtn())+'</div>'+
-    '<label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="norep"'+(S.norep?' checked':'')+'><span>Nie powtarzaj dań z zeszłego tygodnia</span></label>';
+  h+='<div class="acts wka"><button class="btn pri" data-act="propose">Zaproponuj tydzień</button><button class="btn'+(S.confirmNew?' dng':'')+'" data-act="newweek">'+(S.confirmNew?'Na pewno? Usuń plan i listę':'Nowy tydzień')+'</button>'+(S.confirmNew?'':weekBackBtn())+'</div>'+
+    '<label class="chk" style="margin:-2px 0 10px"><input type="checkbox" id="norep"'+(S.norep?' checked':'')+'><span>Unikaj dań z zeszłego tygodnia</span></label>';
   h+=genBar();
     var slW=slotsEff(),Lo=layout('obiad'),Ls=layout('sniadanie'),Lk=layout('kolacja'),Lp=layout('przekaska'),sn=true,tdw=dayDiff(startStr(),today());
   h+='<div class="wk'+(sn?' w5':'')+'"><div class="wkh"><span></span><span>Śniadanie</span><span>Obiad</span><span>Kolacja</span>'+(sn?'<span>Przekąska</span>':'')+'</div>'+WD.map(function(n0,k){var di=dayInfo(k);
     var nOn=['sniadanie','obiad','kolacja'].filter(function(m){return cd(m).indexOf(k)>=0}).length,ds=nOn===3?'on':nOn?'part':'off';
     function cell(m,L){var on=cd(m).indexOf(k)>=0,rid=slW[m+'_'+k];return '<button class="cell '+(on?'on':'off')+'" data-act="cell" data-m="'+m+'" data-d="'+k+'" aria-pressed="'+on+'"'+(on&&L[k]?' title="'+esc(L[k])+'" aria-label="'+MN[m]+': '+esc(L[k])+'"':'')+'>'+(on?(L[k]?'<span class="cw">'+ctHtml(rid)+adMark(rid)+'</span>':'<i>+ danie</i>'):'<i>brak</i>')+'</button>'}
-    return '<div class="wkr'+(k===tdw?' today':'')+'"><button class="dn '+ds+'" data-act="dayrow" data-d="'+k+'" aria-pressed="'+(nOn===3)+'" aria-label="'+di.wd+' '+di.dm+': '+(nOn===3?'gotujemy – dotknij, żeby wyłączyć dzień':'dotknij, żeby gotować cały dzień')+'"><b>'+di.wd+'</b><small>'+(k===tdw?'dziś':di.dm)+'</small><i class="sw" aria-hidden="true"></i></button>'+cell('sniadanie',Ls)+cell('obiad',Lo)+cell('kolacja',Lk)+(sn?cell('przekaska',Lp):'')+'</div>'}).join('')+'</div><p class="hint lg-legend"><span><span class="lg-k on"></span> gotujemy</span><span><span class="lg-k off"></span> brak</span><span class="lg-tip">Dotknij dnia albo kratki, żeby przełączyć.</span></p>';
+    return '<div class="wkr'+(k===tdw?' today':'')+'"><button class="dn '+ds+'" data-act="dayrow" data-d="'+k+'" aria-pressed="'+(nOn===3)+'" aria-label="'+di.wd+' '+di.dm+': '+(nOn===3?'gotujemy – dotknij, żeby wyłączyć dzień':'dotknij, żeby gotować cały dzień')+'"><b>'+di.wd+'</b><small>'+(k===tdw?'dziś':di.dm)+'</small><i class="sw" aria-hidden="true"></i></button>'+cell('sniadanie',Ls)+cell('obiad',Lo)+cell('kolacja',Lk)+(sn?cell('przekaska',Lp):'')+'</div>'}).join('')+'</div><p class="hint lg-legend"><span><span class="lg-k on"></span> gotujemy</span><span><span class="lg-k off"></span> brak</span><span class="lg-tip">Dzień: włącz lub wyłącz. Kratka: wybierz danie.</span></p>';
   if(!pk.length)h+='<div class="empty"><b>Brak wybranych dań.</b> Zaproponuj tydzień albo dotknij kratki, żeby wybrać danie.</div>';
   }else{
-  h+='<p class="hint">Większa porcja (×2) mnoży składniki na liście, „Składniki opcjonalne” dokładają propozycje z przepisu.</p>';
+  h+='<p class="hint">×2 podwaja składniki dania.</p>';
   pk.forEach(function(p,idx){
     var r=S.recipes[p.r];if(!r)return;
     var hasSug=(r.ing||[]).some(function(g){return g.sug});
     h+='<div class="pick"><div data-act="gor" data-r="'+p.r+'" style="cursor:pointer">'+photo(r)+'</div><div style="min-width:0"><h3 data-act="gor" data-r="'+p.r+'" style="cursor:pointer">'+esc(r.t)+'</h3><span class="mt">'+mealName(r.meal)+' · starcza na '+dni(r.days||2)+(r.alt||[]).filter(function(al){return p.alt&&p.alt[al.id]}).map(function(al){return ' · wariant: '+esc(al.n.charAt(0).toLowerCase()+al.n.slice(1))}).join('')+'</span>'+
       '<div class="ctl"><div class="step"><button data-act="mdn" data-i="'+idx+'" aria-label="Mniej">−</button><span class="num">×'+fmt(p.m||1)+'</span><button data-act="mup" data-i="'+idx+'" aria-label="Więcej">+</button></div>'+
-      (hasSug?'<button class="chip ok" data-act="sugtog" data-i="'+idx+'" aria-pressed="'+!!p.sug+'" style="padding:5px 10px;font-size:13px">Składniki opcjonalne</button>':'')+
+      (hasSug?'<button class="chip ok" data-act="sugtog" data-i="'+idx+'" aria-pressed="'+!!p.sug+'" style="padding:5px 10px;font-size:13px;text-align:left;min-height:40px">'+(p.sug?'✓ Też kupuję: ':'+ Dokup też: ')+esc(sugN(r))+'</button>':'')+
       '<button class="btn sm dng ghost" data-act="rmpick" data-i="'+idx+'">Usuń</button></div>'+adBox(p.r)+'</div></div>';
   });
   }
@@ -677,7 +680,7 @@ function viewWeek(){
 function viewRecipes(){
   var n=Object.keys(S.recipes).length;
   var h='<header class="top"><div><h1>Baza</h1><p class="sub">Dotknij przepisu, żeby zobaczyć składniki i kroki.</p></div></header>'+bazaSeg();
-  if(!n)return h+'<div class="card" style="padding:18px;margin-top:14px"><b>Nie masz jeszcze przepisów.</b><p class="mt" style="margin:6px 0 0">Dodaj pierwszy przyciskiem + na dole: wpisz go ręcznie albo zaimportuj z pliku.</p></div>';
+  if(!n)return h+'<div class="card" style="padding:18px;margin-top:14px"><b>Nie masz jeszcze przepisów.</b><p class="mt" style="margin:6px 0 0">Dotknij + na dole i wklej link do przepisu albo wpisz go ręcznie.</p></div>';
   if(n>5)h+='<div class="rsr"><input id="rq" type="search" placeholder="Szukaj dania lub składnika" value="'+esc(S.rq||'')+'" autocomplete="off" aria-label="Szukaj dania lub składnika"><button type="button" class="chip" data-act="rfav" aria-pressed="'+!!S.rfav+'" aria-label="Tylko ulubione">'+(S.rfav?'\u2665':'\u2661')+'</button></div>';
   return h+'<div id="rlist">'+rlist()+'</div>';
 }
@@ -707,9 +710,9 @@ function sheetView(id,refresh){
   var ing=r.ing||[],on=pk?(r.alt||[]).filter(function(al){return pk.alt&&pk.alt[al.id]}).map(function(al){return al.n}):[];
   if(ing.length){
     h+='<div class="rvi"><h2>Składniki</h2><div class="step"><button type="button" data-act="rvm" data-d="-1" aria-label="Mniejsza porcja">−</button><span class="num">×'+fmt(m)+'</span><button type="button" data-act="rvm" data-d="1" aria-label="Większa porcja">+</button></div></div>'+
-      '<p class="mt" style="margin:0 0 8px">'+[por,pk&&m===pm?'ilości jak w planie tygodnia':'','zmiana porcji tutaj nie rusza listy'].filter(Boolean).join(' · ')+'</p>'+
+      '<p class="mt" style="margin:0 0 8px">'+[por,pk&&m===pm?'ilości jak w planie tygodnia':'','to tylko podgląd, lista się nie zmieni'].filter(Boolean).join(' · ')+'</p>'+
       (on.length?'<p class="mt" style="margin:0 0 8px">W planie włączony wariant: '+esc(on.join(', '))+'. Poniżej składniki podstawowe.</p>':'')+
-      '<ul class="rvl">'+ing.map(function(g){var p=S.products[g.p]||{n:g.p},u=luOf(g,p),q=(g.q||0)*m;return '<li><span>'+esc(p.n)+(g.sug?' <small>dodatek</small>':'')+'</span><b class="num">'+(UZ[u]?esc(u):q>0?fmt(q)+' '+esc(u):'')+'</b></li>'}).join('')+'</ul>';
+      '<ul class="rvl">'+ing.map(function(g){var p=S.products[g.p]||{n:g.p},u=luOf(g,p),q=(g.q||0)*m;return '<li><span>'+esc(p.n)+(g.sug?' <small>opcjonalnie</small>':'')+'</span><b class="num">'+(UZ[u]?esc(u):q>0?fmt(q)+' '+esc(u):'')+'</b></li>'}).join('')+'</ul>';
   }
   var st=String(r.note||'').split(/\n+/).map(function(x){return x.trim()}).filter(Boolean),numd=st.length>1&&st.every(function(x){return /^\d+[.)]\s/.test(x)});
   h+='<h2 style="margin:20px 0 8px">Przygotowanie</h2>';
@@ -885,7 +888,7 @@ function viewQuick(){
 }
 
 function viewProducts(){
-  var h='<header class="top"><div><h1>Baza</h1><p class="sub">Dział, miejsce zakupu, opakowanie i powtarzanie.</p></div></header>'+bazaSeg();
+  var h='<header class="top"><div><h1>Baza</h1><p class="sub">Dotknij produktu, żeby zmienić dział, opakowanie lub powtarzanie.</p></div></header>'+bazaSeg();
   var td=tidy(),tn=td.dup.length+td.fix.length;if(tn)h+='<button type="button" class="btn" style="width:100%;margin:0 0 12px" data-act="tidy">Porządki w bazie: '+tn+(tn===1?' propozycja':tn<5?' propozycje':' propozycji')+'</button>';
   h+='<div class="chips">'+[['all','Wszystkie'],['cyc','Cykliczne'],['home','Zwykle w domu']].map(function(c){return '<button class="chip" data-act="pf" data-v="'+c[0]+'" aria-pressed="'+(S.pf===c[0])+'">'+c[1]+'</button>'}).join('')+'</div>';
   h+='<div class="add"><input id="pq" type="search" placeholder="Szukaj produktu" value="'+esc(S.q)+'" autocomplete="off" aria-label="Szukaj produktu"></div><div id="plist">'+plist()+'</div>';
@@ -921,19 +924,19 @@ function sheetCell(refresh){var c=S.sheet.cell,sl=slotsEff(),cur=sl[c.m+'_'+c.d]
   var cr=cur&&S.recipes[cur],all=Object.keys(S.recipes).filter(function(id){return id!==cur&&S.recipes[id].meal!=='dodatek'}),rs=all.filter(fit).sort(srt),ro=all.filter(function(id){return !fit(id)}).sort(srt);
   var MLB={sniadanie:'śniadanie',obiad:'obiad',kolacja:'kolacja',przekaska:'przekąska'};
   var li=function(id,oth){var r=S.recipes[id];return '<li data-t="'+esc(r.t.toLowerCase())+'"'+(r.fav?' data-fav="1"':'')+'><button class="ri" data-act="setcell" data-r="'+id+'" aria-pressed="'+(cur===id)+'">'+photo(r)+'<span class="rt"><b>'+(r.fav?'<span style="color:#e5484d">\u2665</span> ':'')+esc(r.t)+'</b><small>starcza na '+dni(r.days||2)+(oth?' · '+(MLB[r.meal]||r.meal||''):r.meal==='kolacja'?' · kolacja':'')+'</small></span>'+(cur===id?'<span class="ck">✓</span>':'')+'</button></li>'};
-  var hh=('<h2 style="margin:0 0 4px">'+dayInfo(c.d).wd+' '+dayInfo(c.d).dm+' · '+MN[c.m]+'</h2>'+(cr?'<button type="button" class="curd" data-act="gor" data-r="'+cur+'" aria-label="Wybrane: '+esc(cr.t)+'. Zobacz przepis">'+photo(cr)+'<span class="rt"><b>'+(cr.fav?'<span style="color:#e5484d">\u2665</span> ':'')+esc(cr.t)+'</b><small>starcza na '+dni(cr.days||2)+'</small><em>Zobacz przepis ›</em></span></button>'+adBox(cur)+'<h3 class="rlh">Zmień na inne</h3>':'<p class="hint">Wybierz danie na ten posiłek albo oznacz go jako brak.</p>')+'<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">'+(rs.length+ro.length>6?'<input id="cellq" class="cq" type="search" placeholder="Szukaj dania" autocomplete="off" aria-label="Szukaj dania" style="flex:1 1 0;min-width:0;width:auto;margin:0">':'<span style="flex:1"></span>')+'<button type="button" class="chip" id="cellfav" data-act="cellfav" aria-pressed="false" style="flex:none">\u2661 Ulubione</button></div>'+'<ul class="rl">'+
+  var hh=('<h2 style="margin:0 0 4px">'+dayInfo(c.d).wd+' '+dayInfo(c.d).dm+' · '+MN[c.m]+'</h2>'+(cr?'<button type="button" class="curd" data-act="gor" data-r="'+cur+'" aria-label="Wybrane: '+esc(cr.t)+'. Zobacz przepis">'+photo(cr)+'<span class="rt"><b>'+(cr.fav?'<span style="color:#e5484d">\u2665</span> ':'')+esc(cr.t)+'</b><small>starcza na '+dni(cr.days||2)+'</small><em>Zobacz przepis ›</em></span></button>'+adBox(cur)+'<h3 class="rlh">Zmień na inne</h3>':'<p class="hint">Wybierz danie albo dotknij „Nie gotuję”.</p>')+'<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">'+(rs.length+ro.length>6?'<input id="cellq" class="cq" type="search" placeholder="Szukaj dania" autocomplete="off" aria-label="Szukaj dania" style="flex:1 1 0;min-width:0;width:auto;margin:0">':'<span style="flex:1"></span>')+'<button type="button" class="chip" id="cellfav" data-act="cellfav" aria-pressed="false" style="flex:none">\u2661 Ulubione</button></div>'+'<ul class="rl">'+
    rs.map(function(id){return li(id,false)}).join('')+'</ul>'+(ro.length?'<h3 class="rlh" id="rl-oth">Pozostałe dania</h3><ul class="rl" id="rl-othl">'+ro.map(function(id){return li(id,true)}).join('')+'</ul>':'')+
-   '<div class="sheetbar"><button class="btn'+(!on?' pri':'')+'" data-act="setcell" data-r="_off">'+'Brak'+'</button><button class="btn" data-act="setcell" data-r="_empty">Do zaplanowania</button>'+'<button class="btn" data-act="closebtn">Anuluj</button></div>');
+   '<div class="sheetbar"><button class="btn'+(!on?' pri':'')+'" data-act="setcell" data-r="_off">'+'Nie gotuję'+'</button><button class="btn" data-act="setcell" data-r="_empty">Później</button>'+'<button class="btn" data-act="closebtn">Anuluj</button></div>');
   if(refresh){var pn=$('#sheet .panel');if(pn){var y=pn.scrollTop;pn.innerHTML=hh;pn.scrollTop=y;return}}
   openSheet(hh)}
 function sheetPlanShop(){
   var planned=!S.plan.example&&(S.plan.picks||[]).length>0;S.sheet={type:'ps'};
   if(planned){
     var n=coverage('sniadanie')+coverage('obiad')+coverage('kolacja')+coverage('przekaska'),sy=listSync(),lat=S.plan.lat;
-    openSheet('<h2 style="margin:0 0 6px">Pobierz z planu</h2><p class="hint" style="font-size:14px">Plan: '+(S.plan.picks||[]).length+' dań ('+n+' kratek, od '+dayInfo(0).wd+' '+dayInfo(0).dm+'). '+(lat?'Lista jest z '+fmtDT(lat)+'. ':'')+(sy==='ok'?'<b>Lista jest zgodna z planem.</b>':'<b>Plan różni się od listy.</b> Pobranie zastąpi dania na liście składnikami z planu.')+' Odhaczenia, produkty cykliczne i pozycje dopisane ręcznie zostają.</p><div class="sheetbar"><button class="btn" data-act="closebtn">Anuluj</button><button class="btn" data-act="psplan">Zmień plan</button>'+(sy==='ok'?'':'<button class="btn pri" data-act="psgen">Pobierz z planu</button>')+'</div>');
+    openSheet('<h2 style="margin:0 0 6px">'+(sy==='ok'?'Lista zakupów z planu':'Wygeneruj listę')+'</h2><p class="hint" style="font-size:14px">Plan: '+(S.plan.picks||[]).length+' dań ('+n+' '+(n===1?'posiłek':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'posiłki':'posiłków')+', od '+dayInfo(0).wd+' '+dayInfo(0).dm+'). '+(lat?'Lista jest z '+fmtDT(lat)+'. ':'')+(sy==='ok'?'<b>Lista jest aktualna.</b>':'<b>Plan różni się od listy.</b> Składniki na liście zmienią się na te z obecnego planu. Odhaczenia, produkty cykliczne i dopisane ręcznie zostają.')+'</p><div class="sheetbar"><button class="btn" data-act="closebtn">Anuluj</button><button class="btn" data-act="psplan">Zmień plan</button>'+(sy==='ok'?'':'<button class="btn pri" data-act="psgen">Wygeneruj listę</button>')+'</div>');
   }else{
     var st=S.psStart==null?1:S.psStart;
-    openSheet('<h2 style="margin:0 0 6px">Planuj zakupy</h2><p class="hint" style="font-size:14px">Tydzień nie jest zaplanowany. Zaproponować posiłki? Jeśli nie, na liście zostaną tylko produkty cykliczne i dopisane ręcznie.</p><div class="startrow"><span>Planujemy od</span><button class="chip" data-act="psstart" data-v="0" aria-pressed="'+(st===0)+'">Dziś</button><button class="chip" data-act="psstart" data-v="1" aria-pressed="'+(st===1)+'">Jutro</button><button class="chip" data-act="psstart" data-v="2" aria-pressed="'+(st===2)+'">Pojutrze</button></div><div class="sheetbar"><button class="btn" data-act="psno">Nie, tylko cykliczne</button><button class="btn pri" data-act="psyes">Tak, zaplanujmy</button></div>');
+    openSheet('<h2 style="margin:0 0 6px">Planuj zakupy</h2><p class="hint" style="font-size:14px">Tydzień nie jest zaplanowany. Zaproponować posiłki?</p><div class="startrow"><span>Planujemy od</span><button class="chip" data-act="psstart" data-v="0" aria-pressed="'+(st===0)+'">Dziś</button><button class="chip" data-act="psstart" data-v="1" aria-pressed="'+(st===1)+'">Jutro</button><button class="chip" data-act="psstart" data-v="2" aria-pressed="'+(st===2)+'">Pojutrze</button></div><div class="sheetbar"><button class="btn" data-act="psno">Nie, tylko cykliczne</button><button class="btn pri" data-act="psyes">Tak, zaplanujmy</button></div>');
   }
 }
 function closeSheet(){var was=S.sheet;$('#sheet').innerHTML='';document.documentElement.classList.remove('lg-lock');
@@ -954,10 +957,10 @@ function sheetProduct(id,pre){
    '<div class="f2"><div class="f"><label for="sp-c">Dział w sklepie</label><select id="sp-c">'+CATS.map(function(k){return '<option value="'+k[0]+'"'+(k[0]===p.c?' selected':'')+'>'+k[1]+'</option>'}).join('')+'</select></div></div>'+
    '<div id="sp-packbox"'+(bulk?' hidden':'')+'><div class="f2"><div class="f"><label for="sp-pkl">Nazwa opakowania</label><input id="sp-pkl" value="'+esc(p.pkl)+'" placeholder="np. worek 2 kg, puszka 400 g"></div>'+
    '<div class="f"><label for="sp-pk" id="sp-pkl2">Ile w opakowaniu ('+esc(p.u)+')</label><input id="sp-pk" type="number" min="0.1" step="any" value="'+esc(p.pk)+'" inputmode="decimal"></div></div>'+
-   '<p class="note">Np. worek 2 kg przy jednostce „gramy”: wpisz 2000. Puszka 400 g: 400. Pojedyncza sztuka: 1.</p></div>'+
-   '<label class="chk"><input id="sp-flat" type="checkbox"'+(p.flat?' checked':'')+'> Bez liczenia ilości (zawsze 1 opakowanie)</label>'+
-   '<label class="chk"><input id="sp-home" type="checkbox"'+(p.home?' checked':'')+'> Zwykle mam w domu (nie ląduje na liście do kupienia)</label>'+
-   '<div class="f"><label for="sp-sub">Zamiennik na szybko (opcjonalnie)</label><input id="sp-sub" value="'+esc(p.sub||'')+'"></div>'+
+   '<p class="note">Np. worek 2 kg przy jednostce „gramy”: 2000.</p></div>'+
+   '<label class="chk"><input id="sp-flat" type="checkbox"'+(p.flat?' checked':'')+'> Zawsze kupuj 1 opakowanie (np. przyprawy)</label>'+
+   '<label class="chk"><input id="sp-home" type="checkbox"'+(p.home?' checked':'')+'> Zwykle mam w domu</label>'+
+   '<div class="f"><label for="sp-sub">Czym zastąpić (opcjonalnie)</label><input id="sp-sub" value="'+esc(p.sub||'')+'"></div>'+
    '<label class="chk"><input id="sp-cyc" type="checkbox"'+(c.on?' checked':'')+'> Powtarzaj cyklicznie</label>'+
    '<div class="f2"><div class="f"><label for="sp-every">Co ile dni</label><input id="sp-every" type="number" min="1" value="'+esc(c.every||14)+'" inputmode="numeric"></div>'+
    '<div class="f"><label for="sp-packs">Ile opakowań</label><input id="sp-packs" type="number" min="1" value="'+esc(c.packs||1)+'" inputmode="numeric"></div></div>'+
@@ -967,7 +970,7 @@ function sheetProduct(id,pre){
 function saveProduct(){
   var n=$('#sp-n').value.trim();if(!n){toast('Wpisz nazwę');return}
   var id=S.sheet.id,old=id?S.products[id]:null;
-  if(!id){var same=Object.keys(S.products).filter(function(x){return !S.products[x].del&&nrm(S.products[x].n)===nrm(n)})[0];if(same){toast('Masz już taki produkt: '+S.products[same].n+'. Wybierz go z bazy.');return}}
+  if(!id){var same=Object.keys(S.products).filter(function(x){return !S.products[x].del&&nrm(S.products[x].n)===nrm(n)})[0];if(same){toast('Masz już taki produkt: '+S.products[same].n+'. Zmień nazwę albo użyj tamtego.');return}}
   if(!id){id=n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'p';id+='_'+Math.random().toString(36).slice(2,6)}
   var o={n:n,c:$('#sp-c').value,pl:(id&&S.products[id]&&S.products[id].pl)||'s',pkl:$('#sp-pkl').value.trim()||'opak.',
     pk:Math.max(0.1,parseFloat($('#sp-pk').value)||1),flat:$('#sp-flat').checked,home:$('#sp-home').checked,sub:$('#sp-sub').value.trim(),
@@ -1008,12 +1011,12 @@ function readRecipeForm(){
 /* --- import przepisu z linku --- */
 function sbToken(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){var v=JSON.parse(localStorage.getItem(k));return v&&(v.access_token||(v.currentSession&&v.currentSession.access_token))}}}catch(e){}return null}
 function fetchRecipe(){var s=S.sheet,lk=(s.link||'').trim();if(!/^https?:\/\//i.test(lk)){toast('Wklej pełny link (https://…)');return}
-  var cfg=window.PLANER_CONFIG||{},tk=sbToken();if(!cfg.url||!tk){toast('Zaloguj się ponownie');return}
+  var cfg=window.PLANER_CONFIG||{},tk=sbToken();if(!cfg.url||!tk){toast('Sesja wygasła. Wejdź w Ustawienia, Konto, wyloguj się i zaloguj ponownie.');return}
   s.busy=true;drawRecipe();
   fetch(cfg.url+'/functions/v1/recipe-from-url',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk,apikey:cfg.anonKey||''},body:JSON.stringify({url:lk})})
   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.error||('błąd '+r.status));return j})})
   .then(function(j){if(S.sheet!==s)return;s.busy=false;applyFetched(s,j)})
-  .catch(function(e){if(S.sheet!==s)return;s.busy=false;drawRecipe();toast('Nie udało się pobrać: '+((e&&e.message)||e))})}
+  .catch(function(e){if(S.sheet!==s)return;s.busy=false;s.txo=true;drawRecipe();toast('Nie udało się pobrać przepisu. Sprawdź link i internet albo wklej tekst przepisu poniżej.')})}
 /* jedna linijka strony bywa kilkoma składnikami: „przyprawy: po 1/2 łyżeczki kminu, kurkumy oraz sól i pieprz” */
 function expLines(L){var out=[];L.forEach(function(raw){raw=String(raw||'').replace(/\s+/g,' ').trim();var m=raw.match(/^([^:\d]{2,40}):\s*(.*)$/);if(m){if(!m[2])return;var nm=/^[\d½¼¾]/.test(m[2])?parseIng(m[2]).name:'x';raw=nrm(nm).split(' ').every(function(w){return !w||STOPW[w]})?m[2]+' '+m[1]:m[2]}
   var sp=function(x){return x.split(/\s+(?:i|oraz)\s+|,\s*/).map(function(y){return y.trim()}).filter(Boolean)};
@@ -1033,14 +1036,14 @@ function parseText(t){var ls=String(t||'').split(/\n+/).map(function(x){return x
   o.ingredients=o.ingredients.slice(0,60);o.steps=o.steps.slice(0,30);o.found=o.ingredients.length>0;return o}
 function applyFetched(s,j){
   if(j.title&&!s.t)s.t=j.title;s.url=j.url||s.link||'';if(j.image&&!s.photo)s.photo=j.image;
-  if(!j.found){drawRecipe();toast(j.txt?'Nie widzę tu listy składników. Wklej cały opis.':'Ta strona nie ma opisu przepisu. Skopiuj jego tekst i wklej poniżej.');return}
+  if(!j.found){if(!j.txt)s.txo=true;drawRecipe();toast(j.txt?'Nie widzę tu listy składników. Wklej cały opis.':'Nie znalazłem przepisu na tej stronie. Skopiuj jego tekst i wklej go w pole poniżej.');return}
   var py=parseInt(String(j.yield||'').replace(/[^0-9]/g,' ').trim().split(/\s+/)[0],10);if(py>0&&!s.por)s.por=py;
   if(j.steps&&j.steps.length&&!s.note)s.note=j.steps.map(function(x,i){return (i+1)+'. '+x}).join('\n');
   var unm=[],ok=0,have={};s.ing.forEach(function(g){have[g.p]=1});
   var lines=expLines(j.ingredients||[]);
   lines.forEach(function(raw){var pi=parseIng(raw),pid=findProd(pi);
     if(pid&&!have[pid]){have[pid]=1;var ng0=ingFrom(pi,pid);if(S._mfr<1||(!UZ[ng0.u]&&!(S.products[pid]||{}).flat&&toPU(1,ng0.u,(S.products[pid]||{}).u||'szt.')==null))ng0.chk=1;s.ing.push(ng0);ok++}else if(pid&&have[pid]){var g=s.ing.filter(function(x){return x.p===pid})[0],ng=ingFrom(pi,pid);if(g&&g.u===ng.u&&ng.q>0){g.q=Math.round((g.q+ng.q)*1000)/1000;g.o=(g.o?g.o+' + ':'')+raw}}else unm.push(pi)});
-  s.unm=unm;drawRecipe();var nchk=s.ing.filter(function(g){return g.chk}).length;toast('Rozpoznane: '+ok+(nchk?' (w tym '+nchk+' do sprawdzenia)':'')+(function(){var k=unm.filter(function(u){return u.slo}).length,z=unm.length-k;return (k?'. Nowe do dodania: '+k:'')+(z?'. Bez produktu: '+z:'')})())}
+  s.unm=unm;drawRecipe();var nchk=s.ing.filter(function(g){return g.chk}).length;var nu=unm.length;toast(!ok&&nu?'Brakuje w bazie: '+nu+'. Dodaj je na górze.':'Dodano składniki: '+ok+'.'+(nu?' Brakuje w bazie: '+nu+'.':''))}
 var UMAP=[[/^(kg|kilogram\w*)$/,'g',1000],[/^(dag|dkg|dekagram\w*)$/,'g',10],[/^(g|gr|gram\w*)$/,'g',1],[/^(l|litr\w*)$/,'ml',1000],[/^(ml|mililitr\w*)$/,'ml',1],
   [/^(szklan\w*)$/,'ml',250],[/^(lyzecz\w*|lyz\.?ecz\w*)$/,'łyżeczka',1],[/^(lyz\w*)$/,'łyżka',1],[/^(szczypt\w*)$/,'szczypta',1],[/^(szt\.?|sztuk\w*)$/,'szt.',1],
   [/^(zab\w*|zabk\w*)$/,'#zab',1],[/^(opak\w*|puszk\w*|puszek|sloik\w*|sloiczk\w*|peczk\w*|peczek|kost\w*|torebk\w*|torebek|galazk\w*|plaster\w*|plastr\w*|garsc\w*|garsci)$/,'#pk',1]];
@@ -1120,7 +1123,7 @@ function mergeP(a,b){if(!canMerge(a,b))return false;var A=S.products[a],B=S.prod
   toast('Połączono: '+B.n+' → '+A.n,function(){if(Object.keys(old).length)upd('catalog/recipes',{items:old});if(Object.keys(plo).length)plan(plo);if(cy)prod(a,{cycle:cyo});prod(b,{del:false});render(true)});return true}
 function sheetTidy(){var t=tidy(),us=useCnt(),inf=function(id){var p=S.products[id],n=us[id]||0;return esc(CATN[p.c]||'')+' · '+esc(p.pkl||'opak.')+' · '+(n?'w '+n+(n===1?' przepisie':' przepisach'):'bez przepisu')};S.sheet={type:'tidy'};
   openSheet('<h3>Porządki w bazie</h3>'+(t.dup.length||t.fix.length?'':'<p class="mt">Wszystko w porządku.</p>')+
-    (t.dup.length?'<p class="mt" style="margin:0 0 10px">Te produkty wyglądają na to samo. Po połączeniu przepisy i lista użyją jednego.</p>'+t.dup.map(function(x){var a=x[0],b=x[1],m=canMerge(a,b);return '<div class="card" style="padding:12px;margin:0 0 10px"><div><b>'+esc(S.products[a].n)+'</b> <span class="mt">zostaje</span><br><small class="mt">'+inf(a)+'</small></div><div style="margin:8px 0"><b>'+esc(S.products[b].n)+'</b> <span class="mt">znika</span><br><small class="mt">'+inf(b)+'</small></div>'+(m?'':'<p class="mt" style="margin:0 0 8px">'+((S.products[a].u||'')!==(S.products[b].u||'')?'Mają różne jednostki. Najpierw ustaw w obu tę samą.':'Zmień jednostkę składnika w przepisach: '+esc(Object.keys(S.recipes).filter(function(r){return (S.recipes[r].ing||[]).some(function(g){return g.p===b||g.p===a})}).map(function(r){return S.recipes[r].t}).slice(0,4).join(', '))+'.')+'</p>')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(m?'<button type="button" class="btn sm pri" data-act="tmerge" data-a="'+a+'" data-b="'+b+'">Połącz</button>':((S.products[a].u||'')!==(S.products[b].u||'')?'<button type="button" class="btn sm pri" data-act="editp" data-p="'+b+'">Zmień jednostkę</button>':''))+'<button type="button" class="btn sm" data-act="tnodup" data-b="'+b+'">To różne produkty</button></div></div>'}).join(''):'')+
+    (t.dup.length?'<p class="mt" style="margin:0 0 10px">Te produkty wyglądają na to samo. Po połączeniu przepisy i lista użyją jednego.</p>'+t.dup.map(function(x){var a=x[0],b=x[1],m=canMerge(a,b);return '<div class="card" style="padding:12px;margin:0 0 10px"><div><b>'+esc(S.products[a].n)+'</b> <span class="mt">zostaje</span><br><small class="mt">'+inf(a)+'</small></div><div style="margin:8px 0"><b>'+esc(S.products[b].n)+'</b> <span class="mt">znika</span><br><small class="mt">'+inf(b)+'</small></div>'+(m?'':'<p class="mt" style="margin:0 0 8px">'+((S.products[a].u||'')!==(S.products[b].u||'')?'Mają różne jednostki. Ustaw w „'+esc(S.products[b].n)+'” taką samą jak w „'+esc(S.products[a].n)+'”.':'Nie da się połączyć automatycznie. Sprawdź te produkty w przepisach: '+esc(Object.keys(S.recipes).filter(function(r){return (S.recipes[r].ing||[]).some(function(g){return g.p===b||g.p===a})}).map(function(r){return S.recipes[r].t}).slice(0,4).join(', '))+'.')+'</p>')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(m?'<button type="button" class="btn sm pri" data-act="tmerge" data-a="'+a+'" data-b="'+b+'">Połącz</button>':((S.products[a].u||'')!==(S.products[b].u||'')?'<button type="button" class="btn sm pri" data-act="editp" data-p="'+b+'">Zmień jednostkę</button>':''))+'<button type="button" class="btn sm" data-act="tnodup" data-b="'+b+'">To różne produkty</button></div></div>'}).join(''):'')+
     (t.fix.length?'<h2 style="margin:14px 0 6px;font-size:17px">Nazwa i dział do poprawy</h2>'+t.fix.map(function(f){return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)"><span style="flex:1;min-width:0">'+esc(S.products[f.id].n)+(nrm(S.products[f.id].n)===nrm(f.n)?'':' → <b>'+esc(f.n)+'</b>')+'<br><small class="mt">dział: '+esc(CATN[f.c]||'')+'</small></span><button type="button" class="btn sm pri" data-act="tfix" data-p="'+f.id+'">Popraw</button></div>'}).join(''):'')+
     '<div class="sheetbar"><button class="btn" data-act="closebtn">Zamknij</button></div>')}
 function rmatch(q){q=nrm(q).trim();if(!q)return [];var m=[];
@@ -1131,14 +1134,14 @@ function rsug(){var q=(S.sheet&&S.sheet.ps)||'';if(!nrm(q).trim())return '<span 
   return rmatch(q).filter(function(x){return !has[x.id]}).slice(0,8).map(function(x){return '<button type="button" class="chip" data-act="rpick" data-p="'+x.id+'">'+esc(x.n)+'</button>'}).join('')+'<button type="button" class="chip" data-act="rnewprod">+ Nowy produkt: '+esc(q.trim())+'</button>'}
 function unitOpts(cur,pu){var L=LU.slice();[pu,cur].forEach(function(u){if(u&&L.indexOf(u)<0)L.splice(3,0,u)});return L.map(function(u){return '<option value="'+esc(u)+'"'+(u===cur?' selected':'')+'>'+esc(u)+'</option>'}).join('')}
 function unmBox(s){var U=s.unm||[];if(!U.length)return '';var k=U.filter(function(u){return u.slo}),row='<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)"><span style="flex:1;min-width:0">';
-  return '<div class="card" style="padding:12px;margin:0 0 12px"><b>Nowe w Twojej bazie: '+U.length+'</b>'+(k.length?'<p class="mt" style="margin:4px 0 8px">Znam '+(k.length===U.length?'je':k.length+' z nich')+': dział i opakowanie ustawię sam.</p>'+(k.length>1?'<button type="button" class="btn pri" style="width:100%;margin:0 0 8px" data-act="runmall">Dodaj wszystkie ('+k.length+')</button>':''):'<p class="mt" style="margin:4px 0 8px">Utwórz produkt albo znajdź go w bazie. Pominięte nie trafią do przepisu.</p>')+
+  return '<div class="card" style="padding:12px;margin:0 0 12px"><b>Brakuje w bazie: '+U.length+'</b>'+(k.length?'<p class="mt" style="margin:4px 0 8px">Dodaj je, żeby były w przepisie.</p>'+(k.length>1?'<button type="button" class="btn pri" style="width:100%;margin:0 0 8px" data-act="runmall">Dodaj wszystkie ('+k.length+')</button>':''):'<p class="mt" style="margin:4px 0 8px">Dodaj je, żeby były w przepisie.</p>')+
     U.map(function(u,i){return u.slo?row+'<b>'+esc(u.slo.n)+'</b> <small class="mt">'+esc(CATN[u.slo.c]||'')+'</small><br><small class="mt">z przepisu: '+esc(u.raw)+'</small></span><button type="button" class="btn sm" data-act="runmslo" data-i="'+i+'">Dodaj</button></div>':''}).join('')+
-    U.map(function(u,i){return u.slo?'':row+esc(u.raw)+'</span><button type="button" class="btn sm" data-act="runmnew" data-i="'+i+'">Utwórz</button><button type="button" class="btn sm" data-act="runm" data-i="'+i+'">Szukaj</button></div>'}).join('')+'</div>'}
+    U.map(function(u,i){return u.slo?'':row+esc(u.raw)+'</span><button type="button" class="btn sm" data-act="runmnew" data-i="'+i+'">Utwórz</button><button type="button" class="btn sm" data-act="runm" data-i="'+i+'">Podobny</button></div>'}).join('')+'</div>'}
 function drawRecipe(){
   var s=S.sheet,r=S.recipes[s.id]||{t:'',meal:s.meal||'obiad',days:s.days||2};
   var d=s.days||r.days||2,meal=s.meal||r.meal;
   var h='<h3>'+(s.isNew?'Nowy przepis':esc(r.t))+'</h3>';
-  if(s.isNew)h+='<div class="f"><label for="sr-link">Link do przepisu (opcjonalnie)</label><div style="display:flex;gap:8px;align-items:center"><input id="sr-link" type="url" value="'+esc(s.link||'')+'" placeholder="Wklej link, np. z Kwestii Smaku" autocomplete="off" style="flex:1 1 0;min-width:0;width:0"><button type="button" class="btn pri" style="flex:none" data-act="rfetch"'+(s.busy?' disabled':'')+'>'+(s.busy?'Pobieram…':'Pobierz')+'</button></div><p class="mt" style="margin:6px 0 0">Wypełnię nazwę, składniki i zdjęcie.</p><details class="aud" id="sr-txd"'+(s.txo?' open':'')+'><summary>Wklej tekst, np. opis z Instagrama</summary><textarea id="sr-txt" rows="6" placeholder="Wklej cały opis: nazwę, składniki i przygotowanie" aria-label="Tekst przepisu">'+esc(s.txt||'')+'</textarea><button type="button" class="btn pri" style="margin:8px 0 0" data-act="rparse">Rozpoznaj</button></details></div>'+
+  if(s.isNew)h+='<div class="f"><label for="sr-link">Link do przepisu (opcjonalnie)</label><div style="display:flex;gap:8px;align-items:center"><input id="sr-link" type="url" value="'+esc(s.link||'')+'" placeholder="Wklej link, np. z Kwestii Smaku" autocomplete="off" style="flex:1 1 0;min-width:0;width:0"><button type="button" class="btn pri" style="flex:none" data-act="rfetch"'+(s.busy?' disabled':'')+'>'+(s.busy?'Pobieram…':'Pobierz')+'</button></div><p class="mt" style="margin:6px 0 0">Nazwa, składniki, kroki i zdjęcie wpiszą się same.</p><details class="aud" id="sr-txd"'+(s.txo?' open':'')+'><summary>Z Instagrama? Wklej opis posta</summary><p class="mt" style="margin:0 0 8px">Zdjęcie dodasz niżej, np. zrzut ekranu.</p><textarea id="sr-txt" rows="6" placeholder="Wklej cały opis: nazwę, składniki i przygotowanie" aria-label="Tekst przepisu">'+esc(s.txt||'')+'</textarea><button type="button" class="btn pri" style="margin:8px 0 0" data-act="rparse">Rozpoznaj</button></details></div>'+
     unmBox(s)+
     '<p class="mt" style="margin:0 0 12px">Masz plik z przepisami? <button type="button" class="btn sm ghost" data-act="rimport">Import z pliku</button></p>'+
     '<div class="f"><label for="sr-t">Nazwa</label><input id="sr-t" value="'+esc(s.t)+'" placeholder="Np. Spaghetti bolognese" autocomplete="off"></div>';
@@ -1149,11 +1152,11 @@ function drawRecipe(){
   else h+='<p class="mt" style="margin:0 0 12px">Źródło: '+esc(r.src||'')+(r.url?' · <a href="'+esc(r.url)+'" target="_blank" rel="noopener">otwórz oryginał</a>':'')+'</p>';
   h+='<div class="f2">'+(s.isNew?'':'<div class="f"><label for="sr-por">Porcji</label><input id="sr-por" type="number" min="0.5" step="any" inputmode="decimal" value="'+esc(s.por)+'" placeholder="np. 4"></div>')+'<div class="f"><label for="sr-d">Starcza na (dni)</label><input id="sr-d" type="number" min="1" max="4" value="'+esc(d)+'" inputmode="numeric"></div></div>'+
      (s.isNew?'':'<button type="button" class="btn sm" id="sr-pb" data-act="porscale" style="margin:-2px 0 12px"'+(porB(s)?'':' hidden')+'>'+(porB(s)?porT(porB(s)):'')+'</button>')+
-     '<div class="f"><label for="sr-meal">Rodzaj</label><select id="sr-meal"><option value="obiad"'+(meal==='obiad'?' selected':'')+'>Obiad</option><option value="kolacja"'+(meal==='kolacja'?' selected':'')+'>Kolacja (priorytet na kolację)</option><option value="sniadanie"'+(meal==='sniadanie'?' selected':'')+'>Śniadanie</option><option value="przekaska"'+(meal==='przekaska'?' selected':'')+'>Przekąska (dodatkowa)</option><option value="dodatek"'+(meal==='dodatek'?' selected':'')+'>Dodatek do dania (np. naan, sałatka)</option></select></div>';
+     '<div class="f"><label for="sr-meal">Rodzaj</label><select id="sr-meal"><option value="obiad"'+(meal==='obiad'?' selected':'')+'>Obiad</option><option value="kolacja"'+(meal==='kolacja'?' selected':'')+'>Kolacja</option><option value="sniadanie"'+(meal==='sniadanie'?' selected':'')+'>Śniadanie</option><option value="przekaska"'+(meal==='przekaska'?' selected':'')+'>Przekąska</option><option value="dodatek"'+(meal==='dodatek'?' selected':'')+'>Dodatek do dania (np. naan, sałatka)</option></select></div>';
   h+='<div class="favrow"><button type="button" class="chip" data-act="sfav" aria-pressed="'+!!(s.fav!=null?s.fav:r.fav)+'">'+((s.fav!=null?s.fav:r.fav)?'\u2665 Ulubione':'\u2661 Ulubione')+'</button><span class="mt">Ulubione są proponowane ok. 3× częściej.</span></div>';
-  h+='<h2 style="margin:14px 0 4px">Składniki (ilości z przepisu)</h2>'+(s.isNew?'':'<p class="mt" style="margin:0 0 6px">Zmiana jednej ilości zmienia tylko ją. Chcesz proporcjonalnie wszystkie? Kliknij „Przelicz wszystkie” przy niej.</p>');
+  h+='<h2 style="margin:14px 0 4px">Składniki (ilości z przepisu)</h2>'+(s.isNew?'':'<p class="mt" style="margin:0 0 6px">„Przelicz wszystkie” zmieni też pozostałe ilości.</p>');
   s.ing.forEach(function(g,i){var p=S.products[g.p]||{n:g.p,u:''};
-    h+='<div class="ing"><div style="min-width:0"><div class="nm">'+esc(p.n)+'</div>'+(g.sug?'<small>propozycja dodatku</small>':'')+(g.chk?'<small style="display:block;color:#d97706;font-weight:600">sprawdź, czy to ten produkt</small>':'')+(g.o?'<small style="display:block;opacity:.75">z przepisu: '+esc(g.o)+'</small>':'')+'</div><div style="display:flex;align-items:center;gap:6px"><input data-qi="'+i+'" type="number" step="any" value="'+esc(UZ[luOf(g,p)]?'':(g.q||''))+'" inputmode="decimal"'+(UZ[luOf(g,p)]?' disabled placeholder="–"':' placeholder="ilość"')+'><select class="qu" data-qu="'+i+'" aria-label="Jednostka">'+unitOpts(luOf(g,p),p.u)+'</select>'+'</div><button class="btn sm dng ghost" data-act="rming" data-i="'+i+'" aria-label="Usuń składnik">×</button>'+(g.q0>0?'<button class="btn sm sc" data-act="scale" data-i="'+i+'" title="Przelicz mnożnik na podstawie tej ilości"'+(Math.abs(g.q-g.q0)>1e-9?'':' hidden')+'>Przelicz wszystkie</button>':'')+'</div>';});
+    h+='<div class="ing"><div style="min-width:0"><div class="nm">'+esc(p.n)+'</div>'+(g.sug?'<small>składnik opcjonalny</small>':'')+(g.chk?'<small style="display:block;color:#d97706;font-weight:600">sprawdź, czy to ten produkt</small>':'')+(g.o?'<small style="display:block;opacity:.75">z przepisu: '+esc(g.o)+'</small>':'')+'</div><div style="display:flex;align-items:center;gap:6px"><input data-qi="'+i+'" type="number" step="any" value="'+esc(UZ[luOf(g,p)]?'':(g.q||''))+'" inputmode="decimal"'+(UZ[luOf(g,p)]?' disabled placeholder="–"':' placeholder="ilość"')+'><select class="qu" data-qu="'+i+'" aria-label="Jednostka">'+unitOpts(luOf(g,p),p.u)+'</select>'+'</div><button class="btn sm dng ghost" data-act="rming" data-i="'+i+'" aria-label="Usuń składnik">×</button>'+(g.q0>0?'<button class="btn sm sc" data-act="scale" data-i="'+i+'" title="Przelicz mnożnik na podstawie tej ilości"'+(Math.abs(g.q-g.q0)>1e-9?'':' hidden')+'>Przelicz wszystkie</button>':'')+'</div>';});
   if(!s.ing.length)h+='<p class="mt" style="margin:4px 0 8px">Brak składników. Dodaj je poniżej.</p>';
   h+='<div class="f" style="margin-top:8px"><label for="sr-ps">Dodaj składnik</label><input id="sr-ps" type="search" value="'+esc(s.ps||'')+'" placeholder="Szukaj produktu" autocomplete="off"></div><div id="sr-sug" class="qsug">'+rsug()+'</div>';
   if(!s.isNew){var nv=s.note!=null?s.note:(r.note||''),isMC=/monsieur|^mc$/i.test(r.src||''),isG=r.ready||/gotowiec/i.test(r.src||'');
@@ -1168,6 +1171,8 @@ function drawRecipe(){
 }
 function saveRecipe(){
   readRecipeForm();var s=S.sheet;if(!s.isNew&&(s.m0||1)!==1&&needNet())return;
+  var bq=s.ing.filter(function(g){return !(g.q>0||g.sug||UZ[g.u])})[0];if(bq){toast('Wpisz ilość przy: '+((S.products[bq.p]||{}).n||bq.p)+' albo wybierz „do smaku”.');return}
+  if(s.isNew&&s.t&&s.ing.length&&(s.unm||[]).length&&s.unmOk!==s.unm.length){s.unmOk=s.unm.length;toast('Niedodane składniki: '+s.unm.length+'. Zapisać bez nich? Dotknij jeszcze raz.');return}
   if(s.isNew){if(!s.t){toast('Wpisz nazwę przepisu');var t=$('#sr-t');if(t)t.focus();return}
     if(!s.ing.length){toast('Dodaj przynajmniej jeden składnik');return}
     var nid=nrm(s.t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'przepis';while(S.recipes[nid])nid+='-'+Math.random().toString(36).slice(2,5);
@@ -1256,6 +1261,7 @@ document.addEventListener('click',function(e){
   if(a==='wset'){sheetWeekSet();return}
   if(a==='autut'){closeSheet();setTimeout(function(){if(window.PlanerTut)window.PlanerTut('auchan')},120);return}
   if(a==='auget'){auFetch();return}
+  if(a==='auins'){if(!$('#auins'))sheetAuchan();var ai=$('#auins');if(ai)ai.scrollIntoView({block:'start',behavior:'smooth'});return}
   if(a==='auzap'){auZap(d.key,d.j);return}
   if(a==='auopenk'){S.auOpen=!S.auOpen;render(true);return}
   if((a==='audone'||a==='auclr'||a==='auback')&&S.canWrite===false){toast('Masz tylko podgląd.');return}
@@ -1303,7 +1309,7 @@ document.addEventListener('click',function(e){
     clearTrail(sl,c.m,c.d);
     if(d.r==='_off'){delete sl[key];X[c.m]=X[c.m].filter(function(x){return x!==c.d});B[c.m]=B[c.m].filter(function(x){return x!==c.d})}
     else{if(X[c.m].indexOf(c.d)<0)X[c.m].push(c.d);if(B[c.m].indexOf(c.d)<0)B[c.m].push(c.d);if(d.r==='_empty')delete sl[key];else{sl[key]=d.r;fillTrail(sl,X,d.r,c.m,c.d,S.recipes[d.r].days||2)}}
-    closeSheet();saveSlots(sl,Object.assign(xFields(X),bFields(B)));if(S.recipes[d.r]){var hd=adHint(d.r)[0];if(hd&&!adsOf(pickOf(d.r)).length)toast('Do tego '+shortT(S.recipes[hd].t)+'?',function(){addAd(d.r,hd)},'Dodaj')}return}
+    closeSheet();saveSlots(sl,Object.assign(xFields(X),bFields(B)));if(S.recipes[d.r]){var hd=adHint(d.r)[0];if(hd&&!adsOf(pickOf(d.r)).length)toast('Dodać do dania: '+shortT(S.recipes[hd].t)+'?',function(){addAd(d.r,hd)},'Dodaj')}return}
   if(a==='dayrow'){var x=+d.d,ms=['sniadanie','obiad','kolacja'],on=!ms.every(function(m){return cd(m).indexOf(x)>=0}),sl2=Object.assign({},slotsEff()),o={},DB=curB();
     ms.forEach(function(m){var bb=DB[m],bi=bb.indexOf(x);if(on&&bi<0)bb.push(x);if(!on&&bi>=0)bb.splice(bi,1);var s=cd(m).slice(),ix=s.indexOf(x);if(on&&ix<0)s.push(x);if(!on&&ix>=0){s.splice(ix,1);delete sl2[m+'_'+x]}s.sort(function(a,b){return a-b});o[MK[m]]=s});Object.assign(o,bFields(DB));saveSlots(sl2,o);return}
   if(a==='chkall'){S.chkAll=!S.chkAll;render(true);return}
@@ -1350,10 +1356,10 @@ document.addEventListener('click',function(e){
   if(a==='planshop'){sheetPlanShop();return}
   if(a==='psstart'){S.psStart=+d.v;sheetPlanShop();return}
   if(a==='psplan'){closeSheet();S.tab='tydzien';render(true);window.scrollTo(0,0);return}
-  if(a==='psno'){if(needNet())return;closeSheet();plan({picks:[],slots:'{}',example:false,lk:[],lat:new Date().toISOString()});toast('Lista: produkty cykliczne i dopisane ręcznie.');return}
+  if(a==='psno'){if(needNet())return;closeSheet();plan({picks:[],slots:'{}',example:false,lk:[],lat:new Date().toISOString()});toast('Na liście są tylko produkty cykliczne i dopisane ręcznie.');return}
   if(a==='psgen'){closeSheet();genList();return}
   if(a==='genlist'){if(listPk().length&&!S.confirmGen){S.confirmGen=true;render(true);setTimeout(function(){if(S.confirmGen){S.confirmGen=false;render()}},4000);return}genList();return}
-  if(a==='psyes'){if(needNet())return;var st0=S.psStart==null?1:S.psStart;closeSheet();plan({start:addDays(today(),st0),picks:[],slots:'{}',example:false});S.tab='tydzien';render(true);window.scrollTo(0,0);toast('Ustaw dni gotowania i kliknij „Zaproponuj tydzień”.');return}
+  if(a==='psyes'){if(needNet())return;var st0=S.psStart==null?1:S.psStart;closeSheet();plan({start:addDays(today(),st0),picks:[],slots:'{}',example:false});S.tab='tydzien';render(true);window.scrollTo(0,0);toast('Ustaw dni gotowania i dotknij „Zaproponuj tydzień”.');return}
   if(a==='start'){plan({start:d.v});return}
   if(a==='gor'){closeSheet();sheetView(d.r);return}
   if(a==='porscale'){readRecipeForm();var ps=S.sheet,pv=porB(ps);if(pv){var pf=pv/ps.por0;ps.ing.forEach(function(g){g.q=Math.round(g.q*pf*1000)/1000;g.q0=g.q});ps.por0=ps.por=ps.porS=pv;toast('Składniki przeliczone ×'+fmt(Math.round(pf*100)/100));drawRecipe()}return}
@@ -1381,7 +1387,7 @@ document.addEventListener('change',function(e){var el=e.target;if(el&&el.id==='n
   if(!el||el.id!=='sr-photo'||!el.files||!el.files[0]||!S.assets)return;var file=el.files[0],st=document.getElementById('sr-pst');if(st)st.textContent='Wysyłam…';
   var img=new Image(),u=URL.createObjectURL(file);
   img.onload=function(){var sc=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
-    c.toBlob(function(bl){if(!bl){toast('Nie udało się przetworzyć zdjęcia');return}S.assets.upload(bl).then(function(r){readRecipeForm();S.sheet.photo=r.url;drawRecipe();toast('Zdjęcie dodane – kliknij Zapisz')}).catch(function(err){if(st)st.textContent='';toast('Nie udało się wysłać zdjęcia: '+((err&&err.message)||err))})},'image/jpeg',.85)};
+    c.toBlob(function(bl){if(!bl){toast('Nie udało się przetworzyć zdjęcia');return}S.assets.upload(bl).then(function(r){readRecipeForm();S.sheet.photo=r.url;drawRecipe();toast('Zdjęcie dodane. Dotknij Zapisz.')}).catch(function(err){if(st)st.textContent='';toast('Nie udało się wysłać zdjęcia. Sprawdź internet i spróbuj ponownie.')})},'image/jpeg',.85)};
   img.onerror=function(){URL.revokeObjectURL(u);if(st)st.textContent='';toast('Nie rozpoznano pliku jako zdjęcia')};img.src=u});
 document.addEventListener('input',function(e){var el0=e.target;if(el0&&el0.id==='sr-ps'&&S.sheet&&S.sheet.type==='r'){S.sheet.ps=el0.value;var sg0=$('#sr-sug');if(sg0)sg0.innerHTML=rsug();return}});
 document.addEventListener('input',function(e){if(!e.target||e.target.id!=='sr-por'||!S.sheet||S.sheet.type!=='r'||S.sheet.isNew)return;var b=$('#sr-pb');S.sheet.por=e.target.value;var v=porB(S.sheet);if(b){b.hidden=!v;if(v)b.textContent=porT(v)}});
@@ -1419,18 +1425,18 @@ document.addEventListener('change',function(e){if(e.target.id==='au-on'){try{loc
   function zm(n){var d=n%10,s=n%100;return n===1?'1 zmiana czeka':(d>=2&&d<=4&&(s<12||s>14))?n+' zmiany czekają':n+' zmian czeka'}
   function draw(){var n=last.pending;el.hidden=!(last.offline||n);el.innerHTML=last.offline?'<span>Bez internetu</span>'+(n?'<span class="zm"> · '+zm(n)+'</span>':''):'<span>Wysyłam zmiany…</span>';el.classList.toggle('off',last.offline)}
   window.addEventListener('planer-sync',function(e){last=e.detail;S.off=last.offline;clearTimeout(t);if(last.offline||!last.pending)draw();else t=setTimeout(draw,1500)});
-  window.addEventListener('planer-sync-error',function(e){var d=e.detail||{};toast(d.local?d.message:'Serwer odrzucił zmianę: '+(d.message||'nieznany błąd'))})})();
+  window.addEventListener('planer-sync-error',function(e){var d=e.detail||{};toast(d.local?d.message:'Ostatnia zmiana się nie zapisała. Wprowadź ją jeszcze raz.')})})();
 /* ---------- start ---------- */
 function fail(msg){S.err=msg;render(true)}
 async function boot(){
   render(true);
-  var timer=setTimeout(function(){if(!ready())fail('Nie mogę teraz połączyć się z bazą danych. Spróbuj odświeżyć stronę.')},10000);
+  var timer=setTimeout(function(){if(!ready())fail('Nie mogę wczytać danych. Sprawdź internet i otwórz aplikację ponownie.')},10000);
   try{
     DB=window.claude&&window.claude.use?await window.claude.use('db'):null;
-    if(!DB){clearTimeout(timer);fail('Ta lista wymaga zalogowania. Otwórz ją przez link od właściciela, będąc zalogowanym.');return}
+    if(!DB){clearTimeout(timer);fail('Zaloguj się, żeby zobaczyć listę. Zamknij aplikację i otwórz ją ponownie.');return}
     try{S.assets=await window.claude.use('assets')}catch(_){S.assets=null}
     try{var u=await window.claude.use('user');if(u&&u.can){var c=await u.can('data.write');if(c===false)S.canWrite=false}}catch(_){}
-    var onErr=function(e){fail('Błąd bazy danych: '+((e&&e.code)||'nieznany'))};
+    var onErr=function(e){fail('Nie udało się wczytać danych. Zamknij aplikację i otwórz ją ponownie.')};
     DB.doc('catalog/products').onSnapshot(function(s){S.products=s.exists?(s.data().items||{}):{};S.auw=s.exists?(s.data().auw||{}):{};S.loaded.p=true;clearTimeout(timer);S.err=null;render()},onErr);
     DB.doc('meta/changelog').onSnapshot(function(s){S.chlog=s.exists?(s.data().entries||[]):[];if(S.tab==='produkty'&&!document.activeElement.matches('input,select,textarea'))render()},function(){});
     DB.doc('meta/settings').onSnapshot(function(s){S.cfg=s.exists?s.data():{};if(S.sheet&&S.sheet.type==='carry')sheetCarry(true)},function(){});
@@ -1438,7 +1444,7 @@ async function boot(){
     DB.doc('catalog/recipes').onSnapshot(function(s){S.recipes=s.exists?(s.data().items||{}):{};S.loaded.r=true;render()},onErr);
     setTimeout(auBack,1500);
     DB.doc('plan/current').onSnapshot(function(s){var d=s.exists?s.data():{};S.plan=Object.assign({},d,{picks:d.picks||[],state:d.state||{},extras:d.extras||{},example:!!d.example});S.loaded.l=true;render()},onErr);
-  }catch(e){clearTimeout(timer);fail('Nie udało się uruchomić listy.')}
+  }catch(e){clearTimeout(timer);fail('Aplikacja się nie uruchomiła. Zamknij ją i otwórz ponownie.')}
 }
 boot();
 })();
@@ -1740,15 +1746,15 @@ html.lg-lock .acct-fab,html.lg-lock .theme-tg{z-index:40!important}
   (function(){
     var SLG=[['1-lista','Lista zakupów','Robi się sama z dań zaplanowanych na tydzień. Dotknij produktu, żeby zmienić ilość, a kółka, gdy go kupisz. Coś spoza planu dopisujesz plusem na dole.'],
       ['6-sprawdz','Rzeczy cykliczne','Mleko, papier czy chemię apka sama dorzuca na listę, gdy zbliża się termin. Na dole listy potwierdzasz, co jeszcze masz w domu.'],
-      ['2-tydzien','Plan tygodnia','Dotknij dnia albo kratki, żeby włączyć lub wyłączyć posiłek. „Zaproponuj tydzień” sam dobierze dania z Twoich przepisów.'],
+      ['2-tydzien','Plan tygodnia','Dotknij dnia, żeby włączyć lub wyłączyć gotowanie, albo kratki, żeby wybrać danie. „Zaproponuj tydzień” sam dobierze dania z Twoich przepisów.'],
       ['3-wybor','Wybór dania','W kratce wybierasz konkretne danie. ♡ Ulubione zawęża listę. Jedno danie zwykle starcza na 2–3 dni.'],
       ['5-przepis','Nowy przepis','W Bazie dotknij +, wklej link do przepisu i „Pobierz”. Apka sama wpisze składniki i kroki, a czego nie zna, pozwoli dodać. Możesz też wpisać wszystko ręcznie.'],
       ['4-baza','Baza produktów','Tu ustawiasz dział sklepu, opakowanie i co ile kupujesz rzeczy, które się kończą.']];
-    var AUS=[['a1','Zacznij od listy','Dotknij koszyka obok paska postępu (włączysz go w Ustawieniach) albo „Otwórz Auchan z listą”. Sklep otworzy się w Safari. Zaloguj się i wybierz adres, zanim ruszysz dalej.'],
+    var AUS=[['a1','Zacznij od listy','Dotknij koszyka obok paska postępu. Sklep otworzy się w Safari. Zaloguj się i wybierz adres. Nie widzisz tam panelu Planera? Najpierw zrób instalację: Ustawienia, Auchan, Otwórz i ustaw.'],
       ['a2','Automat dodaje','Dotknij „Dodaj automatycznie”. Najpierw sprawdzi, co już masz w koszyku, potem poszuka reszty. Zostaw stronę otwartą. Gdy sklep poprosi o potwierdzenie, że jesteś człowiekiem, zrób to sam.'],
-      ['a3','Sprawdź i przekaż','Zajrzyj do „Do sprawdzenia”, a w „Gotowe” dotknij produktu, żeby go zmienić. „Zamień” i „Wybierz” działają na te zakupy, chyba że zapamiętasz produkt: „Zawsze najpierw” albo „Gdy zabraknie”. Zapamiętane są wspólne dla domu. Kosz usuwa nietrafiony produkt. Wynik sam trafia do Planera, także gdy przerwiesz w połowie.'],
-      ['a4','Wróć do Planera','Lista sama się uzupełni: to, co jest w koszyku, znika z działów, a braki dostają znacznik. Gdyby nic się nie zmieniło, dotknij „Wczytaj wynik z Auchan” w Ustawieniach.'],
-      ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem dotknij „Zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
+      ['a3','Sprawdź','Przejrzyj „Do sprawdzenia”. Coś nie pasuje? Dotknij „Zamień” albo „Usuń”. „Zawsze ten” zapamięta produkt dla całego domu, „Jako zamiennik” użyje go tylko, gdy zwykłego zabraknie.'],
+      ['a4','Wróć do Planera','Lista sama się uzupełni: to, co jest w koszyku, znika z działów, a braki dostają znacznik. Gdyby nic się nie zmieniło, dotknij „Uzupełnij listę z Auchan” w Ustawieniach.'],
+      ['a5','Zamów i odhacz','Zamówienie i płatność robisz w Auchan. Potem w Planerze dotknij „Już zamówione”, a cała grupa będzie kupiona. Czego nie było w sklepie, zostaje na liście.']];
     function done(){try{localStorage.setItem('tut1','1')}catch(e){}}
     function open(kt){var SL=kt==='auchan'?AUS:SLG;if(document.getElementById('tut'))return;var d=document.createElement('div');d.id='tut';d.setAttribute('role','dialog');d.setAttribute('aria-label','Jak to działa');
       d.innerHTML='<button class="tt-skip" type="button">Pomiń</button><div class="tt-track">'+SL.map(function(s,i){return '<section class="tt-s"><div class="tt-ph"><img src="tut/'+s[0]+'.webp" alt="" '+(i>1?'loading="lazy"':'')+'></div><h2>'+s[1]+'</h2><p>'+s[2]+(SL===SLG&&i===SL.length-1?'<br><br><small>Poradnik znajdziesz potem w Ustawieniach (koło zębate u góry).</small>':'')+'</p></section>'}).join('')+'</div><div class="tt-bot"><div class="tt-dots">'+SL.map(function(){return '<i></i>'}).join('')+'</div><button class="btn pri tt-next" type="button">Dalej</button></div>';
