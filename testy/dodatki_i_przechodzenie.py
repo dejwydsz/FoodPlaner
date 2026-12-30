@@ -24,10 +24,10 @@ try:
   ok('siatka oznaczona',g.locator('.ctad').count()==2,g.locator('.ctad').first.inner_text());ok('lista zgodna',g.locator('.gen.ok').count()==1);S(3)
   tab('lista');print('  po:',row(maka),'//',row(jog));ok('składniki na liście',row(maka)!=m0 and 'naan' in row(jog).lower())
   S(4)
-  # pamięć pary
+  # dodatek tylko z listy, bez podpowiedzi
   tab('tydzien');g.click('.cell[data-m=obiad][data-d="3"]');W();g.click('.ri[data-r=curry]');W();ok('dodatek znika z daniem',not any(x.get('ad') for x in P()['picks']))
-  g.click('.cell[data-m=obiad][data-d="3"]');W();g.click('.ri[data-r=kofty]');W();ok('podpowiedź',"naan" in g.inner_text('#toast').lower(),g.inner_text('#toast'));g.click('[data-act=undo]');W();ok('dodane z podpowiedzi',ad('picks')==[{'r':'naan','m':1}])
-  g.click('.cell[data-m=obiad][data-d="3"]');W();g.click('[data-act=addel]');W();ok('usunięcie',ad('picks')==[] and g.locator('.adr').count()==0);ok('szybki przycisk',g.locator('[data-act=adadd]').count()==1);g.click('[data-act=adadd]');W();g.click('[data-act=closebtn]')
+  g.click('.cell[data-m=obiad][data-d="3"]');W();g.click('.ri[data-r=kofty]');W();ok('bez podpowiadania dodatku po wyborze dania','naan' not in g.inner_text('#toast').lower() and not ad('picks'),g.inner_text('#toast'));g.click('.cell[data-m=obiad][data-d="3"]');W();ok('w kratce tylko „+ Dodatek”',g.locator('[data-act=adadd]').count()==0 and g.locator('.chips2 button').all_inner_texts()==['+ Dodatek'],g.locator('.chips2 button').all_inner_texts());g.click('[data-act=adpick]');W();g.click('.ri[data-a=naan]');W();ok('dodane z listy',ad('picks')==[{'r':'naan','m':1}]);g.click('[data-act=closebtn]');W()
+  g.click('.cell[data-m=obiad][data-d="3"]');W();g.click('[data-act=addel]');W();ok('usunięcie',ad('picks')==[] and g.locator('.adr').count()==0);g.click('[data-act=adpick]');W();g.click('.ri[data-a=naan]');W();g.click('[data-act=closebtn]')
   g.click('[data-act=wseg][data-v=porcje]');W();ok('w porcjach',g.locator('.pick .adr').count()==1);S(5);g.click('[data-act=wseg][data-v=plan]')
   # offline
   E("localStorage.off='1';dispatchEvent(new Event('offline'))");E("claude.use('db').then(d=>d.doc('lists/quick').update({x:1}))");W(400);g.click('.cell[data-m=obiad][data-d="3"]');W();g.click('[data-act=addel]');W();ok('offline odmowa',ad('picks')==[{'r':'naan','m':1}],g.inner_text('#toast'));g.click('[data-act=closebtn]');E("localStorage.off='0';dispatchEvent(new Event('online'))");W(800)
