@@ -612,19 +612,16 @@ function sheetAuchan(){var n=auItems().length,nt=navigator.standalone===true?'':
 /* dodatek do dania (np. naan do koft): zapisany przy daniu w planie jako ad:[{r,m}] */
 function adsOf(pk){return ((pk&&pk.ad)||[]).filter(function(a){return S.recipes[a.r]})}
 function pickOf(id){return (S.plan.picks||[]).filter(function(p){return p.r===id})[0]}
-function adHint(id){var on={};adsOf(pickOf(id)).forEach(function(a){on[a.r]=1});return Object.keys((S.recipes[id]||{}).ads||{}).filter(function(k){return S.recipes[id].ads[k]&&S.recipes[k]&&!on[k]&&k!==id})}
 /* zmienia dodatki w planie i, jeśli danie już jest na liście zakupów, także na liście */
 function setAds(id,fn){if(needNet())return Promise.resolve();
   var mp=function(arr){return (arr||[]).map(function(p){return p.r===id?Object.assign({},p,{ad:fn(((p.ad)||[]).map(function(a){return Object.assign({},a)}))}):p})};
   var pd={picks:mp(S.plan.picks)};if(Array.isArray(S.plan.lk))pd.lk=mp(S.plan.lk);return plan(pd)}
-function addAd(id,ad){var r=S.recipes[ad];if(!r)return Promise.resolve();var o={};o[ad]=true;if(!((S.recipes[id]||{}).ads||{})[ad]&&!needNet())recp(id,{ads:o});
+function addAd(id,ad){var r=S.recipes[ad];if(!r)return Promise.resolve();
   return setAds(id,function(a){if(!a.some(function(x){return x.r===ad}))a.push({r:ad,m:r.m||1});return a})}
 function adBox(id){var pk=pickOf(id);if(!pk)return '';var A=adsOf(pk);
   return '<div class="adb">'+A.map(function(a){return '<div class="adr"><button type="button" class="adn" data-act="gor" data-r="'+a.r+'">'+esc(S.recipes[a.r].t)+'</button><div class="step"><button type="button" data-act="adm" data-r="'+id+'" data-a="'+a.r+'" data-d="-1" aria-label="Mniej">−</button><span class="num">×'+fmt(a.m||1)+'</span><button type="button" data-act="adm" data-r="'+id+'" data-a="'+a.r+'" data-d="1" aria-label="Więcej">+</button></div><button type="button" class="adx" data-act="addel" data-r="'+id+'" data-a="'+a.r+'" aria-label="Usuń dodatek: '+esc(S.recipes[a.r].t)+'">×</button></div>'}).join('')+
-    '<div class="chips2">'+adSug(id).map(function(k){return '<button type="button" class="chip" data-act="adadd" data-r="'+id+'" data-a="'+k+'">+ '+esc(shortT(S.recipes[k].t))+'</button>'}).join('')+'<button type="button" class="chip" data-act="adpick" data-r="'+id+'">+ '+(A.length?'Kolejny dodatek':'Dodatek')+'</button></div></div>'}
+    '<div class="chips2"><button type="button" class="chip" data-act="adpick" data-r="'+id+'">+ '+(A.length?'Kolejny dodatek':'Dodatek')+'</button></div></div>'}
 var AO={dodatek:0,przekaska:1};
-/* szybkie propozycje: pary z przeszłości, potem przepisy typu dodatek */
-function adSug(id){var on={},h=adHint(id);adsOf(pickOf(id)).forEach(function(a){on[a.r]=1});return h.concat(Object.keys(S.recipes).filter(function(k){return k!==id&&!on[k]&&h.indexOf(k)<0&&S.recipes[k].meal==='dodatek'}).sort(function(a,b){return (S.recipes[b].fav?1:0)-(S.recipes[a].fav?1:0)||S.recipes[a].t.localeCompare(S.recipes[b].t,'pl')})).slice(0,3)}
 function sheetAds(id){var r=S.recipes[id];if(!r)return;var back=S.sheet&&S.sheet.cell||null,on={};adsOf(pickOf(id)).forEach(function(a){on[a.r]=1});
   var ids=Object.keys(S.recipes).filter(function(k){return k!==id&&!on[k]}).sort(function(a,b){return S.recipes[a].t.localeCompare(S.recipes[b].t,'pl')}),A=ids.filter(function(k){return S.recipes[k].meal==='dodatek'}),P=ids.filter(function(k){return S.recipes[k].meal==='przekaska'}),B=ids.filter(function(k){return AO[S.recipes[k].meal]==null});
   var li=function(k){var x=S.recipes[k];return '<li data-t="'+esc(x.t.toLowerCase())+'"><button class="ri" data-act="adadd" data-r="'+id+'" data-a="'+k+'">'+photo(x)+'<span class="rt"><b>'+esc(x.t)+'</b><small>'+mealName(x.meal).toLowerCase()+'</small></span></button></li>'};
@@ -1305,7 +1302,7 @@ document.addEventListener('click',function(e){
     clearTrail(sl,c.m,c.d);
     if(d.r==='_off'){delete sl[key];X[c.m]=X[c.m].filter(function(x){return x!==c.d});B[c.m]=B[c.m].filter(function(x){return x!==c.d})}
     else{if(X[c.m].indexOf(c.d)<0)X[c.m].push(c.d);if(B[c.m].indexOf(c.d)<0)B[c.m].push(c.d);if(d.r==='_empty')delete sl[key];else{sl[key]=d.r;fillTrail(sl,X,d.r,c.m,c.d,S.recipes[d.r].days||2)}}
-    closeSheet();saveSlots(sl,Object.assign(xFields(X),bFields(B)));if(S.recipes[d.r]){var hd=adHint(d.r)[0];if(hd&&!adsOf(pickOf(d.r)).length)toast('Dodać do dania: '+shortT(S.recipes[hd].t)+'?',function(){addAd(d.r,hd)},'Dodaj')}return}
+    closeSheet();saveSlots(sl,Object.assign(xFields(X),bFields(B)));return}
   if(a==='dayrow'){var x=+d.d,ms=['sniadanie','obiad','kolacja'],on=!ms.every(function(m){return cd(m).indexOf(x)>=0}),sl2=Object.assign({},slotsEff()),o={},DB=curB();
     ms.forEach(function(m){var bb=DB[m],bi=bb.indexOf(x);if(on&&bi<0)bb.push(x);if(!on&&bi>=0)bb.splice(bi,1);var s=cd(m).slice(),ix=s.indexOf(x);if(on&&ix<0)s.push(x);if(!on&&ix>=0){s.splice(ix,1);delete sl2[m+'_'+x]}s.sort(function(a,b){return a-b});o[MK[m]]=s});Object.assign(o,bFields(DB));saveSlots(sl2,o);return}
   if(a==='chkall'){S.chkAll=!S.chkAll;render(true);return}
