@@ -258,7 +258,7 @@ var S={norep:(function(){try{return localStorage.getItem('norep')!=='0'}catch(e)
 var DB=null,queues={};S.xq='';S.baza=(function(){try{return localStorage.getItem('baza')==='produkty'?'produkty':'przepisy'}catch(e){return 'przepisy'}})();S.lmode=(function(){try{return localStorage.getItem('lmode')==='quick'?'quick':'plan'}catch(e){return 'plan'}})();
 
 /* ---------- zapis ---------- */
-function toast(t,undo,label){var el=$('#toast');toast.u=undo||null;el.innerHTML='<div class="toast'+(undo?' act':'')+'" role="status"><span>'+esc(t)+'</span>'+(undo?'<button type="button" data-act="undo">'+(label||'Cofnij')+'</button>':'')+'</div>';clearTimeout(toast.t);toast.t=setTimeout(function(){el.innerHTML='';toast.u=null},Math.max(undo?5000:3800,String(t).length*65))}
+function toast(t,undo,label,ms){var el=$('#toast');toast.u=undo||null;el.innerHTML='<div class="toast'+(undo?' act':'')+'" role="status"><span>'+esc(t)+'</span>'+(undo?'<button type="button" data-act="undo">'+(label||'Cofnij')+'</button>':'')+'</div>';clearTimeout(toast.t);toast.t=setTimeout(function(){el.innerHTML='';toast.u=null},Math.max(ms||0,undo?5000:3800,String(t).length*65))}
 function write(path,fn){
   if(!DB)return Promise.resolve();
   var prev=queues[path]||Promise.resolve();
@@ -316,7 +316,7 @@ var UC={g:1,kg:1000,ml:1,l:1000,'łyżka':15,'łyżeczka':5,'szczypta':0.5};
 function luOf(g,p){return g.u||(p&&p.u)||'szt.'}
 function toPU(q,lu,pu){if(UZ[lu])return 0;if(lu===pu)return q;if(UC[lu]==null||UC[pu]==null)return null;return q*UC[lu]/UC[pu]}
 function compute(){
-  var P=S.products,R=S.recipes,pl=S.plan,st=pl.state||{},td=today(),items={};
+  var P=S.products,R=Object.assign({},S.rdel,S.recipes),pl=S.plan,st=pl.state||{},td=today(),items={};/* danie z listy usunięte na innym telefonie dalej się liczy */
   function get(k,init){return items[k]||(items[k]=Object.assign({key:k,need:0,srcs:[],sugFor:[],hasReg:false,cyc:false},init))}
   listPk().reduce(function(a,pk){return R[pk.r]?a.concat([pk],adsOf(pk)):a},[]).forEach(function(pk){
     var r=R[pk.r];if(!r)return;
@@ -982,7 +982,7 @@ function saveProduct(){
   if(af){S.products=Object.assign({},S.products);S.products[id]=o;if(af==='q')qadd('',id);else xaddp(id);render(true)}
 }
 /* usunięte przepisy zostają w bazie z del:true (da się cofnąć), ale apka ich nie widzi */
-function live(o){var r={},d={};Object.keys(o).forEach(function(k){if(!o[k])return;if(o[k].del)d[k]=1;else r[k]=o[k]});S.rdel=d;return r}
+function live(o){var r={},d={};Object.keys(o).forEach(function(k){if(!o[k])return;if(o[k].del)d[k]=o[k];else r[k]=o[k]});S.rdel=d;return r}
 /* przepisy, w których jest produkt, także w wariantach */
 function usedIn(id){return Object.keys(S.recipes).filter(function(k){var r=S.recipes[k];return (r.ing||[]).some(function(g){return g.p===id})||(r.alt||[]).some(function(a){return (a.minus||{})[id]||(a.add||[]).some(function(g){return g.p===id})})})}
 function planned(id){var sl=slotsEff();return Object.keys(sl).some(function(k){return sl[k]===id})||[].concat(S.plan.picks||[],S.plan.lk||[]).some(function(p){return p.r===id||(p.ad||[]).some(function(a){return a.r===id})})}
@@ -1171,7 +1171,7 @@ function drawRecipe(){
   openSheet(h);
 }
 function saveRecipe(){
-  readRecipeForm();var s=S.sheet;if(!s.isNew&&(s.m0||1)!==1&&needNet())return;
+  readRecipeForm();var s=S.sheet;if(!s.isNew&&!S.recipes[s.id]){closeSheet();render(true);toast('Ten przepis został usunięty.');return}if(!s.isNew&&(s.m0||1)!==1&&needNet())return;
   var bq=s.ing.filter(function(g){return !(g.q>0||g.sug||UZ[g.u])})[0];if(bq){toast('Wpisz ilość przy: '+((S.products[bq.p]||{}).n||bq.p)+' albo wybierz „do smaku”.');return}
   if(s.isNew&&s.t&&s.ing.length&&(s.unm||[]).length&&s.unmOk!==s.unm.length){s.unmOk=s.unm.length;toast('Niedodane składniki: '+s.unm.length+'. Zapisać bez nich? Dotknij jeszcze raz.');return}
   if(s.isNew){if(!s.t){toast('Wpisz nazwę przepisu');var t=$('#sr-t');if(t)t.focus();return}
@@ -1325,9 +1325,9 @@ document.addEventListener('click',function(e){
   if(a==='newp'){sheetProduct(null);return}
   if(a==='savep'){saveProduct();return}
   if(a==='delp'){var id=S.sheet.id,us=usedIn(id);if(us.length){toast('Nie można usunąć, jest w przepisie: '+us.slice(0,2).map(function(k){return S.recipes[k].t}).join(', ')+(us.length>2?' i jeszcze '+(us.length-2):'')+'.');return}
-    var pn1=S.products[id].n;prod(id,{del:true});closeSheet();render(true);toast('Usunięto: '+pn1,function(){prod(id,{del:false});render(true)});return}
+    var pn1=S.products[id].n;prod(id,{del:true});closeSheet();render(true);toast('Usunięto: '+pn1,function(){prod(id,{del:false});render(true)},'',10000);return}
   if(a==='delr'){var rd=S.sheet.id,rt1=(S.recipes[rd]||{}).t||'';if(planned(rd)){toast('Nie można usunąć, danie jest w planie tygodnia lub na liście zakupów.');return}
-    recp(rd,{del:true});S.recipes=live(Object.assign({},S.recipes,(function(){var o={};o[rd]={del:true};return o})()));closeSheet();render(true);toast('Usunięto: '+rt1,function(){recp(rd,{del:false})});return}
+    recp(rd,{del:true});S.recipes=live(Object.assign({},S.recipes,(function(){var o={};o[rd]={del:true};return o})()));closeSheet();render(true);toast('Usunięto: '+rt1,function(){recp(rd,{del:false})},'',10000);return}
   if(a==='moveplace'){var p=S.products[d.p];if(p)prod(d.p,{pl:p.pl==='o'?'s':'o'});return}
   if(a==='delx'){var o={},xn=((S.plan.extras||{})[d.id]||{}).n||'';o[d.id]={del:true};plan({extras:o});toast('Usunięto: '+xn,function(){var z={};z[d.id]={del:false};plan({extras:z})});return}
   if(a==='weekback'){weekBack();return}
