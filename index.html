@@ -272,7 +272,7 @@ function upd(path,data){return write(path,function(r){return r.update(data)})}
 function setDoc(path,data){return write(path,function(r){return r.set(data)})}
 var IC_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',IC_WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>';
 function altOn(pk){var o={};Object.keys((pk&&pk.alt)||{}).sort().forEach(function(k){if(pk.alt[k])o[k]=true});return o}
-function normPk(a){return (a||[]).map(function(p){var o={r:p.r,m:p.m||1,sug:!!p.sug},al=altOn(p),ad=adsOf(p).map(function(a){return {r:a.r,m:a.m||1}}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0});if(Object.keys(al).length)o.alt=al;if(ad.length)o.ad=ad;return o}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0})}
+function normPk(a){return (a||[]).map(function(p){var o={r:p.r,m:p.m||1},al=altOn(p),ad=adsOf(p).map(function(a){return {r:a.r,m:a.m||1}}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0});if(Object.keys(al).length)o.alt=al;if(ad.length)o.ad=ad;return o}).sort(function(x,y){return x.r<y.r?-1:x.r>y.r?1:0})}
 /* Ręczne ilości: q = ilość wpisana, base = wyliczenie z przepisów w chwili edycji. Nowe dania dokładają (wyliczenie − base). Ważne do końca tygodnia (wk = start tygodnia). Stare wpisy (bez wk) ważne dla bieżącej listy (at = lat). */
 function ovrMap(){var pl=S.plan||{},o=pl.ovr||{},r={},wk=startStr();Object.keys(o).forEach(function(k){var v=o[k];if(!v||!isFinite(v.q)||!(v.q>0))return;var ok=v.wk?v.wk===wk:v.at===(pl.lat||'');if(ok)r[k]={q:+v.q,base:isFinite(v.base)?+v.base:null,legacy:!v.wk}});return r}
 function setOvr(k,q,calc){var o={};o[k]=q>0?{q:Math.round(q*100)/100,base:Math.round((+calc||0)*100)/100,wk:startStr(),at:S.plan.lat||''}:{q:0,at:'',wk:''};plan({ovr:o})}
@@ -324,7 +324,6 @@ function compute(){
     (r.alt||[]).forEach(function(al){if(!on[al.id])return;Object.keys(al.minus||{}).forEach(function(k){minus[k]=(minus[k]||0)+al.minus[k]});(al.add||[]).forEach(function(g){adds.push(Object.assign({},g,{altN:al.n}))})});
     (r.ing||[]).map(function(g){return minus[g.p]?Object.assign({},g,{q:(g.q||0)-minus[g.p],cut:true}):g}).concat(adds).forEach(function(g){
       var p=P[g.p];if(!p||p.del)return;
-      if(g.sug&&!pk.sug)return;
       if(g.cut&&g.q<=1e-9)return;
       var it=get('p_'+g.p,{p:g.p});
       var qq=toPU(g.q||0,luOf(g,p),p.u);if(qq==null){it.unk=true;qq=0}
@@ -408,7 +407,7 @@ function rowHtml(i){
   if(i.cyc)tags+='<span class="tag cyc">↻ cyklicznie</span>';
   if(i.warn)tags+='<span class="tag warn">✏️ sprawdź ilość</span>';else if(i.ovr)tags+='<span class="tag warn">✏️ ręcznie</span>';
   if(i.au==='b')tags+='<span class="tag warn">'+(i.auN==='usunięte'?'usunięte z koszyka Auchan':i.auN?'niedostępne w Auchan':'nie znaleziono w Auchan')+'</span>';
-  if(i.sugOnly)tags+='<span class="tag sug">opcjonalnie do: '+esc(srcShort(i.sugFor))+'</span>';
+  if(i.sugOnly&&i.sugFor.length===1)tags+='<span class="tag sug">opcjonalne</span>';
   var mt=[i.need,srcShort(i.srcs)].filter(Boolean).join(' · ');
   if(i.pl==='o'&&i.sub)mt+=(mt?' · ':'')+'zamiennik: '+i.sub;
   var h='<li class="row'+(got?' done':'')+(S.flashKey===i.key?' flash':'')+'"><button class="cb" data-act="toggle" data-key="'+i.key+'" aria-pressed="'+got+'" aria-label="Kupione: '+esc(i.name)+'"><i></i></button>'+
@@ -514,7 +513,7 @@ function sheetCarry(refresh){
 /* koszyk Auchan (próbny): lista idzie w części adresu po #, której przeglądarka nie wysyła na serwer; dodawanie robi skrypt auchan/planer-auchan.user.js w Safari */
 var AU={u:'https://zakupy.auchan.pl/',f:'auchan/planer-auchan.user.js',v:'0.5.2',code:''};
 /* panel w sklepie też mówi o nowszej wersji, ale widać go dopiero po wejściu do Auchan, więc przypomina i Planer */
-/* „Zamknij” chowa do następnej wersji, „Zaktualizuj” do następnej wersji, bo sam klik nie znaczy, że się udało */
+/* „Zamknij” i „Zaktualizuj” chowają do następnej wersji */
 /* planer.auwer = wersja, którą skrypt podał razem z ostatnim wynikiem; planer.auskrypt = wersja, przy której ktoś zamknął pasek albo dotknął „Zaktualizuj”. O niedokończonej aktualizacji przypomina panel w sklepie, bo tylko on zna swoją wersję */
 function auLess(a,b){a=String(a).split('.');b=String(b).split('.');for(var i=0;i<4;i++){var d=(+a[i]||0)-(+b[i]||0);if(d)return d<0}return false}
 /* pasek: na liście tylko u tych, którzy mają tam koszyk Auchan; w Ustawieniach → Koszyk Auchan u każdego, kto z niego korzystał */
@@ -644,7 +643,6 @@ function sheetWeekSet(refresh){
   S.sheet={type:'wset'};openSheet(h);
 }
 /* nazwy składników, bez których danie też się uda */
-function sugN(r){var L=(r.ing||[]).filter(function(g){return g.sug}).map(function(g){var n=(S.products[g.p]||{}).n||g.p;return n.charAt(0).toLowerCase()+n.slice(1)});return L.length>3?L.slice(0,2).join(', ')+' i jeszcze '+(L.length-2):L.join(', ')}
 function viewWeek(){
   var pk=S.plan.picks||[];
   var h='<header class="top"><div><h1>Tydzień</h1><p class="sub">Danie zajmuje tyle dni, na ile starcza.</p></div></header>';
@@ -665,10 +663,8 @@ function viewWeek(){
   h+='<p class="hint">×2 podwaja składniki dania.</p>';
   pk.forEach(function(p,idx){
     var r=S.recipes[p.r];if(!r)return;
-    var hasSug=(r.ing||[]).some(function(g){return g.sug});
     h+='<div class="pick"><div data-act="gor" data-r="'+p.r+'" style="cursor:pointer">'+photo(r)+'</div><div style="min-width:0"><h3 data-act="gor" data-r="'+p.r+'" style="cursor:pointer">'+esc(r.t)+'</h3><span class="mt">'+mealName(r.meal)+' · starcza na '+dni(r.days||2)+(r.alt||[]).filter(function(al){return p.alt&&p.alt[al.id]}).map(function(al){return ' · wariant: '+esc(al.n.charAt(0).toLowerCase()+al.n.slice(1))}).join('')+'</span>'+
       '<div class="ctl"><div class="step"><button data-act="mdn" data-i="'+idx+'" aria-label="Mniej">−</button><span class="num">×'+fmt(p.m||1)+'</span><button data-act="mup" data-i="'+idx+'" aria-label="Więcej">+</button></div>'+
-      (hasSug?'<button class="chip ok" data-act="sugtog" data-i="'+idx+'" aria-pressed="'+!!p.sug+'" style="padding:5px 10px;font-size:13px;text-align:left;min-height:40px">'+(p.sug?'✓ Też kupuję: ':'+ Dokup też: ')+esc(sugN(r))+'</button>':'')+
       '<button class="btn sm dng ghost" data-act="rmpick" data-i="'+idx+'">Usuń</button></div>'+adBox(p.r)+'</div></div>';
   });
   }
@@ -1337,7 +1333,6 @@ document.addEventListener('click',function(e){
     var rr=S.recipes[rid],an=((rr&&rr.alt)||[]).filter(function(x){return x.id===aid})[0];toast((cur?'Wyłączone: ':'Włączone: ')+(an?an.n:aid)+(rr?' ('+rr.t+')':'')+'. Lista zaktualizowana.');return}
   var pk=(S.plan.picks||[]).map(function(p){return Object.assign({},p)});
   if(a==='mdn'||a==='mup'){var i=+d.i;pk[i].m=Math.max(0.25,Math.round(((pk[i].m||1)+(a==='mup'?.25:-.25))*100)/100);plan({picks:pk,example:false});return}
-  if(a==='sugtog'){var j=+d.i;pk[j].sug=!pk[j].sug;plan({picks:pk});return}
   if(a==='rmpick'){var rid=pk[+d.i].r,sl3=Object.assign({},slotsEff());Object.keys(sl3).forEach(function(k){if(sl3[k]===rid)delete sl3[k]});pk.splice(+d.i,1);plan({slots:JSON.stringify(sl3),picks:pk,example:false});return}
   if(a==='addpick'){var r=S.recipes[d.r],sl4=Object.assign({},slotsEff()),np={r:d.r,m:r.m||1,sug:true},X4=curX();
     if(!place(sl4,d.r,null,X4))np.x=1;pk.push(np);plan(Object.assign({slots:JSON.stringify(sl4),picks:pk,example:false},xFields(X4)));return}
