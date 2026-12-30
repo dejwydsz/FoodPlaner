@@ -20,7 +20,7 @@ try:
   # przepis z nowymi składnikami: jedno dotknięcie
   g.click('.lg-tab[data-v=baza]');W();g.click('.lg-fab');W()
   if g.locator('[data-act=newr]').count():g.locator('[data-act=newr]').last.click();W()
-  g.click('#sr-txd summary');g.fill('#sr-txt','Sałatka z bobem\nSkładniki\n300 g bobu\n1 awokado\n50 g startego parmezanu\n200 g topinamburu\nPrzygotowanie\nWymieszaj wszystko w misce.');g.click('[data-act=rparse]');W();x=g.inner_text('#sheet .panel');ok('karta nowych produktów','Nowe w Twojej bazie: 4' in x and 'Dodaj wszystkie (3)' in x and 'Warzywa i owoce' in x,x[:500]);g.locator('text=Nowe w Twojej bazie').scroll_into_view_if_needed();g.screenshot(path=O+'/sl1.png')
+  g.click('#sr-txd summary');g.fill('#sr-txt','Sałatka z bobem\nSkładniki\n300 g bobu\n1 awokado\n50 g startego parmezanu\n200 g topinamburu\nPrzygotowanie\nWymieszaj wszystko w misce.');g.click('[data-act=rparse]');W();x=g.inner_text('#sheet .panel');ok('karta nowych produktów','Brakuje w bazie: 4' in x and 'Dodaj wszystkie (3)' in x and 'Warzywa i owoce' in x,x[:500]);g.locator('#sheet .panel').locator('text=Brakuje w bazie: 4').scroll_into_view_if_needed();g.screenshot(path=O+'/sl1.png')
   g.click('[data-act=runmall]');W();P=X("Object.values(S.products).filter(p=>!p.del)");B=[q for q in P if q['n']=='Bób'];ok('Bób założony z działem i opakowaniem',len(B)==1 and B[0]['c']=='warz' and B[0]['u']=='g' and B[0]['pk']==500,B);ok('  składniki w przepisie, nieznany czeka',X("S.sheet.ing.length")==3 and X("S.sheet.unm.length")==1 and X("S.sheet.ing.some(g=>g.q===300)"),X("JSON.stringify([S.sheet.ing,S.sheet.unm])"))
   g.click('#sheet [data-act=closebtn]');W()
   # duble i łączenie: ilości, warianty, dopiski, status, cykl, cofanie, podwójne dotknięcie

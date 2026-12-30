@@ -577,9 +577,9 @@ document.addEventListener('visibilitychange',auBack);window.addEventListener('on
 /* „Wczytaj wynik”: najpierw serwer, a schowek dopiero, gdy tam nic nie ma (iPhone daje do niego dostęp tylko zaraz po dotknięciu, więc drugie dotknięcie) */
 function auFetch(){var k=auKod();if(!k.c||Date.now()-k.ca>864e5||S.auSch&&Date.now()-S.auSch<6e4){S.auSch=0;auPaste();return}
   auOdb().then(function(w){if(w==='ok'){if(!($('#toast')||{}).textContent)toast('Lista jest aktualna.');return}if(w==='zmiana')return;if(w==='inna'){toast('Ten wynik dotyczy innej listy. Otwórz Auchan z Planera jeszcze raz.');return}
-    S.auSch=Date.now();toast(k.v?'Lista jest już uzupełniona. Skopiowane ręcznie w Auchan? Dotknij jeszcze raz.':'Auchan jeszcze nic nie przysłał. Otwórz stronę sklepu, poczekaj chwilę i wróć tutaj. Skopiowane ręcznie? Dotknij jeszcze raz.')})}
+    S.auSch=Date.now();toast(k.v?'Lista jest już uzupełniona. Skopiowane ręcznie w Auchan? Dotknij jeszcze raz.':'Auchan jeszcze nic nie przysłał. Skopiowane ręcznie? Dotknij jeszcze raz.')})}
 function auPaste(){var no=function(){toast('Nie mam dostępu do schowka. Dotknij jeszcze raz i wybierz „Wklej”.')};if(S.canWrite===false){toast('Masz tylko podgląd.');return}if(!navigator.clipboard||!navigator.clipboard.readText){no();return}
-  navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast(/planer=/.test(t)?'Nie ma czego wczytać. Na stronie Auchan otwórz panel Planera i dotknij „Przekaż do Planera”.':'Nie ma czego wczytać. Na stronie Auchan otwórz panel Planera i dotknij „Przekaż do Planera”. Jeśli widzisz tam ✓, wróć tu i poczekaj chwilę.');return}
+  navigator.clipboard.readText().then(function(t){var j=auRead(t);if(!j){toast('Nie ma czego wczytać. W panelu Auchan dotknij „Przekaż do Planera”.');return}
     auWy(j);auPus(j);var c=auTake(j);if(!c.undo){toast(c.w?'To wynik innej listy. Otwórz Auchan z Planera i przekaż jeszcze raz.':c.z?'Lista zmieniła się od wysłania. Otwórz Auchan jeszcze raz.':'Ten wynik nie pasuje do obecnej listy.');return}
     auDone1(c)},no)}
 /* po wyjściu do sklepu przypominam o wczytaniu wyniku; tylko na tym telefonie i najwyżej dobę */
