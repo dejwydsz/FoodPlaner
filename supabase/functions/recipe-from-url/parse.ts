@@ -58,12 +58,12 @@ export function rows(html: string): Row[] {
   }).filter((r) => r.t);
 }
 const ING_H = /^.{3,80}[–-] sk[łl]adniki\s*:?$|^(lista |potrzebne )?sk[łl]adniki\b(.{0,45}|\s*[:(–-].{0,120})$|^(potrzebne )?produkty\s*:?$|^(co|czego)?\s*(b[ęe]d[ąz]\S* |jest )?potrzeb\S*( (do|na) .{0,30})?\s*:?$|^ingredients\s*:?$/i;
-const PREP_H = /^.{3,80}[–-] (przepis|przygotowanie|wykonanie)\s*:?$|^(spos[oó]b )?(przygotowani[ae]|wykonani[ae])\b.{0,40}$|^(instrukcj[ae]|kroki|krok po kroku|(a )?jak (to )?(zrobi[ćc]|przygotowa[ćc])\b[^.]{0,50}|instructions|directions|method)\s*:?$/i;
+const PREP_H = /^.{3,80}[–-] (przepis|przygotowanie|wykonanie)\s*:?$|^(spos[oó]b )?(przygotowani[ae]|wykonani[ae])\b.{0,40}$|^(instrukcj[ae]|kroki|krok po kroku|(a )?jak (to )?(zrobi[ćc]|przygotowa[ćc])(?=[\s?:]|$)[^.]{0,50}|instructions|directions|method)\s*:?$/i;
 const END_H = /^(do tego przepisu|zobacz|podobn|powi[ąa]zan|polecam|sprawd[źz] te|inne przepisy|komentarz|\d+ komentarz|do[łl][ąa]cz|dodaj komentarz|udost[ęe]pnij|tagi|kategori|newsletter|o autor|autor|przeczytaj|mo[żz]e ci|zostaw|oce[ńn]|ciesz si[ęe]|warto[śs][ćc]|wartości od[żz]|[śs]rednia \d|jeste[śs]my na|wesprzyj|dzi[ęe]kujemy za|jak dot[ąa]d brak|opublikowano|warning:|https?:)/i;
 const SKIP = /^(kopiuj|email listonic|listonic|dalsza cz[ęe][śs][ćc].*|zobacz wideo.*|wszystkie sk[łl]adniki.*|ukryj zdj\S*|poka[żz] (zdj\S*|wi[ęe]cej)|wydrukuj .*|papier do pieczenia|(tortownic|blach|form)[aęy]\b.*\d+ ?cm.*|reklama|gotowe|ilo[śs][ćc] porcji|liczba porcji|porcje|zapisz|drukuj|wydrukuj|kup|dodaj do|zaznacz|odznacz|\d+\s*(porcj|os[oó]b)\S*|\d+\s*[-–]\s*\d+\s*(porcj|os[oó]b)\S*|kopiuj .*|[\d\s.,:/x×+-]+)\s*:?\s*\d*$/i;
 const UN = "(?:kg|kilogram\\S*|dag|dkg|g|gr|gram\\S*|ml|l|litr\\S*|szt\\S*|[łl]y[żz]\\S*|szklan\\S*|szczypt\\S*|z[ąa]b\\S*|opak\\S*|puszk\\S*|p[ęe]cz\\S*|gar[śs]\\S*|kostk\\S*|plast\\S*|cm|s[łl]oi\\S*)";
 const Q1 = /^((ew|opcj?|ok)\.?\s*|opcjonalnie:?\s+)?((ma[łl]|du[żz]|spor|solidn|p[łl]ask|czubat)\S+\s+)?(\d|[½¼¾⅓⅔]|p[oó][łl]\b|szczypt|gar[śs]|[łl]y[żz]|szklank|s[oó]l\b|pieprz\b|kilka\b|odrobin)/i, Q2 = new RegExp("[\\s:–(-](ok\\.?\\s*)?(\\d+([.,/]\\d+)?|[½¼¾⅓⅔])\\s*(-\\s*\\d+\\s*)?" + UN + "?\\)?$", "i");
-const ZDANIE = (t: string) => t.length > 35 && /[.!]$/.test(t) && /^\p{Lu}/u.test(t) && !isQ(t); // zdanie opisu, nie składnik
+const ZDANIE = (t: string) => t.length > 35 && /\S\s+\S+\s+\S/.test(t) && !/^(mas[łl]o|olej|oliwa|s[oó]l|pieprz|m[ąa]ka|cukier|mleko|ser|sos|natka|zio[łl]a|przyprawy)\b/i.test(t) && /[.!]$/.test(t) && /^\p{Lu}/u.test(t) && !isQ(t); // zdanie opisu, nie składnik
 const BARE = new RegExp("^(\\d+([.,/]\\d+)?|[½¼¾⅓⅔])\\s*" + UN + "$", "i");
 const isQ = (t: string) => Q1.test(t) || Q2.test(t);
 // udział wierszy z ilością; sama lista nazw (np. strona kategorii) to nie przepis
@@ -78,7 +78,7 @@ function fallback(html: string, title = "") {
     if (!ING_H.test(r.t) || (isQ(r.t) && !/^sk[łl]adniki/i.test(r.t)) || ++tries > 40) return;
     const out: string[] = [], at: number[] = [];
     // „Składniki: 200 g mąki, 2 jajka, sól” w jednym wierszu
-    const one = r.t.match(/^sk[łl]adniki[^:]{0,40}:\s*(.+)$/i), li = one ? one[1].split(/[,;]\s+/) : [];
+    const one = r.t.match(/^sk[łl]adniki[^:]{0,40}:\s*(.+)$/i), li = one ? one[1].split(/[,;]\s+(?![^(]*\))/) : [];
     if (li.length > 2 && li.filter(isQ).length >= 3) li.forEach((t) => { out.push(t); at.push(i); }); let miss = 0, each = "";
     for (let k = i + 1; k < R.length && out.length < 60; k++) {
       const x = R[k];
