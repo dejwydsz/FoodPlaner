@@ -80,7 +80,7 @@ try:
   with c.expect_page() as pi:g.click('.auo')
   n=pi.value;n.wait_for_load_state();j=json.loads(base64.urlsafe_b64decode((n.url.split('#planer=')[1]+'===').encode()));print('  ',len(j['i']),j['i'][:3])
   ok('do sklepu idzie dokładnie to, co jeszcze do kupienia',len(j['i'])==do and do>0,(len(j['i']),do));ok('kod także w schowku',g.evaluate('navigator.clipboard.readText()')==n.url.split('#')[1])
-  g.evaluate("document.querySelector('.aud').open=true");g.click('[data-act=aubm]');g.wait_for_timeout(200);z=g.evaluate('navigator.clipboard.readText()');ok('kod zakładki',z.startswith('javascript:') and '\n' not in z,len(z));g.click('[data-act=closebtn]');g.wait_for_timeout(300);ok('przycisk na liście',g.locator('.auq').is_visible());g.screenshot(path=O+'/au7.png')
+  g.click('#sheet [data-act=ptab][data-v=i]');  g.evaluate("document.querySelector('.aud').open=true");g.click('[data-act=aubm]');g.wait_for_timeout(200);z=g.evaluate('navigator.clipboard.readText()');ok('kod zakładki',z.startswith('javascript:') and '\n' not in z,len(z));g.click('[data-act=closebtn]');g.wait_for_timeout(300);ok('przycisk na liście',g.locator('.auq').is_visible());g.screenshot(path=O+'/au7.png')
   # zakładka naprawdę działa na stronie sklepu
   n.evaluate("u=>{location.href=u}",z);n.wait_for_timeout(500);ok('zakładka otwiera panel z listą',n.locator('#planer-auchan .p').count()==1 and f'0 z {do}' in n.locator('#planer-auchan .p').inner_text())
   b.close()
