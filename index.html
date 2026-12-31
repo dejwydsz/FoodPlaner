@@ -741,7 +741,7 @@ function xmatch(tx){var S0=tx==null?S.xq:tx;
 }
 /* zamiennik: podpowiada produkty z bazy do słowa po ostatnim przecinku */
 function ssug(){var v=($('#sp-sub')||{}).value||'',w=v.split(',').pop().trim(),me=S.sheet&&S.sheet.id;if(!w)return '';
-  return xmatch(w).filter(function(x){return x.id!==me&&nrm(x.n)!==nrm(w)}).slice(0,5).map(function(x){return '<button type="button" class="chip" data-act="spick" data-p="'+x.id+'">'+esc(x.n)+'</button>'}).join('')}
+  return xmatch(w).filter(function(x){return x.id!==me&&nrm(x.n)!==nrm(w)&&v.split(',').slice(0,-1).map(function(y){return nrm(y).trim()}).indexOf(nrm(x.n))<0}).slice(0,5).map(function(x){return '<button type="button" class="chip" data-act="spick" data-p="'+x.id+'">'+esc(x.n)+'</button>'}).join('')}
 function xsug(){
   if(!nrm(S.xq).trim())return '';
   return xmatch().slice(0,8).map(function(x){return '<button type="button" class="chip" data-act="xpick" data-p="'+x.id+'">'+esc(x.n)+'</button>'}).join('')+'<button type="button" class="chip" data-act="xnewprod">+ Nowy produkt: '+esc(S.xq.trim())+'</button>';
