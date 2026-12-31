@@ -21,10 +21,12 @@ try:
    if not k:bad+=1
    print('OK ' if k else 'FAIL',n,'' if k else (a,b2))
   # zapis, zanim zdjęcie się wczyta
-  g.route('https://wolne.test/**',lambda r:None)
+  wis=[];g.route('https://wolne.test/**',lambda r:wis.append(r))
   u=g.evaluate("c=>__x(c)","(function(){sheetRecipe();applyFetched(S.sheet,{title:'Szybki zapis',found:true,url:'https://wolne.test/p',images:['https://wolne.test/a.jpg'],ingredients:['1 jajko'],steps:['a']});saveRecipe();return Object.values(S.recipes).filter(r=>r.t==='Szybki zapis').map(r=>r.photo)})()")
   if u!=['https://wolne.test/a.jpg']:bad+=1
   print('OK ' if u==['https://wolne.test/a.jpg'] else 'FAIL','szybki zapis nie gubi zdjęcia',u)
+  g.wait_for_timeout(300)
+  for x in wis:x.abort()
 finally:srv.terminate()
 
 print('BAD',bad);sys.exit(1 if bad else 0)
