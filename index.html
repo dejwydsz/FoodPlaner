@@ -1083,7 +1083,7 @@ function parseIng(raw0){var raw=qFirst(raw0);var oc=String(raw||'').toLowerCase(
   var wg=(!u||/^plast/.test(w0))&&String(raw).match(/\((?:ok\.?|około|razem|łącznie)?\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b[^)]*\)/i),wq=wg?parseFloat(wg[1].replace(',','.'))*(/^(kg|l)$/i.test(wg[2])?1000:1):0;
   return {gar:/^garsc/.test(w0)?30:/^plast/.test(w0)?20:undefined,gal:/^galaz/.test(w0)||undefined,wq:wq||undefined,raw:raw0,name:nm2,q:q?Math.round(q*mul*1000)/1000:0,u:u,dosm:!q}}
 /* „4 ziemniaki”, gdy produkt liczę w gramach: ile waży sztuka. Opakowanie tylko tam, gdzie sztuka to opakowanie („1 feta”). 0 = nie wiem, zapis poprosi o ilość */
-var SZTG=[[/filet|piers/,200],[/skrzydel/,90],[/udk|udziec|udo|podudz|nog[ai]|nozk/,150],[/ziemniak|kartof/,150],[/pomidork|koktajlow/,15],[/suszon\S* pomid|pomid\S* suszon/,8],[/grzyb\S* suszon|suszon\S* grzyb/,3],[/pieczar/,20],[/boczniak/,20],[/lasagn/,18],[/krewet/,12],[/orzech|orzesz|migdal/,3],[/oliw(ek|ki|ka)\b/,4],[/daktyl/,8],[/morel/,8],[/sliw/,40],[/truskaw/,15],[/parow/,50],[/kielbas/,100],[/marchew|marchw/,80],[/ogork\S* (kisz|konserw)|(kiszon|konserw)\S* ogork/,60]];
+var SZTG=[[/filet|piers/,200],[/skrzydel/,90],[/udk|udziec|\budo\b|podudz|nog[ai]|nozk/,150],[/ziemniak|kartof/,150],[/pomidork|koktajlow/,15],[/suszon\S* pomid|pomid\S* suszon/,8],[/grzyb\S* suszon|suszon\S* grzyb/,3],[/pieczar/,20],[/boczniak/,20],[/lasagn/,18],[/krewet/,12],[/orzech|orzesz|migdal/,3],[/oliw(ek|ki|ka)\b/,4],[/daktyl/,8],[/morel/,8],[/sliw/,40],[/truskaw/,15],[/parow/,50],[/kielbas/,100],[/marchew|marchw/,80],[/ogork\S* (kisz|konserw)|(kiszon|konserw)\S* ogork/,60]];
 function sztG(raw,p){var t=nrm(raw).replace(/\(.*?\)/g,' ');for(var i=0;i<SZTG.length;i++)if(SZTG[i][0].test(t))return SZTG[i][1];return /kostk|kul|szt|wiader|bochen/i.test(p.pkl||'')?(p.pk||0):0}
 function ingFrom(pi,pid){var p=S.products[pid]||{},u=pi.u,q=pi.q;
   if(pi.dosm)return {p:pid,q:0,u:'do smaku',o:pi.raw};
@@ -1227,7 +1227,7 @@ function drawRecipe(){
   openSheet(h);
 }
 function saveRecipe(){
-  readRecipeForm();var s=S.sheet;if(s.ph0&&!s.photo)s.photo=s.ph0;/* zapis przed wczytaniem zdjęcia */if(!s.isNew&&!S.recipes[s.id]){closeSheet();render(true);toast('Ten przepis został usunięty.');return}if(!s.isNew&&(s.m0||1)!==1&&needNet())return;
+  readRecipeForm();var s=S.sheet;if(!s.isNew&&!S.recipes[s.id]){closeSheet();render(true);toast('Ten przepis został usunięty.');return}if(!s.isNew&&(s.m0||1)!==1&&needNet())return;
   var bq=s.ing.filter(function(g){return !(g.q>0||g.sug||UZ[g.u])})[0];if(bq){toast('Wpisz ilość przy: '+((S.products[bq.p]||{}).n||bq.p)+' albo wybierz „do smaku”.');if(!s.isNew)ptab('s');return}
   if(s.isNew&&s.t&&s.ing.length&&(s.unm||[]).length&&s.unmOk!==s.unm.length){s.unmOk=s.unm.length;toast('Niedodane składniki: '+s.unm.length+'. Zapisać bez nich? Dotknij jeszcze raz.');return}
   if(s.isNew){if(!s.t){toast('Wpisz nazwę przepisu');var t=$('#sr-t');if(t)t.focus();return}
@@ -1235,7 +1235,7 @@ function saveRecipe(){
     var nid=nrm(s.t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'przepis';while(S.recipes[nid]||(S.rdel||{})[nid])nid+='-'+Math.random().toString(36).slice(2,5);
     var nf={t:s.t,meal:s.meal||'obiad',days:s.days||2,m:1,por:Math.round(parseFloat(String(s.por).replace(',','.'))*100)/100||null,src:'własny',url:s.url||null,note:s.note||'',
       ing:s.ing.filter(function(g){return g.q>0||g.sug||UZ[g.u]}).map(function(g){var o=Object.assign({},g);delete o.q0;delete o.o;delete o.chk;return o})};
-    if(s.photo)nf.photo=s.photo;if(s.fav)nf.fav=true;
+    if(s.photo||s.ph0)nf.photo=s.photo||s.ph0;/* ph0: zapis przed wczytaniem zdjęcia */if(s.fav)nf.fav=true;
     S.recipes=Object.assign({},S.recipes);S.recipes[nid]=nf;recp(nid,nf);closeSheet();render(true);toast('Dodano przepis: '+s.t);return}
   var f={ing:s.ing.filter(function(g){return g.q>0||g.sug||UZ[g.u]}).map(function(g){var o=Object.assign({},g);delete o.q0;delete o.o;delete o.chk;return o}),m:1,days:s.days||2,meal:s.meal||'obiad'};
   var pv=parseFloat(String(s.por).replace(',','.')),po=(S.recipes[s.id]||{}).por||null;if(s.por0>0&&String(s.por)===String(s.porS))pv=s.por0;/* pole nieruszane: zapisuję dokładną wartość, nie zaokrąglenie z ekranu */pv=pv>0?Math.round(pv*100)/100:null;if(pv!==po)f.por=pv;
