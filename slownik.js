@@ -12,7 +12,7 @@ Seler naciowy|warz|szt.|1|szt.|łodyga selera,seler naciowy łodyga
 Por|warz|szt.|1|szt.|
 Ziemniaki|warz|g|1000|siatka ok. 1 kg|kartofle,młode ziemniaki
 Bataty|warz|szt.|1|szt.|batat,słodki ziemniak,słodkie ziemniaki
-Burak|warz|szt.|1|szt.|buraki,buraczki
+Burak|warz|szt.|1|szt.|buraki,buraczki,czerwone buraki,czerwone buraczki,burak czerwony
 Pomidory|warz|szt.|1|szt.|pomidor,pomidory malinowe,pomidor malinowy
 Pomidory koktajlowe|warz|g|250|opak. 250 g|pomidorki koktajlowe,pomidorki cherry,pomidory cherry,pomidorki
 Papryka czerwona|warz|szt.|1|szt.|czerwona papryka,papryka świeża,papryka
@@ -55,7 +55,7 @@ Imbir świeży|warz|g|50|kawałek ok. 50 g|imbir,korzeń imbiru,kawałek imbiru,
 Trawa cytrynowa|warz|szt.|1|szt.|łodyga trawy cytrynowej
 Koperek|warz|pęcz.|1|pęczek|koper,koper świeży
 Natka pietruszki|warz|pęcz.|1|pęczek|świeża natka pietruszki,natka,zielona pietruszka,pietruszka zielona,listki pietruszki
-Szczypiorek / dymka|warz|pęcz.|1|pęczek|szczypiorek,dymka,cebula dymka,cebulka dymka,szczypior
+Szczypiorek / dymka|warz|pęcz.|1|pęczek|szczypiorek,dymka,cebula dymka,cebulka dymka,zielona cebulka,zielona cebula,szczypior
 Kolendra świeża|warz|pęcz.|1|pęczek|świeża kolendra,listki kolendry,kolendra
 Bazylia świeża|warz|szt.|1|doniczka|świeża bazylia,listki bazylii,liście bazylii,bazylia
 Bazylia tajska|warz|pęcz.|1|pęczek|tajska bazylia
@@ -124,7 +124,7 @@ Mozzarella tarta|nab|g|150|opak. 150 g|tarta mozzarella
 Burrata|nab|szt.|1|szt.|
 Feta|nab|g|200|kostka 200 g|ser feta
 Halloumi|nab|g|200|opak. 200 g|ser halloumi
-Parmezan|nab|g|100|opak. 100 g|ser parmezan,parmigiano,tarty parmezan,grana padano,parmesan
+Parmezan|nab|g|100|opak. 100 g|ser parmezan,parmigiano,parmigiano reggiano,ser parmigiano reggiano,parmezan reggiano,tarty parmezan,grana padano,parmesan
 Ser żółty (gouda)|nab|g|150|opak. 150 g|ser żółty,gouda,ser gouda,żółty ser,tarty ser żółty
 Ser cheddar|nab|g|150|opak. 150 g|cheddar
 Ser ementaler|nab|g|200|opak. 200 g|ementaler,emmentaler
@@ -144,7 +144,7 @@ Mięso mielone wołowo-wieprzowe|mieso|g|500|opak. 500 g|mięso mielone,mielone 
 Mięso mielone wołowe|mieso|g|500|opak. 500 g|mielona wołowina,mielone wołowe,wołowina mielona
 Mięso mielone wieprzowe|mieso|g|500|opak. 500 g|mielona wieprzowina,mielone wieprzowe
 Mięso mielone z indyka|mieso|g|500|opak. 500 g|mielone z indyka,mielony indyk
-Schab|mieso|g|1000|ok. 1 kg|schab bez kości,schab wieprzowy
+Schab|mieso|g|1000|ok. 1 kg|schab bez kości,schab wieprzowy,schab środkowy,schab środkowy bez kości
 Karkówka|mieso|g|1000|ok. 1 kg|karkówka wieprzowa
 Polędwiczka wieprzowa|mieso|g|500|szt. ok. 500 g|polędwiczki wieprzowe,polędwica wieprzowa
 Łopatka wieprzowa|mieso|g|1000|ok. 1 kg|łopatka
@@ -164,6 +164,8 @@ Salami w plastrach|mieso|g|100|opak. 100 g|salami,pepperoni
 Dorsz|mieso|g|400|filet ok. 400 g|filet z dorsza,filety z dorsza
 Pstrąg|mieso|szt.|1|szt.|
 Krewetki mrożone|mroz|g|250|opak. 250 g|krewetki,krewetka,krewetki tygrysie,mrożone krewetki
+Śledzie|mieso|g|250|opak. 250 g|śledź,filety śledziowe,filety śledziowe matjas,śledzie matjas,matjasy,śledzie w oleju,śledzie w zalewie octowej,śledzie solone
+Makrela wędzona|mieso|g|250|ok. 250 g|makrela,wędzona makrela
 Ryba mrożona|mroz|g|400|opak. 400 g|filet z mintaja,mintaj,miruna,filet rybny
 Tuńczyk w puszce|konw|g|160|puszka 160 g|tuńczyk,tuńczyk w sosie własnym,tuńczyk w oleju,puszka tuńczyka
 Groszek mrożony|mroz|g|450|opak. 450 g|mrożony groszek,groszek zielony,zielony groszek
@@ -331,7 +333,7 @@ Oregano|sosy|szt.|1|opak.|suszone oregano
 Bazylia suszona|sosy|szt.|1|opak.|suszona bazylia
 Tymianek|sosy|szt.|1|opak.|suszony tymianek,tymianek suszony
 Rozmaryn|sosy|szt.|1|opak.|suszony rozmaryn
-Majeranek|sosy|szt.|1|opak.|
+Majeranek|sosy|szt.|1|opak.|suszony majeranek
 Zioła prowansalskie|sosy|szt.|1|opak.|zioła włoskie,suszone zioła
 Natka pietruszki suszona|sosy|szt.|1|opak.|suszona natka pietruszki,pietruszka suszona
 Liść laurowy|sosy|szt.|1|opak.|liście laurowe,listek laurowy,listki laurowe

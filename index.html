@@ -2,6 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="same-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e7e9ee">
 <script>try{var t0=localStorage.getItem('theme');if(t0==='light'||t0==='dark')document.documentElement.setAttribute('data-theme',t0)}catch(e){}</script>
@@ -987,7 +988,7 @@ function saveProduct(){
   }
   prod(id,o);if(af==='r')S.sheet.after=null;closeSheet();if(conv)toast(conv);
   if(ql&&!old){S.products=Object.assign({},S.products);S.products[id]=o;qput(ql.l,ql.i,{n:o.n,p:id,c:o.c||'inne'});toast('Dodano do bazy: '+o.n);render(true)}
-  if(af==='r'){S.products=Object.assign({},S.products);S.products[id]=o;var rs2=S.rStash;S.rStash=null;if(rs2){S.sheet=rs2;var pd2=rs2.pend;rs2.pend=null;rs2.ing.push(pd2?ingFrom(pd2,id):{p:id,q:0,u:o.u||'szt.'});document.documentElement.classList.add('lg-lock');drawRecipe()}return}
+  if(af==='r'){S.products=Object.assign({},S.products);S.products[id]=o;var rs2=S.rStash;S.rStash=null;if(rs2){S.sheet=rs2;var pd2=rs2.pend;if(rs2.chg!=null||rs2.uch!=null)chgTo(rs2,id);else{rs2.pend=null;rs2.ing.push(pd2?ingFrom(pd2,id):{p:id,q:0,u:o.u||'szt.'})}document.documentElement.classList.add('lg-lock');drawRecipe()}return}
   if(af){S.products=Object.assign({},S.products);S.products[id]=o;if(af==='q')qadd('',id);else xaddp(id);render(true)}
 }
 /* usunięte przepisy zostają w bazie z del:true (da się cofnąć), ale apka ich nie widzi */
@@ -1012,7 +1013,7 @@ function readRecipeForm(){
   if($('#sr-d')){s.days=parseInt($('#sr-d').value,10);s.meal=$('#sr-meal').value}
   var nt0=$('#sr-note');if(nt0&&!s.isNew)s.note=nt0.value;var pr0=$('#sr-por');if(pr0&&!s.isNew)s.por=pr0.value;
   if(s.isNew){var lk=$('#sr-link');if(lk)s.link=lk.value.trim();var tx=$('#sr-txt');if(tx)s.txt=tx.value;if($('#sr-t')){s.t=$('#sr-t').value.trim();s.por=$('#sr-por').value;s.note=$('#sr-note').value}if(!s.got)s.url=/^https?:/i.test(s.link||'')?s.link:''}
-  var ps=$('#sr-ps');if(ps)s.ps=ps.value;
+  var ps=$('#sr-ps');if(ps)s.ps=ps.value;var cq0=$('#sr-chq');if(cq0)s.chq=cq0.value;
 }
 /* --- import przepisu z linku --- */
 function sbToken(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){var v=JSON.parse(localStorage.getItem(k));return v&&(v.access_token||(v.currentSession&&v.currentSession.access_token))}}}catch(e){}return null}
@@ -1024,11 +1025,11 @@ function fetchRecipe(){var s=S.sheet,lk=(s.link||'').trim();if(!/^https?:\/\//i.
   .then(function(j){if(S.sheet!==s)return;s.busy=false;applyFetched(s,j)})
   .catch(function(e){if(S.sheet!==s)return;s.busy=false;if(navigator.onLine===false){drawRecipe();toast('Brak połączenia. Spróbuj ponownie, gdy wróci internet.');return}s.src='tekst';drawRecipe();toast('Nie udało się pobrać przepisu. Skopiuj jego tekst i wklej tutaj.')})}
 /* jedna linijka strony bywa kilkoma składnikami: „przyprawy: po 1/2 łyżeczki kminu, kurkumy oraz sól i pieprz” */
-function expLines(L){var out=[];L.forEach(function(raw){raw=String(raw||'').replace(/\s+/g,' ').trim();var m=raw.match(/^([^:\d]{2,40}):\s*(.*)$/);if(m){if(!m[2])return;var nm=/^[\d½¼¾]/.test(m[2])?parseIng(m[2]).name:'x';raw=nrm(nm).split(' ').every(function(w){return !w||STOPW[w]})?m[2]+' '+m[1]:m[2]}
+function expLines(L){var out=[];L.forEach(function(raw){raw=String(raw||'').replace(/\s+/g,' ').trim();var m=raw.match(/^([^:\d]{2,40}):\s*(.*)$/);if(m){if(!m[2])return;if(/^(do |opcjonaln|wedlug|wg |troch|odrobin|kilka$|garsc|szczypt)/.test(nrm(m[2]))&&m[2].length<30){out.push(/^(garsc|szczypt)/.test(nrm(m[2]))?m[2]+' '+m[1]:m[1]+' '+m[2]);return}var nm=/^[\d½¼¾]/.test(m[2])?parseIng(m[2]).name:'x';raw=nrm(nm).split(' ').every(function(w){return !w||STOPW[w]})?m[2]+' '+m[1]:m[2]}
   var sp=function(x){return x.split(/\s+(?:i|oraz)\s+|,\s*/).map(function(y){return y.trim()}).filter(Boolean)};
   m=raw.match(/^po\s+((?:\d[\d\/.,]*|[½¼¾])\s+\S+)\s+(.+)$/i);if(m){sp(m[2]).forEach(function(x){out.push(/^(sól|soli|pieprz)/i.test(x)||/\d/.test(x)?x:m[1]+' '+x)});return}
   if(!/^\s*[\d½¼¾]/.test(raw)&&/\s(i|oraz)\s|,/.test(raw)){var parts=sp(raw);if(parts.length>1&&parts.every(function(x){return x.split(/\s+/).length<=3})){parts.forEach(function(x){out.push(x)});return}}
-  out.push(raw)});return out}
+  out.push(raw)});return out.map(function(x){return x.replace(/[\s,.;]+$/,'')}).filter(Boolean)}
 /* przepis wklejony jako tekst, np. opis spod rolki na Instagramie */
 function parseText(t){var ls=String(t||'').split(/\n+/).map(function(x){return x.replace(/^[^\p{L}\p{N}½¼¾#]+/u,'').replace(/[\s\uFE0F]+$/,'').trim()}).filter(Boolean),ING=/^(lista )?sk[łl]adnik(i|ów)\b/i,PRE=/^(przygotowanie|wykonanie|spos[óo]b|instrukcj|jak (to )?zrobi|przepis:?$|kroki)/i,NUM=/^\d+[.)]\s/,POR=/^(na )?\d+(\s*-\s*\d+)?\s*(porcj|os[oó]b)/i,o={found:false,title:'',ingredients:[],steps:[],yield:'',url:'',image:''},md='',hd=ls.some(function(x){return ING.test(x)});
   var isI=function(x){return x.length<90&&!(NUM.test(x)&&x.length>28)&&(/^[\d½¼¾]/.test(x)||/^(szczypt|garś|garst|łyż|szklank|ząbek|ząbk|sól|pieprz|odrobin|kawałek|puszk|opakowan|pęcz)/i.test(x))};
@@ -1040,35 +1041,56 @@ function parseText(t){var ls=String(t||'').split(/\n+/).map(function(x){return x
     if(md==='s'){o.steps.push(x.replace(NUM,''));return}
     if(hd)return;if(isI(x))o.ingredients.push(x);else if(x.length>25)o.steps.push(x.replace(NUM,''))});
   o.ingredients=o.ingredients.slice(0,60);o.steps=o.steps.slice(0,30);o.found=o.ingredients.length>0;return o}
+/* zdjęcie z przepisu: sprawdzam kandydatów po kolei, biorę pierwszy wyraźny, inaczej największy; gdy żaden się nie wczyta, zostaje „Dodaj zdjęcie” */
+function pickPhoto(L,done){var best='',bw=0,i=0;(function nx(){if(i>=L.length){done(best);return}var u=L[i++],im=new Image(),end=0,go=function(ok){if(end)return;end=1;clearTimeout(t);if(ok&&im.naturalWidth>bw&&im.naturalWidth>60){bw=im.naturalWidth;best=u}if(bw>=400)done(best);else nx()},t=setTimeout(function(){go(false)},7000);im.onload=function(){go(true)};im.onerror=function(){go(false)};im.src=u})()}
+function photoLater(s,j){var L=[].concat(j.images||[],j.image||[]).map(function(u){try{return new URL(u,j.url||s.link||location.href).href.replace(/^http:/,'https:')}catch(e){return ''}}).filter(function(u,i,a){return /^https:/.test(u)&&a.indexOf(u)===i}).slice(0,6);
+  if(!L.length||s.photo)return;s.ph0=L[0];pickPhoto(L,function(u){s.ph0='';if(!u||s.photo)return;s.photo=u;if(S.sheet===s){readRecipeForm();var pn=$('#sheet .panel'),y=pn?pn.scrollTop:0,ae=document.activeElement&&document.activeElement.id;if(ae&&/^s[rp]-/.test(ae)||document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#sheet input,#sheet select,#sheet textarea')){var b=$('#sr-phb');if(b)b.innerHTML=phBox(u);return}drawRecipe();pn=$('#sheet .panel');if(pn)pn.scrollTop=y}})}
+function phBox(u){return u?'<div class="ph" style="aspect-ratio:16/9;border-radius:12px;margin-bottom:12px"><img src="'+esc(u)+'" alt=""></div>':''}
 function applyFetched(s,j){
-  if(j.title&&!s.t)s.t=j.title;s.url=j.url||s.link||'';if(j.image&&!s.photo)s.photo=j.image;
+  if(j.title&&!s.t)s.t=j.title;s.url=j.url||s.link||'';photoLater(s,j);
   if(!j.found){s.src='tekst';drawRecipe();toast(j.txt?'Nie widzę tu listy składników. Wklej cały opis.':'Nie znalazłem przepisu na tej stronie. Skopiuj jego tekst i wklej tutaj.');return}
   var py=parseInt(String(j.yield||'').replace(/[^0-9]/g,' ').trim().split(/\s+/)[0],10);if(py>0&&!s.por)s.por=py;
   if(j.steps&&j.steps.length&&!s.note)s.note=j.steps.map(function(x,i){return (i+1)+'. '+x}).join('\n');
   var unm=[],ok=0,have={};s.ing.forEach(function(g){have[g.p]=1});
   var lines=expLines(j.ingredients||[]);
-  lines.forEach(function(raw){var pi=parseIng(raw),pid=findProd(pi);
-    if(pid&&!have[pid]){have[pid]=1;var ng0=ingFrom(pi,pid);if(S._mfr<1||(!UZ[ng0.u]&&!(S.products[pid]||{}).flat&&toPU(1,ng0.u,(S.products[pid]||{}).u||'szt.')==null))ng0.chk=1;s.ing.push(ng0);ok++}else if(pid&&have[pid]){var g=s.ing.filter(function(x){return x.p===pid})[0],ng=ingFrom(pi,pid);if(g&&g.u===ng.u&&ng.q>0){g.q=Math.round((g.q+ng.q)*1000)/1000;g.o=(g.o?g.o+' + ':'')+raw}}else unm.push(pi)});
+  lines.forEach(function(raw){var pi=parseIng(raw);if(WODA.test(nrm(pi.name)))return;var pid=findProd(pi);
+    if(pid&&!have[pid]){have[pid]=1;var ng0=ingFrom(pi,pid);if(S._mfr<1||(!UZ[ng0.u]&&!(S.products[pid]||{}).flat&&toPU(1,ng0.u,(S.products[pid]||{}).u||'szt.')==null)||(pi.u==='ml'&&ng0.u==='szt.'))ng0.chk=1;s.ing.push(ng0);ok++}else if(pid&&have[pid]){var g=s.ing.filter(function(x){return x.p===pid})[0],ng=ingFrom(pi,pid);if(g&&g.u===ng.u&&ng.q>0){g.q=Math.round((g.q+ng.q)*1000)/1000;g.o=(g.o?g.o+' + ':'')+raw}}else unm.push(pi)});
   s.unm=unm;s.src='form';s.got=1;drawRecipe();var nchk=s.ing.filter(function(g){return g.chk}).length;var nu=unm.length;toast(!ok&&nu?'Brakuje w bazie: '+nu+'. Dodaj je na górze.':'Dodano składniki: '+ok+'.'+(nu?' Brakuje w bazie: '+nu+'.':''))}
-var UMAP=[[/^(kg|kilogram\w*)$/,'g',1000],[/^(dag|dkg|dekagram\w*)$/,'g',10],[/^(g|gr|gram\w*)$/,'g',1],[/^(l|litr\w*)$/,'ml',1000],[/^(ml|mililitr\w*)$/,'ml',1],
+/* woda z kranu i lód to nie zakupy; mineralna i gazowana zostają */
+var WODA=/^((zimn|ciepl|letni|gorac|wrzac|przegotowan|bardzo|lodowat|osolon)\S* )*(wod[aye]|wrzat\S*|lod|lodu|(kost\S*|kruszon\S*) lodu)( (do (gotowania|zalania|rozpuszczenia|namoczenia|ciasta)|z lodem)( \S+)?)?$/;
+var UMAP=[[/^(kg|kilogram\w*)$/,'g',1000],[/^(dag|dkg|dekagram\w*)$/,'g',10],[/^(g|gr|gram\w*)$/,'g',1],[/^cm$/,'g',5],[/^(l|litr\w*)$/,'ml',1000],[/^(ml|mililitr\w*)$/,'ml',1],
   [/^(szklan\w*)$/,'ml',250],[/^(lyzecz\w*|lyz\.?ecz\w*)$/,'łyżeczka',1],[/^(lyz\w*)$/,'łyżka',1],[/^(szczypt\w*)$/,'szczypta',1],[/^(szt\.?|sztuk\w*)$/,'szt.',1],
-  [/^(zab\w*|zabk\w*)$/,'#zab',1],[/^(opak\w*|puszk\w*|puszek|sloik\w*|sloiczk\w*|peczk\w*|peczek|kost\w*|torebk\w*|torebek|galazk\w*|plaster\w*|plastr\w*|garsc\w*|garsci)$/,'#pk',1]];
+  [/^(zab\w*|zabk\w*)$/,'#zab',1],[/^(opak\w*|puszk\w*|puszek|sloik\w*|sloiczk\w*|peczk\w*|peczek|kost\w*|torebk\w*|torebek|galaz\w*|plaster\w*|plastr\w*|garsc\w*|garsci)$/,'#pk',1]];
 /* „kasza bulgur 100 g” → „100 g kasza bulgur” */
-function qFirst(t){t=String(t||'').trim();var m=/^\s*[\d½¼¾]/.test(t)?null:t.match(/^(.+?)[\s:–-]+(?:ok\.?\s*)?(\d+(?:[.,]\d+)?\s*(?:kg|g|dag|dkg|ml|l|szt\.?|sztuk[ia]?|łyż\S+|szklan\S+))\.?$/i);return m?m[2]+' '+m[1]:t}
+function qFirst(t){t=String(t||'').trim().replace(/^(opcjonalnie|ewentualnie|oraz|dodatkowo)\s*:?\s+(?=\S)/i,'');if(/^\s*[\d½¼¾]/.test(t))return t;
+  var U='(?:kg|g|dag|dkg|ml|l|kilogram\\S*|gram\\S*|litr\\S*|szt\\.?|sztuk[ia]?|łyż\\S+|szklan\\S+|ząb\\S+|opak\\S+|pusz\\S+|pęcz\\S+|garś\\S+|szczypt\\S*|plast\\S+|kost\\S+|filet\\S*|gałąz\\S+|ziar\\S+)',
+  m=t.match(new RegExp('^(.+?)[\\s:–-]+(?:ok\\.?\\s*)?((?:\\d+\\s+(?:i\\s+)?\\d+/\\d+|\\d+\\s*[½¼¾]|\\d+(?:[.,/]\\d+)?|[½¼¾]|pół)\\s*(?:płask\\S+ |czubat\\S+ )?'+U+')\\.?(?:,\\s*\\d.*)?$','i'))||t.match(/^(.+?)\s+((?:mał\S+ |duż\S+ |spor\S+ )?(?:pęczek|garść|szczypta))$/i);if(!m)return t;
+  /* „ząbek czosnku 1 sztuka”: jednostka jest już w nazwie */
+  return /^(ząbek|pęczek|garść|szczypta|puszka)\s/i.test(m[1])&&/szt/i.test(m[2])?m[2].replace(/\s*szt.*$/i,'')+' '+m[1]:m[2].replace(/^(mał|duż|spor)\S+ /i,'')+' '+m[1]}
 function parseIng(raw0){var raw=qFirst(raw0);var oc=String(raw||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/½/g,' 1/2').replace(/¼/g,' 1/4').replace(/¾/g,' 3/4').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim(),o=nrm(raw).replace(/\(.*?\)/g,' ').replace(/½/g,' 1/2').replace(/¼/g,' 1/4').replace(/¾/g,' 3/4').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
   o=o.replace(/^(ok\.?|okolo|ok)\s+/,'').replace(/^(?:sok|skorka)(?: i skorka)? z (?=\d|pol|cytr|limon|pomar)/,'').replace(/^(?:polowy|pol)\s+/,'1/2 ');
-  var q=0,m=o.match(/^(\d+(?:[.,]\d+)?)(?:\s+(?:i\s+)?(\d+)\/(\d+)|\/(\d+))?(?:\s*-\s*(\d+(?:[.,]\d+)?))?\s*/);
-  if(m){q=parseFloat(m[1].replace(',','.'));if(m[2])q+=(+m[2])/(+m[3]);if(m[4])q=q/(+m[4]);if(m[5])q=parseFloat(m[5].replace(',','.'));o=o.slice(m[0].length)}
-  var u=null,mul=1,w=o.split(' '),w0=(w[0]||'').replace(/[.,]$/,'');
+  var q=0,m=o.match(/^(\d+(?:[.,]\d+)?)(?:\s+(?:i\s+)?(\d+)\/(\d+)|\/(\d+))?(?:\s*-\s*(\d+(?:[.,]\d+)?)(?:\s+(\d+)\/(\d+))?(?![\d\/]))?\s*/);
+  if(m){q=parseFloat(m[1].replace(',','.'));if(m[2])q+=(+m[2])/(+m[3]);if(m[4])q=q/(+m[4]);if(m[5])q=parseFloat(m[5].replace(',','.'))+(m[6]?m[6]/m[7]:0);o=o.slice(m[0].length)}
+  var u=null,mul=1,w=o.split(' ');/* „płaska łyżka”, „solidna szczypta” */if(/^(plask|czubat|kopiat|duz|mal|spor|solidn|niepeln|pel)/.test(w[0]||'')&&/^(lyz|szklan|szczypt|garsc|peczek|pecz)/.test(w[1]||''))w.shift();if(/^poltor\S*$/.test(w[0]||'')&&!q){q=1.5;w.shift()}
+  var w0=(w[0]||'').replace(/[.,]$/,'');
   for(var i=0;i<UMAP.length;i++)if(UMAP[i][0].test(w0)){u=UMAP[i][1];mul=UMAP[i][2];if(!q&&UMAP[i][1]!=='g'&&UMAP[i][1]!=='ml')q=1;w.shift();if(/^(stolow\w*|plask\w*|czubat\w*)$/.test(w[0]||''))w.shift();break}
-  var name=w.join(' ').replace(/\b(do smaku|wedlug uznania|wg uznania|opcjonalnie|do podania|do posypania|do smazenia)\b/g,' ').replace(/^(czerwon|zolt|zielon|bial|czarn|slodk|ostr)(\S*) (?:lub|albo) \S+ /,'$1$2 ').split(/,| lub | albo /)[0].replace(/\s+/g,' ').trim();
+  var name=w.join(' ').replace(/\b(do smaku|wedlug uznania|wg uznania|opcjonalnie|do podania|do posypania|do smazenia|do dekoracji|do ozdoby|do przybrania|do formy|do natluszczenia|do smarowania|do wysmarowania\w*|trochee?|troche|odrobina)\b/g,' ').replace(/^(czerwon|zolt|zielon|bial|czarn|slodk|ostr)(\S*) (?:lub|albo) \S+ /,'$1$2 ').split(/,| lub | albo /)[0].replace(/\s+/g,' ').trim();
   var ds=/do smaku|uznania/.test(o),ix=nrm(oc).indexOf(name),nm2=ix>=0&&name?oc.substr(ix,name.length):name;
-  return {raw:raw0,name:nm2,q:q?Math.round(q*mul*1000)/1000:0,u:u,dosm:!q}}
+  var oz=/^(bazyli|kolendr|rozmaryn|tymian)\S*$/.test(nrm(nm2))?nrm(nm2):'',gal=/^(galaz|peczk|peczek|list)/.test(w0);
+  if(oz){if(u==='łyżeczka'||u==='szczypta')nm2=/^kol/.test(oz)?'kolendra mielona':/^baz/.test(oz)?'bazylia suszona':/^roz/.test(oz)?'rozmaryn suszony':'tymianek suszony';else if(gal&&/^(roz|tym)/.test(oz))nm2=/^roz/.test(oz)?'rozmaryn świeży':'tymianek świeży'}
+  if(/^pietruszk\S*$/.test(nrm(nm2))&&(gal||u==='łyżka'))nm2='natka pietruszki';
+  /* „3 filety (około 1 kg)”: waga z nawiasu, gdy produkt liczę w gramach */
+  var wg=(!u||/^plast/.test(w0))&&String(raw).match(/\((?:ok\.?|około|razem|łącznie)?\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l)\b[^)]*\)/i),wq=wg?parseFloat(wg[1].replace(',','.'))*(/^(kg|l)$/i.test(wg[2])?1000:1):0;
+  return {gar:/^garsc/.test(w0)?30:/^plast/.test(w0)?20:undefined,gal:/^galaz/.test(w0)||undefined,wq:wq||undefined,raw:raw0,name:nm2,q:q?Math.round(q*mul*1000)/1000:0,u:u,dosm:!q}}
+/* „4 ziemniaki”, gdy produkt liczę w gramach: ile waży sztuka. Opakowanie tylko tam, gdzie sztuka to opakowanie („1 feta”). 0 = nie wiem, zapis poprosi o ilość */
+var SZTG=[[/filet|piers/,200],[/skrzydel/,90],[/udk|udziec|\budo\b|podudz|nog[ai]|nozk/,150],[/ziemniak|kartof/,150],[/pomidork|koktajlow/,15],[/suszon\S* pomid|pomid\S* suszon/,8],[/grzyb\S* suszon|suszon\S* grzyb/,3],[/pieczar/,20],[/boczniak/,20],[/lasagn/,18],[/krewet/,12],[/orzech|orzesz|migdal/,3],[/oliw(ek|ki|ka)\b/,4],[/daktyl/,8],[/morel/,8],[/sliw/,40],[/truskaw/,15],[/parow/,50],[/kielbas/,100],[/marchew|marchw/,80],[/ogork\S* (kisz|konserw)|(kiszon|konserw)\S* ogork/,60]];
+function sztG(raw,p){var t=nrm(raw).replace(/\(.*?\)/g,' ');for(var i=0;i<SZTG.length;i++)if(SZTG[i][0].test(t))return SZTG[i][1];return /kostk|kul|szt|wiader|bochen/i.test(p.pkl||'')?(p.pk||0):0}
 function ingFrom(pi,pid){var p=S.products[pid]||{},u=pi.u,q=pi.q;
   if(pi.dosm)return {p:pid,q:0,u:'do smaku',o:pi.raw};
   if(u==='#zab')u=p.u||'szt.';
-  else if(u==='#pk'){u=p.u||'szt.';q=q*(p.pk||1)}
-  else if(!u)u=p.u||'szt.';
+  else if(u==='#pk'){u=p.u||'szt.';q=pi.gar&&(u==='g'||u==='ml')?(pi.wq||q*pi.gar):pi.gal?1:q*(p.pk||1)}
+  else if(!u){u=p.u||'szt.';if(u==='g'||u==='ml')q=pi.wq||q*sztG(pi.raw,p)}
+  if(u==='ml'&&/^bulion w kostkach/i.test(p.n||'')){u='szt.';q=Math.max(1,Math.round(q/500))}
   if(u==='g'&&p.u==='ml'||u==='ml'&&p.u==='g')u=p.u;
   return {p:pid,q:q,u:u,o:pi.raw}}
 var STOPW={z:1,ze:1,w:1,i:1,do:1,na:1,od:1,dla:1,bez:1,a:1,o:1,maly:1,mala:1,male:1,duzy:1,duza:1,duze:1,sredni:1,srednia:1,srednie:1,pojedyncza:1,np:1};
@@ -1087,7 +1109,7 @@ function matchProd(name){var nw=nrm(name).split(/[^a-z0-9]+/).filter(function(x)
     if((fr>=.5||head)&&sc>bs){bs=sc;best=id;S._mfr=(fr<1&&cov<1)?0:1}});
   return best}
 /* Słownik: rozpoznaje składnik po nazwie i odmianach. ok = w nazwie nie zostało nic, co zmienia produkt („mleko” tak, „mleko kozie” nie) */
-var SLD=null,SLC={},SLX=/^(swiez|mlod|dojrzal|duz|mal|sredn|drobn|grub|posiek|pokroj|krojon|startego|startej|starty|tart|obran|umyt|schlodz|zimn|ciepl|miekk|roztop|rozpusz|ugotow|surow|ulubion|dobr|jakosci|najlep|natural|zwykl|kostk|plastr|piork|talark|paski|pask|lisc|list|galaz|kawal|sztuk|szt|opak|ok|okolo|lyz|szklan|troch|odrobin|garsc|bio|eko|ekolog|caly|cala|cale|bezposr|mozna|ewentual|dowoln|np|temperatur|pokojow|wycis|swiezo|zmielon|przecis|odsacz|gotow|ostudz|na|skor|sok)/;
+var SLD=null,SLC={},SLX=/^(swiez|cienk|pojedyncz|plast|arkusz|plat|soczyst|wystudz|uprazon|dodat|mlod|dojrzal|duz|mal|sredn|drobn|grub|posiek|pokroj|krojon|startego|startej|starty|tart|obran|umyt|schlodz|zimn|ciepl|miekk|roztop|rozpusz|ugotow|surow|ulubion|dobr|jakosci|najlep|natural|zwykl|kostk|plastr|piork|talark|paski|pask|lisc|list|galaz|kawal|sztuk|szt|opak|ok|okolo|lyz|szklan|troch|odrobin|garsc|bio|eko|ekolog|caly|cala|cale|bezposr|mozna|ewentual|dowoln|np|temperatur|pokojow|wycis|swiezo|zmielon|przecis|odsacz|gotow|ostudz|na|skor|sok)/;
 function slw(t){t=nrm(t);if(!/^makaron/.test(t))t=t.replace(/\(.*?\)/g,' ');return t.replace(/\boctu\b/g,'ocet').split(/[^a-z0-9]+/).filter(function(x){return x.length>1&&!STOPW[x]})}
 function sld(){if(SLD)return SLD;SLD=(window.SLO_T||'').split('\n').map(function(l){var a=l.split('|'),h=a[0].charAt(0)==='*',n=a[0].replace(/^\*/,'');return {n:n,c:a[1],u:a[2],pk:+a[3]||1,pkl:a[4]||'opak.',home:h,ph:[n].concat(n.replace(/[(\/)]/g,' ')).concat((a[5]||'').split(',')).map(slw).filter(function(w){return w.length})}});return SLD}
 function slo(name){var k=nrm(name);if(k in SLC)return SLC[k];var w=slw(name),b=null,bs=0;if(!w.length||w.length>9||/^maku?$/.test(w[0]))return SLC[k]=null;
@@ -1096,9 +1118,13 @@ function slo(name){var k=nrm(name);if(k in SLC)return SLC[k];var w=slw(name),b=n
 /* produkt z bazy domu, który odpowiada wpisowi słownika */
 function sloProd(e){var us=useCnt(),b=null,bs=-1;Object.keys(S.products).forEach(function(id){var p=S.products[id];if(p.del)return;var x=slo(p.n);if(!x||!x.ok||x.e!==e)return;var sc=(nrm(p.n)===nrm(e.n)?.5:0)+(us[id]||0);if(sc>bs){bs=sc;b=id}});return b}
 function useCnt(){var u={};Object.keys(S.recipes).forEach(function(r){(S.recipes[r].ing||[]).forEach(function(g){u[g.p]=(u[g.p]||0)+1})});return u}
-function findProd(pi){var x=slo(pi.name),pid=matchProd(pi.name),mf=S._mfr;if(x&&x.ok){var own=sloProd(x.e);if(own){S._mfr=1;return own}var y=pid&&slo(S.products[pid].n);if(y&&y.e===x.e&&mf){S._mfr=1;return pid}/* ten sam produkt z marką w nazwie */if(pid&&/^makaron\S*$/.test(nrm(pi.name).trim())){S._mfr=0;return pid}pi.slo=x.e;return null}S._mfr=x&&!x.ok&&mf===1?0:mf;return pid}
+/* marka w środku nazwy („makaronu lasagne Agnesi”): słowa wielką literą pomijam, gdy bez nich słownik zna produkt */
+function noBrand(pi){var B={};String(pi.raw||'').split(/\s+/).forEach(function(w,i){if(i&&/^\p{Lu}/u.test(w))B[nrm(w).replace(/[^a-z0-9]/g,'')]=1});var n=pi.name.split(/\s+/).filter(function(w){return !B[nrm(w).replace(/[^a-z0-9]/g,'')]}).join(' ');return n&&n!==pi.name?n:''}
+function findProd(pi){var x0=slo(pi.name);if(!(x0&&x0.ok)){var nb=noBrand(pi),x1=nb&&slo(nb);if(x1&&x1.ok)pi.name=nb}
+  var x=slo(pi.name),pid=matchProd(pi.name),mf=S._mfr;if(x&&x.ok){var own=sloProd(x.e);if(own){S._mfr=1;return own}var y=pid&&slo(S.products[pid].n);if(y&&y.e===x.e&&mf){S._mfr=1;return pid}/* ten sam produkt z marką w nazwie */if(pid&&/^makaron\S*$/.test(nrm(pi.name).trim())){S._mfr=0;return pid}pi.slo=x.e;return null}S._mfr=x&&!x.ok&&mf===1?0:mf;return pid}
 function sloNew(e){var id=e.n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')+'_'+Math.random().toString(36).slice(2,6),o={n:e.n,c:e.c,pl:'s',pkl:e.pkl,pk:e.pk,u:e.u,flat:false,home:e.home,bulk:false,sub:'',cycle:{on:false,every:14,packs:1,last:null}};prod(id,o);S.products=Object.assign({},S.products);S.products[id]=o;return id}
-function unmAdd(i){var s=S.sheet,u=s.unm[i];if(!u||!u.slo)return;var id=sloProd(u.slo)||sloNew(u.slo),g=ingFrom(u,id),h=s.ing.filter(function(x){return x.p===id&&x.u===g.u})[0];if(h){h.q=Math.round((h.q+g.q)*1000)/1000;h.o=(h.o?h.o+' + ':'')+u.raw}else s.ing.push(g);s.unm.splice(i,1)}
+function addIng(s,g,raw){var h=s.ing.filter(function(x){return x.p===g.p&&x.u===g.u})[0];if(h){h.q=Math.round(((+h.q||0)+(+g.q||0))*1000)/1000;h.o=(h.o?h.o+' + ':'')+raw}else s.ing.push(g)}
+function unmAdd(i){var s=S.sheet,u=s.unm[i];if(!u||!u.slo)return;var id=sloProd(u.slo)||sloNew(u.slo),g=ingFrom(u,id);addIng(s,g,u.raw);s.unm.splice(i,1);s.uch=null}
 /* porządki w bazie: duble i produkty w złym dziale */
 function sameish(a,b){var A=slw(a),B=slw(b),d=function(w){return w.filter(function(x){return /\d/.test(x)}).sort().join()};return nrm(a)===nrm(b)||!!A.length&&!!B.length&&d(A)===d(B)&&wm(A[0],B[0])}
 function tidy(){var g={},us=useCnt(),fix=[];Object.keys(S.products).forEach(function(id){var p=S.products[id];if(p.del||p.nodup)return;var x=slo(p.n),k=x&&x.ok?'s:'+x.e.n:'n:'+nrm(p.n);(g[k]=g[k]||[]).push(id);if(p.c==='inne'&&x&&x.ok&&x.e.c!=='inne'){var a=slw(p.n),b=slw(x.e.n);fix.push({id:id,c:x.e.c,n:a.length===b.length&&a.every(function(w){return b.some(function(v){return wm(w,v)})})?x.e.n:p.n})}});
@@ -1135,14 +1161,26 @@ function sheetTidy(){var t=tidy(),us=useCnt(),inf=function(id){var p=S.products[
 function rmatch(q){q=nrm(q).trim();if(!q)return [];var m=[];
   Object.keys(S.products).forEach(function(id){var p=S.products[id];if(p.del)return;var n=nrm(p.n),ix=n.indexOf(q);if(ix<0)return;m.push({id:id,n:p.n,sc:ix===0?0:(n.charAt(ix-1)===' '?1:2)})});
   return m.sort(function(a,b){return a.sc-b.sc||a.n.length-b.n.length||a.n.localeCompare(b.n,'pl')})}
+/* składnik z przepisu: „Tak” zatwierdza podpowiedź, „Zmień” pozwala wybrać inny produkt z bazy albo dodać nowy */
+function chBox(s){return '<div class="isrc" style="margin-bottom:6px"><input id="sr-chq" type="search" value="'+esc(s.chq||'')+'" placeholder="Szukaj produktu" autocomplete="off" aria-label="Wybierz produkt"><div id="sr-chs" class="qsug">'+chsug()+'</div></div>'}
+function chOpen(s,pi,name){s.ps='';s.pend=null;s.chq=pi&&pi.slo?pi.slo.n:(name||'');drawRecipe();var cq=$('#sr-chq');if(cq)cq.scrollIntoView({block:'center'})}
+function srcRow(s,g,i){if(!g.o&&!g.chk)return '';if(s.chg===i)return '<div class="isrc"><small>z przepisu: '+esc(g.o||'')+'</small></div>'+chBox(s);
+  return '<div class="isrc'+(g.chk?' ask':'')+'"><small>'+(g.chk?'<b>Czy to ten produkt?</b><br>':'')+(g.o?'z przepisu: '+esc(g.o):'')+'</small>'+(g.chk?'<button type="button" class="btn sm" data-act="rchok" data-i="'+i+'">Tak</button>':'')+'<button type="button" class="btn sm'+(g.chk?'':' ghost')+'" data-act="rchg" data-i="'+i+'">Zmień</button></div>'}
+function chsug(){var s=S.sheet,q=(s.chq||'').trim(),g=s.ing[s.chg]||{};if(!nrm(q))return '<button type="button" class="chip" data-act="rchno">Anuluj</button>';
+  var M=rmatch(q),x=slo(q),h='';if(!M.length)nrm(q).split(/\s+/).filter(function(w){return w.length>3}).forEach(function(w){rmatch(w.slice(0,Math.max(4,w.length-2))).forEach(function(m){if(!M.some(function(y){return y.id===m.id}))M.push(m)})});
+  M=M.filter(function(m){return m.id!==g.p}).slice(0,6);
+  if(x&&x.ok&&!sloProd(x.e))h='<button type="button" class="chip hl" data-act="rchslo">+ '+esc(x.e.n)+'</button>';
+  return h+M.map(function(m){return '<button type="button" class="chip" data-act="rchp" data-p="'+m.id+'">'+esc(m.n)+'</button>'}).join('')+(h&&nrm(x.e.n)===nrm(q)?'':'<button type="button" class="chip" data-act="rchnew">+ Nowy produkt: '+esc(q)+'</button>')+'<button type="button" class="chip" data-act="rchno">Anuluj</button>'}
+function chgTo(s,id){if(s.uch!=null){var u=s.unm[s.uch];s.unm.splice(s.uch,1);s.uch=null;s.chq='';if(u)addIng(s,ingFrom(u,id),u.raw);return}var i=s.chg,g=s.ing[i];s.chg=null;s.chq='';if(!g)return;var pi=g.o&&g.o.indexOf(' + ')<0?parseIng(g.o):null,n=pi?ingFrom(pi,id):{p:id,q:g.q,u:g.u,o:g.o};if(g.q>0&&n.u===g.u&&!(pi&&ingFrom(pi,g.p).q===g.q))n.q=g.q; /* zostaje tylko ilość wpisana ręcznie */
+  var t=s.ing.filter(function(x,k){return k!==i&&x.p===id&&x.u===n.u})[0];if(t){t.q=Math.round(((+t.q||0)+(+n.q||0))*1000)/1000;t.o=[t.o,n.o].filter(Boolean).join(' + ');s.ing.splice(i,1)}else s.ing[i]=n}
 function rsug(){var q=(S.sheet&&S.sheet.ps)||'';if(!nrm(q).trim())return '<span class="mt">Zacznij pisać, np. „cebula”, „masło”.</span>';
   var has={};(S.sheet.ing||[]).forEach(function(g){has[g.p]=1});
   return rmatch(q).filter(function(x){return !has[x.id]}).slice(0,8).map(function(x){return '<button type="button" class="chip" data-act="rpick" data-p="'+x.id+'">'+esc(x.n)+'</button>'}).join('')+'<button type="button" class="chip" data-act="rnewprod">+ Nowy produkt: '+esc(q.trim())+'</button>'}
 function unitOpts(cur,pu){var L=LU.slice();[pu,cur].forEach(function(u){if(u&&L.indexOf(u)<0)L.splice(3,0,u)});return L.map(function(u){return '<option value="'+esc(u)+'"'+(u===cur?' selected':'')+'>'+esc(u)+'</option>'}).join('')}
-function unmBox(s){var U=s.unm||[];if(!U.length)return '';var k=U.filter(function(u){return u.slo}),row='<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)"><span style="flex:1;min-width:0">';
+function unmBox(s){var U=s.unm||[];if(!U.length)return '';var wyb=function(i){return s.uch===i?'</div>'+chBox(s):'<button type="button" class="btn sm" data-act="runm" data-i="'+i+'">Wybierz</button></div>'};var k=U.filter(function(u){return u.slo}),row='<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)"><span style="flex:1;min-width:0">';
   return '<div class="card" style="padding:12px;margin:0 0 12px"><b>Brakuje w bazie: '+U.length+'</b>'+(k.length?'<p class="mt" style="margin:4px 0 8px">Dodaj je, żeby były w przepisie.</p>'+(k.length>1?'<button type="button" class="btn pri" style="width:100%;margin:0 0 8px" data-act="runmall">Dodaj wszystkie ('+k.length+')</button>':''):'<p class="mt" style="margin:4px 0 8px">Dodaj je, żeby były w przepisie.</p>')+
-    U.map(function(u,i){return u.slo?row+'<b>'+esc(u.slo.n)+'</b> <small class="mt">'+esc(CATN[u.slo.c]||'')+'</small><br><small class="mt">z przepisu: '+esc(u.raw)+'</small></span><button type="button" class="btn sm" data-act="runmslo" data-i="'+i+'">Dodaj</button></div>':''}).join('')+
-    U.map(function(u,i){return u.slo?'':row+esc(u.raw)+'</span><button type="button" class="btn sm" data-act="runmnew" data-i="'+i+'">Utwórz</button><button type="button" class="btn sm" data-act="runm" data-i="'+i+'">Podobny</button></div>'}).join('')+'</div>'}
+    U.map(function(u,i){return u.slo?row+'<b>'+esc(u.slo.n)+'</b> <small class="mt">'+esc(CATN[u.slo.c]||'')+'</small><br><small class="mt">z przepisu: '+esc(u.raw)+'</small></span><button type="button" class="btn sm" data-act="runmslo" data-i="'+i+'">Dodaj</button>'+wyb(i):''}).join('')+
+    U.map(function(u,i){return u.slo?'':row+esc(u.raw)+'</span><button type="button" class="btn sm" data-act="runmnew" data-i="'+i+'">Utwórz</button>'+wyb(i)}).join('')+'</div>'}
 function drawRecipe(){
   var s=S.sheet,r=S.recipes[s.id]||{t:'',meal:s.meal||'obiad',days:s.days||2};
   var d=s.days||r.days||2,meal=s.meal||r.meal;
@@ -1160,7 +1198,7 @@ function drawRecipe(){
   /* części formularza; nowy przepis pokazuje je po kolei, edycja w zakładkach */
   var part=function(f){var h0=h;h='';f();var x=h;h=h0;return x};
   var pPh=part(function(){
-  if(ph)h+='<div class="ph" style="aspect-ratio:16/9;border-radius:12px;margin-bottom:12px"><img src="'+esc(ph)+'" alt=""></div>';
+  h+='<div id="sr-phb">'+phBox(ph)+'</div>';
   if(S.assets)h+='<div style="margin:0 0 12px"><label class="btn sm" style="display:inline-block;cursor:pointer">'+(ph?'Zmień zdjęcie':'Dodaj zdjęcie')+'<input id="sr-photo" type="file" accept="image/*" hidden></label><span id="sr-pst" class="mt" style="margin-left:8px"></span></div>';
   }),pRod=part(function(){h+='<div class="f"><label for="sr-meal">Rodzaj</label><select id="sr-meal"><option value="obiad"'+(meal==='obiad'?' selected':'')+'>Obiad</option><option value="kolacja"'+(meal==='kolacja'?' selected':'')+'>Kolacja</option><option value="sniadanie"'+(meal==='sniadanie'?' selected':'')+'>Śniadanie</option><option value="przekaska"'+(meal==='przekaska'?' selected':'')+'>Przekąska</option><option value="dodatek"'+(meal==='dodatek'?' selected':'')+'>Dodatek do dania (np. naan, sałatka)</option></select></div>';
   }),pFav=part(function(){
@@ -1168,7 +1206,7 @@ function drawRecipe(){
   }),pSkl=part(function(){
   if(s.isNew)h+='<h2 style="margin:14px 0 4px">Składniki</h2>';
   s.ing.forEach(function(g,i){var p=S.products[g.p]||{n:g.p,u:''};
-    h+='<div class="ing"><div style="min-width:0"><div class="nm">'+esc(p.n)+'</div>'+(g.sug?'<small>składnik opcjonalny</small>':'')+(g.chk?'<small style="display:block;color:#d97706;font-weight:600">sprawdź, czy to ten produkt</small>':'')+(g.o?'<small style="display:block;opacity:.75">z przepisu: '+esc(g.o)+'</small>':'')+'</div><div style="display:flex;align-items:center;gap:6px"><input data-qi="'+i+'" type="number" step="any" value="'+esc(UZ[luOf(g,p)]?'':(g.q||''))+'" inputmode="decimal"'+(UZ[luOf(g,p)]?' disabled placeholder="–"':' placeholder="ilość"')+'><select class="qu" data-qu="'+i+'" aria-label="Jednostka">'+unitOpts(luOf(g,p),p.u)+'</select>'+'</div><button class="btn sm dng ghost" data-act="rming" data-i="'+i+'" aria-label="Usuń składnik">×</button>'+(g.q0>0?'<button class="btn sm sc" data-act="scale" data-i="'+i+'" title="Przelicz mnożnik na podstawie tej ilości"'+(Math.abs(g.q-g.q0)>1e-9?'':' hidden')+'>Przelicz wszystkie</button>':'')+'</div>';});
+    h+='<div class="ing"><div style="min-width:0"><div class="nm">'+esc(p.n)+'</div>'+(g.sug?'<small>składnik opcjonalny</small>':'')+'</div><div style="display:flex;align-items:center;gap:6px"><input data-qi="'+i+'" type="number" step="any" value="'+esc(UZ[luOf(g,p)]?'':(g.q||''))+'" inputmode="decimal"'+(UZ[luOf(g,p)]?' disabled placeholder="–"':' placeholder="ilość"')+'><select class="qu" data-qu="'+i+'" aria-label="Jednostka">'+unitOpts(luOf(g,p),p.u)+'</select>'+'</div><button class="btn sm dng ghost" data-act="rming" data-i="'+i+'" aria-label="Usuń składnik">×</button>'+srcRow(s,g,i)+(g.q0>0?'<button class="btn sm sc" data-act="scale" data-i="'+i+'" title="Przelicz mnożnik na podstawie tej ilości"'+(Math.abs(g.q-g.q0)>1e-9?'':' hidden')+'>Przelicz wszystkie</button>':'')+'</div>';});
   if(!s.ing.length)h+='<p class="mt" style="margin:4px 0 8px">Brak składników. Dodaj je poniżej.</p>';
   h+='<div class="f" style="margin-top:8px"><label for="sr-ps">Dodaj składnik</label><input id="sr-ps" type="search" value="'+esc(s.ps||'')+'" placeholder="Szukaj produktu" autocomplete="off"></div><div id="sr-sug" class="qsug">'+rsug()+'</div>';
   }),fPor='<div class="f"><label for="sr-por">Porcji</label><input id="sr-por" type="number" min="0.5" step="any" inputmode="decimal" value="'+esc(s.por)+'" placeholder="np. 4"></div>',fDni='<div class="f"><label for="sr-d">Starcza na (dni)</label><input id="sr-d" type="number" min="1" max="4" value="'+esc(d)+'" inputmode="numeric"></div>';
@@ -1197,7 +1235,7 @@ function saveRecipe(){
     var nid=nrm(s.t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'przepis';while(S.recipes[nid]||(S.rdel||{})[nid])nid+='-'+Math.random().toString(36).slice(2,5);
     var nf={t:s.t,meal:s.meal||'obiad',days:s.days||2,m:1,por:Math.round(parseFloat(String(s.por).replace(',','.'))*100)/100||null,src:'własny',url:s.url||null,note:s.note||'',
       ing:s.ing.filter(function(g){return g.q>0||g.sug||UZ[g.u]}).map(function(g){var o=Object.assign({},g);delete o.q0;delete o.o;delete o.chk;return o})};
-    if(s.photo)nf.photo=s.photo;if(s.fav)nf.fav=true;
+    if(s.photo||s.ph0)nf.photo=s.photo||s.ph0;/* ph0: zapis przed wczytaniem zdjęcia */if(s.fav)nf.fav=true;
     S.recipes=Object.assign({},S.recipes);S.recipes[nid]=nf;recp(nid,nf);closeSheet();render(true);toast('Dodano przepis: '+s.t);return}
   var f={ing:s.ing.filter(function(g){return g.q>0||g.sug||UZ[g.u]}).map(function(g){var o=Object.assign({},g);delete o.q0;delete o.o;delete o.chk;return o}),m:1,days:s.days||2,meal:s.meal||'obiad'};
   var pv=parseFloat(String(s.por).replace(',','.')),po=(S.recipes[s.id]||{}).por||null;if(s.por0>0&&String(s.por)===String(s.porS))pv=s.por0;/* pole nieruszane: zapisuję dokładną wartość, nie zaokrąglenie z ekranu */pv=pv>0?Math.round(pv*100)/100:null;if(pv!==po)f.por=pv;
@@ -1388,9 +1426,15 @@ document.addEventListener('click',function(e){
   if(a==='gor'){closeSheet();sheetView(d.r);return}
   if(a==='porscale'){readRecipeForm();var ps=S.sheet,pv=porB(ps);if(pv){var pf=pv/ps.por0;ps.ing.forEach(function(g){g.q=Math.round(g.q*pf*1000)/1000;g.q0=g.q});ps.por0=ps.por=ps.porS=pv;toast('Składniki przeliczone ×'+fmt(Math.round(pf*100)/100));drawRecipe()}return}
   if(a==='scale'){readRecipeForm();var sg=S.sheet.ing[+d.i];if(sg&&sg.q0>0&&sg.q>0){var fc=sg.q/sg.q0;S.sheet.ing.forEach(function(g){if(g!==sg)g.q=Math.round(g.q*fc*1000)/1000;g.q0=g.q});if(S.sheet.por0>0&&!S.sheet.isNew){/* ilości urosły, więc i baza porcji; liczby wpisanej ręcznie nie nadpisuję */var pw=porB(S.sheet);S.sheet.por0*=fc;S.sheet.porS=porR(S.sheet.por0);if(!pw)S.sheet.por=S.sheet.porS}toast('Przeliczono wszystkie składniki ×'+fmt(Math.round(fc*100)/100));drawRecipe()}return}
-  if(a==='rming'){readRecipeForm();S.sheet.ing.splice(+d.i,1);drawRecipe();return}
+  if(a==='rchok'){readRecipeForm();delete S.sheet.ing[+d.i].chk;drawRecipe();return}
+  if(a==='rchg'){readRecipeForm();var cs=S.sheet,cg=cs.ing[+d.i];cs.chg=+d.i;cs.uch=null;var cp=cg.o?parseIng(cg.o.split(' + ')[0]):null,cn=cp&&(findProd(cp),cp.name);chOpen(cs,cp,cn);return}
+  if(a==='rchno'){readRecipeForm();S.sheet.chg=S.sheet.uch=null;S.sheet.chq='';drawRecipe();return}
+  if(a==='rchp'){readRecipeForm();chgTo(S.sheet,d.p);drawRecipe();return}
+  if(a==='rchslo'){readRecipeForm();var xe=slo(S.sheet.chq);if(xe)chgTo(S.sheet,sloProd(xe.e)||sloNew(xe.e));drawRecipe();return}
+  if(a==='rchnew'){readRecipeForm();var rc=S.sheet,ct=(rc.chq||'').trim(),co=(rc.uch!=null?rc.unm[rc.uch]:rc.ing[rc.chg])||{};S.rStash=rc;sheetProduct(null,{n:ct.charAt(0).toUpperCase()+ct.slice(1),after:'r',u:co.u==='g'||co.u==='ml'?co.u:undefined});return}
+  if(a==='rming'){readRecipeForm();S.sheet.chg=null;S.sheet.ing.splice(+d.i,1);drawRecipe();return}
   if(a==='rpick'){readRecipeForm();var pp=S.products[d.p]||{},pd=S.sheet.pend;S.sheet.pend=null;S.sheet.ing.push(pd?ingFrom(pd,d.p):{p:d.p,q:0,u:pp.u||'szt.'});S.sheet.ps='';drawRecipe();setTimeout(function(){var ins=document.querySelectorAll('[data-qi]'),x=ins[ins.length-1];if(x&&!x.disabled)x.focus()},60);return}
-  if(a==='rnewprod'){readRecipeForm();var rs=S.sheet,tx2=(rs.ps||'').trim();rs.ps='';S.rStash=rs;sheetProduct(null,{n:tx2.charAt(0).toUpperCase()+tx2.slice(1),after:'r',u:rs.pend&&rs.pend.u});return}
+  if(a==='rnewprod'){readRecipeForm();var rs=S.sheet,tx2=(rs.ps||'').trim();rs.ps='';rs.chg=rs.uch=null;S.rStash=rs;sheetProduct(null,{n:tx2.charAt(0).toUpperCase()+tx2.slice(1),after:'r',u:rs.pend&&rs.pend.u});return}
   if(a==='rnote'){readRecipeForm();S.sheet.editNote=true;drawRecipe();setTimeout(function(){var t=$('#sr-note');if(t){t.focus();t.scrollIntoView({block:'center'})}},60);return}
   if(a==='rfetch'){readRecipeForm();fetchRecipe();return}
   if(a==='rparse'){readRecipeForm();var pt=parseText(S.sheet.txt);if(!String(S.sheet.txt||'').trim()){toast('Najpierw wklej tekst przepisu.');return}pt.txt=1;applyFetched(S.sheet,pt);return}
@@ -1400,8 +1444,8 @@ document.addEventListener('click',function(e){
   if(a==='tmerge'){if(needNet())return;mergeP(d.a,d.b);setTimeout(function(){if(S.sheet&&S.sheet.type==='tidy')sheetTidy()},350);return}
   if(a==='tnodup'){prod(d.b,{nodup:true});setTimeout(function(){if(S.sheet&&S.sheet.type==='tidy')sheetTidy()},350);return}
   if(a==='tfix'){var tx=tidy().fix.filter(function(f){return f.id===d.p})[0];if(tx)prod(d.p,{n:tx.n,c:tx.c});setTimeout(function(){if(S.sheet&&S.sheet.type==='tidy')sheetTidy()},350);return}
-  if(a==='runmnew'){readRecipeForm();var us2=S.sheet.unm||[],u2=us2[+d.i];if(!u2)return;us2.splice(+d.i,1);var rs4=S.sheet;rs4.pend=u2;var nm4=(u2.name||u2.raw).trim();rs4.ps='';S.rStash=rs4;sheetProduct(null,{n:nm4.charAt(0).toUpperCase()+nm4.slice(1),after:'r',u:u2.u});return}
-  if(a==='runm'){readRecipeForm();var us=S.sheet.unm||[],u1=us[+d.i];if(!u1)return;us.splice(+d.i,1);S.sheet.ps=u1.name||u1.raw;S.sheet.pend=u1;drawRecipe();setTimeout(function(){var x=$('#sr-ps');if(x){x.focus();x.scrollIntoView({block:'center'})}},60);return}
+  if(a==='runmnew'){readRecipeForm();var us2=S.sheet.unm||[],u2=us2[+d.i];if(!u2)return;var rs4=S.sheet;rs4.uch=+d.i;rs4.chg=null;var nm4=(u2.name||u2.raw).trim();rs4.ps='';S.rStash=rs4;sheetProduct(null,{n:nm4.charAt(0).toUpperCase()+nm4.slice(1),after:'r',u:u2.u});return}
+  if(a==='runm'){readRecipeForm();var us=S.sheet.unm||[],u1=us[+d.i];if(!u1)return;S.sheet.uch=+d.i;S.sheet.chg=null;chOpen(S.sheet,u1,u1.name||u1.raw);return}
   if(a==='spick'){var si=$('#sp-sub'),sp1=si.value.split(',');sp1.pop();si.value=sp1.map(function(x){return x.trim()}).concat([S.products[d.p].n]).filter(Boolean).join(', ');$('#sp-ssug').innerHTML='';return}
   if(a==='ptab'){ptab(d.v);return}
   if(a==='rsrc'){readRecipeForm();S.sheet.src=d.v;drawRecipe();return}
@@ -1416,7 +1460,7 @@ document.addEventListener('change',function(e){var el=e.target;if(el&&el.id==='n
   img.onload=function(){var sc=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
     c.toBlob(function(bl){if(!bl){toast('Nie udało się przetworzyć zdjęcia');return}S.assets.upload(bl).then(function(r){readRecipeForm();S.sheet.photo=r.url;drawRecipe();toast('Zdjęcie dodane. Dotknij Zapisz.')}).catch(function(err){if(st)st.textContent='';toast('Nie udało się wysłać zdjęcia. Sprawdź internet i spróbuj ponownie.')})},'image/jpeg',.85)};
   img.onerror=function(){URL.revokeObjectURL(u);if(st)st.textContent='';toast('Nie rozpoznano pliku jako zdjęcia')};img.src=u});
-document.addEventListener('input',function(e){var el0=e.target;if(el0&&el0.id==='sr-ps'&&S.sheet&&S.sheet.type==='r'){S.sheet.ps=el0.value;var sg0=$('#sr-sug');if(sg0)sg0.innerHTML=rsug();return}});
+document.addEventListener('input',function(e){var el0=e.target;if(el0&&el0.id==='sr-chq'&&S.sheet&&S.sheet.type==='r'){S.sheet.chq=el0.value;var sc0=$('#sr-chs');if(sc0)sc0.innerHTML=chsug();return}if(el0&&el0.id==='sr-ps'&&S.sheet&&S.sheet.type==='r'){S.sheet.ps=el0.value;var sg0=$('#sr-sug');if(sg0)sg0.innerHTML=rsug();return}});
 document.addEventListener('input',function(e){if(!e.target||e.target.id!=='sr-por'||!S.sheet||S.sheet.type!=='r'||S.sheet.isNew)return;var b=$('#sr-pb');S.sheet.por=e.target.value;var v=porB(S.sheet);if(b){b.hidden=!v;if(v)b.textContent=porT(v)}});
 document.addEventListener('input',function(e){var el=e.target;if(!el||el.dataset.qi==null||!S.sheet||!S.sheet.ing)return;var g=S.sheet.ing[+el.dataset.qi],b=el.closest('.ing').querySelector('[data-act="scale"]');if(!g||!b)return;var v=parseFloat(String(el.value).replace(',','.'));b.hidden=!(v>0&&Math.abs(v-g.q0)>1e-9)});
 document.addEventListener('submit',function(e){
@@ -1640,6 +1684,7 @@ html.lg-lock,html.lg-lock body{overflow:hidden;overscroll-behavior:none}
 .panel .rl{max-height:none}
 .detail .dact{display:flex;gap:8px;flex:1 1 100%}.dact .btn{flex:1}.btn.rnd{border-radius:50%;width:40px;padding:0;font-size:18px}
 .sheetbar .cend{margin-left:auto}
+.isrc{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:-4px}.isrc small{flex:1;min-width:140px}.isrc.ask{background:color-mix(in srgb,#d97706 14%,transparent);border-radius:14px;padding:8px 10px;margin:0}.isrc.ask b{color:var(--text)}.isrc .ghost{color:var(--accent);padding:0 6px}.isrc input{width:100%;flex:1 1 100%}.isrc .qsug{margin:0 0 6px}.chip.hl{background:var(--accent);color:#fff}
 .pkh{display:flex;align-items:flex-start;gap:4px}.pkh h3{flex:1;min-width:0;padding-top:4px}.pkh .adx{margin:-8px -8px -6px 0}
 .ovr .grp{display:flex;align-items:center;gap:6px}
 .addx{flex-wrap:wrap}.addx input{flex:1 1 100%}.addx select{flex:1 1 100%;max-width:none}
