@@ -30,9 +30,16 @@ Deno.serve(async (req) => {
   if (!/^https?:$/.test(url.protocol) || badHost(url.hostname)) return j({ error: "Nieobsługiwany link" }, 400);
   let html = "";
   try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (PlanerZakupow recipe import)", "Accept": "text/html", "Accept-Language": "pl,en;q=0.8" } });
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 14000);
+    const get = () => fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (PlanerZakupow recipe import)", "Accept": "text/html", "Accept-Language": "pl,en;q=0.8" } });
+    // 429/503 = „za dużo zapytań, zaraz wróć” (np. blogi na Bloggerze): czekam, ile każe strona, i pytam jeszcze najwyżej 2 razy
+    let r = await get();
+    for (let i = 1; i < 3 && (r.status === 429 || r.status === 503); i++) {
+      const w = +(r.headers.get("retry-after") || 0) || i * 2; if (w > 5) break;
+      await r.body?.cancel(); await new Promise((ok) => setTimeout(ok, w * 1000)); r = await get();
+    }
     clearTimeout(t);
+    if (r.status === 429 || r.status === 503) return j({ error: "Strona chwilowo odmawia. Spróbuj za minutę albo wklej tekst przepisu." }, 503);
     if (!r.ok) return j({ error: "Strona odpowiedziała błędem " + r.status }, 502);
     const reader = r.body!.getReader(); const chunks: Uint8Array[] = []; let n = 0;
     while (true) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); n += value.length; if (n > 3_000_000) break; }
