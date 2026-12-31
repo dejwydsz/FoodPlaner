@@ -71,10 +71,10 @@ function fallback(html: string, title = "") {
   // wiersz powtarzający tytuł to nie składnik ani krok
   const low = (t: string) => t.toLowerCase().trim(), R = rows(html).filter((r) => r.h || !title || r.t.length < 8 || low(r.t) !== low(title))
     .reduce((l: Row[], r) => { const p = l[l.length - 1]; if (p && !r.h && !p.h && BARE.test(r.t) && !isQ(p.t) && p.t.length < 60 && !/:$/.test(p.t)) p.t += " " + r.t; else l.push({ ...r }); return l; }, []); // „pieczarki” i „500 gramów” w osobnych wierszach
-  const micro = [...html.matchAll(/<(\w+)[^>]+itemprop=["'](?:recipeIngredient|ingredients)["'][^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => dec(m[2].replace(/<\/?(span|b|strong|td|div)\b[^>]*>/gi, " "))).filter((t) => t && t.length < 200);
-  let ingredients: string[] = score(micro) >= 5 ? micro : [], bs = score(ingredients), from = 0, end = 0;
+  const micro = [...html.matchAll(/<(\w+)[^>]{1,1500}itemprop=["'](?:recipeIngredient|ingredients)["'][^>]{0,1500}>([\s\S]*?)<\/\1>/gi)].map((m) => dec(m[2].replace(/<\/?(span|b|strong|td|div)\b[^>]*>/gi, " "))).filter((t) => t && t.length < 200);
+  let ingredients: string[] = score(micro) >= 5 ? micro : [], bs = score(ingredients), from = 0, end = 0, tries = 0;
   R.forEach((r, i) => {
-    if (!ING_H.test(r.t) || isQ(r.t)) return;
+    if (!ING_H.test(r.t) || isQ(r.t) || ++tries > 40) return;
     const out: string[] = [], at: number[] = []; let miss = 0, each = "";
     for (let k = i + 1; k < R.length && out.length < 60; k++) {
       const x = R[k];
@@ -133,12 +133,12 @@ function fallback(html: string, title = "") {
 // Wynik dla apki z samego kodu strony. Bez sieci, żeby dało się testować.
 export function extract(html: string, url: URL) {
   let rec: Record<string, unknown> | null = null;
-  for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+  for (const m of html.matchAll(/<script[^>]{0,1500}type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
     try { rec = findRecipe(JSON.parse(m[1].trim())); } catch { /* zły JSON */ }
     if (rec) break;
   }
   if (!rec) {
-    const og = (p: string) => (html.match(new RegExp('<meta[^>]+property=["\']og:' + p + '["\'][^>]+content=["\']([^"\']*)', "i")) || html.match(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]+property=["\']og:' + p + '["\']', "i")) || [])[1] || "";
+    const og = (p: string) => (html.match(new RegExp('<meta[^>]{1,1500}property=["\']og:' + p + '["\'][^>]+content=["\']([^"\']*)', "i")) || html.match(new RegExp('<meta[^>]{1,1500}content=["\']([^"\']*)["\'][^>]+property=["\']og:' + p + '["\']', "i")) || [])[1] || "";
     // tytuł bez dopisku z nazwą strony („… | Przepis | Blendman.pl”), jeśli pokrywa się z nagłówkiem
     const h1 = dec((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || ""), ot = dec(og("title"));
     const title = (h1 && ot.toLowerCase().startsWith(h1.toLowerCase()) ? h1 : ot.replace(/\s+[|»–-]\s+[^|»–-]{2,40}$/, "")) || h1;
