@@ -76,11 +76,11 @@ try:
   ok('przycisk na liście domyślnie ukryty',g.locator('.auq').count()==0);g.click('.acct-fab');g.wait_for_timeout(500);g.screenshot(path=O+'/ust1.png');ok('zakładki, start na Planer',g.locator('#carry').is_visible() and not g.locator('#out').is_visible())
   for i,(z,e) in enumerate((('auchan','#auchan'),('konto','#out'),('dane','#exp'))):
     g.click(f'[data-tb={z}]');g.wait_for_timeout(150);ok('zakładka '+z,g.locator(e).is_visible());g.screenshot(path=O+f'/ust{i+2}.png')
-  g.click('[data-tb=auchan]');g.click('#auchan');g.wait_for_timeout(900);g.screenshot(path=O+'/au6.png');g.check('#au-on');g.wait_for_timeout(200);do=g.locator('.cb[aria-pressed=false]').count()
+  g.click('[data-tb=auchan]');g.click('#auchan');g.wait_for_timeout(900);g.screenshot(path=O+'/au6.png');g.click('#sheet [data-act=ptab][data-v=z]');g.check('#au-on');g.wait_for_timeout(200);do=g.locator('.cb[aria-pressed=false]').count()
   with c.expect_page() as pi:g.click('.auo')
   n=pi.value;n.wait_for_load_state();j=json.loads(base64.urlsafe_b64decode((n.url.split('#planer=')[1]+'===').encode()));print('  ',len(j['i']),j['i'][:3])
   ok('do sklepu idzie dokładnie to, co jeszcze do kupienia',len(j['i'])==do and do>0,(len(j['i']),do));ok('kod także w schowku',g.evaluate('navigator.clipboard.readText()')==n.url.split('#')[1])
-  g.evaluate("document.querySelector('.aud').open=true");g.click('[data-act=aubm]');g.wait_for_timeout(200);z=g.evaluate('navigator.clipboard.readText()');ok('kod zakładki',z.startswith('javascript:') and '\n' not in z,len(z));g.click('[data-act=closebtn]');g.wait_for_timeout(300);ok('przycisk na liście',g.locator('.auq').is_visible());g.screenshot(path=O+'/au7.png')
+  g.click('#sheet [data-act=ptab][data-v=i]');  g.evaluate("document.querySelector('.aud').open=true");g.click('[data-act=aubm]');g.wait_for_timeout(200);z=g.evaluate('navigator.clipboard.readText()');ok('kod zakładki',z.startswith('javascript:') and '\n' not in z,len(z));g.click('[data-act=closebtn]');g.wait_for_timeout(300);ok('przycisk na liście',g.locator('.auq').is_visible());g.screenshot(path=O+'/au7.png')
   # zakładka naprawdę działa na stronie sklepu
   n.evaluate("u=>{location.href=u}",z);n.wait_for_timeout(500);ok('zakładka otwiera panel z listą',n.locator('#planer-auchan .p').count()==1 and f'0 z {do}' in n.locator('#planer-auchan .p').inner_text())
   b.close()
