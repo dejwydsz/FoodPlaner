@@ -33,6 +33,11 @@ try:
   c,g=nowa();otworz(g);g.fill('[data-qi="0"]','500');g.fill('#sr-por','6');g.click('#sr-pb');g.wait_for_timeout(300);ok('zmiana jednego składnika i porcji naraz: liczy od wpisanej ilości',il(g)==['1000','','400','2'],il(g));c.close()
   c,g=nowa();otworz(g);g.fill('#sr-por','4');g.fill('[data-qi="0"]','800');g.click('.ing [data-act=scale]:visible');g.wait_for_timeout(300);ok('porcje wpisane, potem przeliczenie od składnika: wpisana liczba zostaje',g.input_value('#sr-por')=='4' and g.is_visible('#sr-pb'));g.click('#sr-pb');g.wait_for_timeout(300);ok('  i liczy na 4 porcje, a nie za dużo',il(g)==['533.333','','266.667','1.333'],il(g));c.close()
   c,g=nowa();otworz(g,2.7);z=zapis(g);ok('ułamkowe porcje: zapis bez zmian ich nie zaokrągla','por' not in z,z);otworz(g);g.fill('[data-qi="0"]','440');g.click('.ing [data-act=scale]:visible');g.wait_for_timeout(300);z=zapis(g);ok('  po przeliczeniu ×1,1 zapisuje 3,3',z['por']==3.3,z);c.close()
+  # nazwa: da się poprawić, pusta nie przejdzie, nieruszona się nie zapisuje
+  c,g=nowa();otworz(g);ok('pole nazwy jest wypełnione',g.input_value('#sr-t')=='Kurczak z bobem');z=zapis(g);ok('  bez zmian: nazwy nie zapisuje','t' not in z,z)
+  otworz(g);g.fill('#sr-t','  Kurczak z fasolą ');g.fill('#sr-por','4');g.click('#sr-pb');g.wait_for_timeout(300);ok('  nazwa nie ginie przy przeliczaniu',g.input_value('#sr-t').strip()=='Kurczak z fasolą');z=zapis(g);ok('  zapisuje nową nazwę',z.get('t')=='Kurczak z fasolą',z)
+  otworz(g);g.fill('#sr-t','   ');z=zapis(g);ok('  pusta nazwa: nie zapisuje i zostaje w oknie',z is None and g.is_visible('#sr-t'),z);c.close()
+  c,g=nowa();ok('CAPS ze strony na zwykły zapis',[X(g,'bezCaps(%s)'%json.dumps(t)) for t in('KANAPKA Z SEREM','Zupa PHO','BLT','ŻUREK','Sernik')]==['Kanapka z serem','Zupa PHO','BLT','Żurek','Sernik']);c.close()
   # bez zapisanych porcji i puste pole
   c,g=nowa();otworz(g,None);g.fill('#sr-por','4');ok('brak porcji w przepisie: nie ma czego przeliczać',not g.is_visible('#sr-pb'));z=zapis(g);ok('  ale liczba się zapisuje',z['por']==4,z);c.close()
   c,g=nowa();otworz(g);g.fill('#sr-por','');z=zapis(g);ok('puste pole czyści porcje',z['por'] is None and z['ing'][0]['q']==400,z);otworz(g);z=zapis(g);ok('bez zmian: porcji nie zapisuje na nowo','por' not in z,z);c.close()
