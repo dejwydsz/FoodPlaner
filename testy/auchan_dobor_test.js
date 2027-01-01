@@ -89,4 +89,5 @@ x=D.pick({...cz,need:190,p:2},[['5','Czekolada mleczna E.Wedel 90 g','5,98','',0
 x=D.pick(cz,[['5','Czekolada mleczna X 50 g','2,98','',0,'',0]]);ok3('  a połówki dobiera do potrzeby',x.g===2,x.g);
 x=D.zam({k:'p_b',n:'Bazylia suszona',need:0,u:'szt.',p:1,l:'1 × opak.',pk:1,c:'sosy'},[['1','Bazylia suszona Prymat 10 g','1,68','',1,'',0]]);ok3('  suszona na liście: bez propozycji',x.z===null,x);
 x=D.zam({...ma,k:'p_c',n:'Cebula'},R['cebula']||[]);ok3('  inne pozycje: bez propozycji',x.z===null,x)}
+{const N={};(require('fs').readFileSync(__dirname+'/../auchan/planer-auchan.user.js','utf8').match(/^(async )?function \w+/gm)||[]).forEach(x=>{const n=x.split(' ').pop();N[n]=(N[n]||0)+1});const d=Object.keys(N).filter(n=>N[n]>1),ok=!d.length&&Object.keys(N).length>50;bad+=!ok;console.log(ok?'OK ':'FAIL','skrypt: żadna funkcja nie nadpisuje innej',d.join(', '))}
 console.log('BAD',bad);
