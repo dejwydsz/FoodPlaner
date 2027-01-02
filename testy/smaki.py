@@ -39,6 +39,12 @@ try:
   g=sklep(sk(bez=('ciasteczkowy','stracciatella')));idz(g,[ML,S6]);ok('nie ma żadnego: nic innego nie wkładam','00900001' in kos(g) and len(kos(g))==1 and 'Dodane: 1 z 2' in tx(g),(kos(g),tx(g)[:300]))
   g=sklep(sk(),{'b':'{"%s":3}'%ST});idz(g,[S6]);ok('3 już leżały w koszyku: dokładam tylko drugi smak',kos(g)=={ST:3,CI:3},kos(g))
   g=sklep(sk(),{'slow':400});g.goto('https://zakupy.auchan.pl/#'+kod([S6]));g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();g.wait_for_function("JSON.parse(sessionStorage.b||'{}')['%s']>=1"%ST,timeout=20000);Q(g,'[data-a=stop]').click();g.wait_for_timeout(2500);g.reload();g.wait_for_timeout(1000);Q(g,'[data-a=open]').click();g.wait_for_timeout(300);Q(g,'[data-a=auto]').click();g.wait_for_selector('#planer-auchan >> text=Zobacz koszyk',timeout=90000);ok('stop, przeładowanie i dalej: bez dubli',kos(g)=={ST:3,CI:3},kos(g))
+  # wybór zapamiętany przy smaku zostaje przy nim, gdy zmieni się kolejność
+  g=sklep(sk(True));g.add_init_script("if(location.host==='zakupy.auchan.pl'&&!localStorage['planer.wybory'])localStorage['planer.wybory']=JSON.stringify({'p_serki~stracciatella':{id:'%s',n:'Serek homogenizowany stracciatella Piątnica 150 g'}})"%ST);idz(g,[S6[:8]+['ciasteczkowy, orzechowy']],t='7');ok('zapamiętany smak nie przechodzi na inny',kos(g)=={CI:3,OR:3},kos(g))
+  # usunięty jeden smak: wraca reszta; smak, który zniknął: pozycja zostaje na liście
+  wyn1=lambda g:(Q(g,'[data-a=give]').count() or Q(g,'[data-a=sum]').click(),Q(g,'[data-a=give]').click(),g.wait_for_timeout(500),[x for x in dek(g.evaluate('navigator.clipboard.readText()'),'planerwynik=')['r'] if x[0]=='p_serki'])[3]
+  g=sklep(sk());idz(g,[ML,S6]);Q(g,'li:has-text("ciasteczkowy") [data-a=del]').first.click();g.wait_for_timeout(300);d=Q(g,'li:has-text("ciasteczkowy") [data-a=del]');g.wait_for_function("!JSON.parse(sessionStorage.b)['%s']"%CI,timeout=20000);g.wait_for_timeout(1500);r=wyn1(g);ok('usunięty jeden smak: wraca 3 szt. drugiego',len(r)==1 and r[0][1]=='k' and r[0][4]==3 and r[0][6]==[[ST,3]],r)
+  g=sklep(sk());idz(g,[ML,S6]);g.evaluate("k=>{const l=JSON.parse(localStorage['planer.lista']);l.res['p_serki~ciasteczkowy']={s:'brak',c:5};localStorage['planer.lista']=JSON.stringify(l)}");g.reload();g.wait_for_timeout(1000);Q(g,'[data-a=open]').click();g.wait_for_timeout(300);r=wyn1(g);ok('smak zniknął po podziale: nie udaje kompletu',r==[],r)
   # wynik do Planera i z powrotem
   c=b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,has_touch=True,is_mobile=True,service_workers='block');c.add_init_script(path=T+'/atrapa.js');c.add_init_script("if(!localStorage.t){localStorage.t=1;localStorage['planer.auchan']='1';localStorage['planer.auwer']='99.0.0'}")
   c.route('**/index.html',lambda r:r.fulfill(content_type='text/html; charset=utf-8',body=H));h=c.new_page();h.set_default_timeout(6000);h.on('pageerror',lambda e:ok('błąd strony',False,str(e)));h.goto(U);h.wait_for_timeout(2300);X=lambda s:h.evaluate('c=>__x(c)',s)
@@ -56,7 +62,7 @@ try:
   ok('koszyk opróżniony: wraca raz i znów dzieli się na smaki',kos(g)=={'00900001':1,ST:3,CI:3},kos(g));ok('  Planer dowie się o właściwej pozycji',K in lst(g)['ko'] and not any('~' in x for x in lst(g)['ko']),lst(g)['ko'])
   # puste pole i jeden smak = zwykła pozycja
   X("(sheetProduct('%s'),1)"%i['p']);h.fill('#sp-mix','');h.click('[data-act=savep]');h.wait_for_timeout(400);ok('wyczyszczone pole: zwykła pozycja',all(len(x)==8 for x in dek(X('auCode()'),'planer=')['i']))
-  g=sklep(sk());idz(g,[S6[:8]+['stracciatella']]);ok('jeden smak: bez dzielenia, jedna pozycja',len(kos(g))<=1,kos(g))
+  g=sklep(sk());idz(g,[S6[:8]+['stracciatella']]);ok('jeden smak: bez dzielenia, jedna pozycja',len(lst(g)['i'])==1 and len(kos(g))==1 and list(kos(g).values())==[6],(kos(g),lst(g)['i']))
   X("(localStorage.removeItem('planer.auchan'),sheetProduct('%s'),1)"%i['p']);ok('kto nie używa Auchan, nie widzi pola',h.locator('#sp-mix').count()==0)
   b.close()
 finally:srv.terminate()
